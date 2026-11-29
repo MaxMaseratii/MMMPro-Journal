@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-28T06:30:00Z",
-  "updated_label": "28 Nov 2026, 06:30 London",
+  "updated": "2026-11-29T06:30:00Z",
+  "updated_label": "29 Nov 2026, 06:30 London",
   "offers": [
     {
       "firm": "Apex Trader Funding",
@@ -316,11 +316,11 @@
       "plans": [],
       "code": "BLACKFRIDAY",
       "pct": 40,
-      "text": "Black Friday: buy 2 accounts, get the 3rd free, plus 40% off the two you pay for, with code BLACKFRIDAY (posted 27 Nov as next 48 hours only)",
+      "text": "Buy 2 accounts get the 3rd free plus 40% off the two paid (3x Instant Pro 100K $672 instead of $1,680); code BLACKFRIDAY on earlier posts, extended 24h in latest post",
       "ends": "2026-11-29",
-      "src": "https://x.com/AquaFunded/status/2126224260268233052",
-      "via": "site",
-      "checked": "2026-11-28"
+      "src": "https://x.com/AquaFunded/status/2126819597051736554",
+      "via": "x",
+      "checked": "2026-11-29"
     },
     {
       "firm": "Aqua Futures (AquaFunded)",
@@ -344,7 +344,7 @@
       "ends": "2026-12-12",
       "src": "https://x.com/phoenixfunding/status/2126006678810398736",
       "via": "x",
-      "checked": "2026-11-27"
+      "checked": "2026-11-29"
     },
     {
       "firm": "Futureify (FXIFY Futures)",
@@ -356,28 +356,6 @@
       "src": "https://x.com/fxifycom/status/2122646043820978386",
       "via": "x",
       "checked": "2026-11-18"
-    },
-    {
-      "firm": "Blue Guardian Futures",
-      "plans": [],
-      "code": "BLACK",
-      "pct": 35,
-      "text": "Black Friday mega flash sale: 35% off with code BLACK, and when you bundle the 5th account is free. 24 hours only from 27 Nov (founder says prices return to normal on 28 Nov)",
-      "ends": "2026-11-28",
-      "src": "https://x.com/seanbaint/status/2126254460746019257",
-      "via": "site",
-      "checked": "2026-11-28"
-    },
-    {
-      "firm": "Blue Guardian Futures",
-      "plans": [],
-      "code": null,
-      "pct": 35,
-      "text": "Black Friday (founder post): 35% off plus buy 4 get the 5th free; 5-pack from $675 to $516. No code shown in the post",
-      "ends": "2026-11-28",
-      "src": "https://x.com/seanbaint/status/2126343649948758169",
-      "via": "x",
-      "checked": "2026-11-28"
     },
     {
       "firm": "Tradeify",
@@ -425,7 +403,7 @@
       "ends": "2026-12-12",
       "src": "https://x.com/phoenixfunding/status/2126006678810398736",
       "via": "x",
-      "checked": "2026-11-27"
+      "checked": "2026-11-29"
     },
     {
       "firm": "E8 Futures",
@@ -505,9 +483,9 @@
       "pct": 85,
       "text": "Black Friday extended: same prices until Sun 29 Nov 2026 midnight ET, 500 more accounts added (up to 90% off with BLACK90: Fundamental and Premium 90%, Express to Live 85%; 100K Express to Live $135, 50K Fundamental $58)",
       "ends": "2026-11-29",
-      "src": "https://x.com/PhidiasPropfirm/status/2126443540066500744",
+      "src": "https://x.com/PhidiasPropfirm/status/2126693445313937855",
       "via": "x",
-      "checked": "2026-11-28"
+      "checked": "2026-11-29"
     },
     {
       "firm": "Alpha Futures",
@@ -531,9 +509,9 @@
       "pct": 50,
       "text": "Black Friday: 25K Direct Plan buy one get one free plus 50% off (each code usable up to 3 times). Live 27-30 Nov 2026",
       "ends": "2026-11-30",
-      "src": "https://x.com/Alpha_Futures_/status/2126307939296100629",
+      "src": "https://x.com/Alpha_Futures_/status/2126685352693739784",
       "via": "x",
-      "checked": "2026-11-28"
+      "checked": "2026-11-29"
     },
     {
       "firm": "FunderPro Futures",
@@ -542,9 +520,9 @@
       "pct": 40,
       "text": "Black Friday weekend: 40% off every challenge with code BLACK40, 27 to 29 Nov 2026",
       "ends": "2026-11-29",
-      "src": "https://x.com/FunderPro/status/2126209426214240600",
+      "src": "https://x.com/FunderPro/status/2126753001830293513",
       "via": "x",
-      "checked": "2026-11-28"
+      "checked": "2026-11-29"
     },
     {
       "firm": "Funded Family One",
@@ -554,19 +532,6 @@
       "text": "Black Friday: up to 90% off with code FFO (per the official post; details on fundedfamilyone.com)",
       "ends": null,
       "src": "https://x.com/fundedfamily/status/2126297700203388962",
-      "via": "x",
-      "checked": "2026-11-28"
-    },
-    {
-      "firm": "The Trading Pit",
-      "plans": [
-        "tradingpit-instant"
-      ],
-      "code": "BF50",
-      "pct": 50,
-      "text": "Black Friday flash sale: 50% off Instant Accounts and Swing Challenges of $10K and up, 24 hours only from 27 Nov 2026 (Futures Prime Challenges 40% off with BF40)",
-      "ends": "2026-11-28",
-      "src": "https://x.com/TheTradingPit_/status/2126221705114697961",
       "via": "x",
       "checked": "2026-11-28"
     },
