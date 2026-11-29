@@ -1,5 +1,5 @@
 {
- "scanned": "2026-11-28T14:28:48Z",
+ "scanned": "2026-11-29T14:30:27Z",
  "firms": {
   "Apex Trader Funding": {
    "pages": [
@@ -150,6 +150,20 @@
     "channel": "https://www.youtube.com/channel/UCFWpvt9xS67iuqhTnEBmbCw",
     "videos": [
      {
+      "title": "A Coffee Spread Cost Me £300",
+      "url": "https://www.youtube.com/shorts/4LVdFBwRPZU",
+      "published": "2026-11-29",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "From eSports to Funded Trader",
+      "url": "https://www.youtube.com/shorts/07cVialkDX0",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
       "title": "Why Your Charts Are Lying: Understanding Macro Fundamentals | Part 1",
       "url": "https://www.youtube.com/watch?v=OubpY3FjzUE",
       "published": "2026-11-27",
@@ -206,28 +220,6 @@
       "codes": [
        "FXLIVE"
       ]
-     },
-     {
-      "title": "Live Setups on XAU/USD, GBP/USD and EUR/USD | Live Forex London Session Trading",
-      "url": "https://www.youtube.com/watch?v=lppet1Td9_o",
-      "published": "2026-11-27",
-      "promo": [
-       "Use code FXLIVE at checkout."
-      ],
-      "codes": [
-       "FXLIVE"
-      ]
-     },
-     {
-      "title": "Live Setups on XAU/USD, EUR/USD and GBP/USD | Live Forex London Session Trading",
-      "url": "https://www.youtube.com/watch?v=GB9urKNv2Bc",
-      "published": "2026-11-27",
-      "promo": [
-       "Use code FXLIVE at checkout."
-      ],
-      "codes": [
-       "FXLIVE"
-      ]
      }
     ]
    },
@@ -251,7 +243,6 @@
       "New to MFFU? Get 50% off your first eval.",
       "Claim 40% off",
       "Based on current promotions",
-      "Targets and drawdowns shown for the selected account size. Prices reflect current promotions.",
       "Receive product updates, education and insights, and special offers in your inbox.",
       "4.2% of participants trading in a Simulated Funded Account were promoted to a Live Funded Account."
      ],
@@ -724,11 +715,55 @@
    "pages": [
     {
      "url": "https://fundedfamilyone.com/",
-     "ok": false,
+     "ok": true,
      "status": 200,
      "final": "https://fundedfamilyone.com/",
      "title": "Funded Family One: funded futures accounts",
-     "error": "Page.inner_text: Timeout 10000ms exceeded. Call log: waiting for locator(\"body\")"
+     "promo": [
+      "Black Friday to Cyber Monday. 60% off S2F, 55% off Prime and Premier+.",
+      "$32M+ paid to traders as of Nov 2026. Plans currently from $17.90 a month with code FFONE.",
+      "Black Friday to Cyber Monday.",
+      "On TruTik until Monday at 3 PM PT: 60% off S2F, 55% off Prime and Premier+, Fast Pass at half price, and Velocity buy 1, get 1 free.",
+      "Ends in",
+      "Prices shown are on TruTik with code FFONE. The sale ends Monday, November 30 at 3 PM PT.",
+      "60% off",
+      "Your first 5 accounts, then 40% off. No evaluation.",
+      "55% off",
+      "Your first 5 of each plan, then 40% off. Every size.",
+      "On top of 90% off, no limit. S2F Payday stays 90% off too.",
+      "50% off",
+      "Black Friday, November 27 at 3 PM PT to Cyber Monday, November 30 at 3 PM PT, on TruTik only. Prices include code FFONE; add-ons are extra at full price unless shown. On Tradovate and WealthCharts, regular prices apply. All accounts are sim",
+      "Black Friday to Cyber Monday",
+      "Buy 1, get 1 free, no limit, on top of 90% off.",
+      "S2F: no evaluation, 60% off your first 5 accounts.",
+      "Pick a plan, then a size. Prices include code FFONE.",
+      "Premier+Fast Pass 50% off",
+      "Struck prices are regular prices; the lower price applies with code FFONE at checkout. Black Friday to Cyber Monday sale, on TruTik only, until Monday, November 30 at 3 PM PT: S2F is 60% off your first 5 S2F accounts, then 40% off; Prime an",
+      "per month with code FFONE",
+      "TruTik sale. 55% off your first 5 accounts, then 40% off ($122.40).",
+      "New here? 50% off your first account, plus a $250 payout bonus.",
+      "Plans currently from $17.90 a month with code FFONE. Read every rule before you buy."
+     ],
+     "codes": [
+      "FFONE"
+     ],
+     "buy_links": [
+      [
+       "https://app.fundedfuturesfamily.com/auth/login/?plan=prime&size=50k&platform=trutik&code=FFONE&version=max",
+       "Buy Prime $50K"
+      ]
+     ],
+     "social": {
+      "youtube": [
+       "https://www.youtube.com/@FundedFuturesFamilyTV"
+      ],
+      "discord": [
+       "https://discord.gg/fundedfamily"
+      ],
+      "x": [
+       "https://x.com/fundedfamily"
+      ]
+     }
     },
     {
      "url": "https://intercom.help/funded-futures-family/en/articles/15879855-straight-to-funded-account-overview",
@@ -789,11 +824,74 @@
      }
     }
    ],
-   "youtube": null,
+   "youtube": {
+    "channel": "https://www.youtube.com/channel/UCZEHpSJSkXUymLVXg_ks53g",
+    "videos": [
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=RoirKX-MzaA",
+      "published": "2026-11-27",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=1ZKKdoK20JI",
+      "published": "2026-11-26",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=KQK6neFfpak",
+      "published": "2026-11-26",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=Mgaiy2MznUY",
+      "published": "2026-11-26",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=FKALX1TrmVA",
+      "published": "2026-11-25",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=3gtJQbr2fmE",
+      "published": "2026-11-24",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=Fkp0HjH-svo",
+      "published": "2026-11-24",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "FFF TV Is LIVE! 🔴 Trading NQ Together",
+      "url": "https://www.youtube.com/watch?v=i1pbxYjWmCc",
+      "published": "2026-11-23",
+      "promo": [],
+      "codes": []
+     }
+    ]
+   },
    "discord": [
-    "https://discord.gg/funded-futures-family-960637339791679578"
+    "https://discord.gg/funded-futures-family-960637339791679578",
+    "https://discord.gg/fundedfamily"
    ],
-   "x": []
+   "x": [
+    "https://x.com/fundedfamily"
+   ]
   },
   "Top One Futures": {
    "pages": [
@@ -826,83 +924,83 @@
      ],
      "buy_links": [
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=25&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=25&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=50&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=50&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=100&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=100&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=150&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=150&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=25&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=25&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=50&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=50&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=100&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=100&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=150&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=150&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=25&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=25&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=50&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=50&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=100&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=100&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=150&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=150&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=25&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=25&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=50&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=50&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=100&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=100&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=150&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=150&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://propscore.co/firms/topone-futures?tab=accounts&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://propscore.co/firms/topone-futures?tab=accounts&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        ""
       ]
      ],
      "social": {
       "youtube": [
-       "https://www.youtube.com/channel/UCWoWTvvwhfuAqDuxYJHa03Q?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+       "https://www.youtube.com/channel/UCWoWTvvwhfuAqDuxYJHa03Q?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
       ],
       "discord": [
-       "https://discord.com/invite/6wTPNM9XwN?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+       "https://discord.com/invite/6wTPNM9XwN?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
       ],
       "x": [
-       "https://x.com/TopOneFutures?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+       "https://x.com/TopOneFutures?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
       ]
      }
     },
@@ -932,83 +1030,83 @@
      ],
      "buy_links": [
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=25&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=25&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=50&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=50&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=100&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=100&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=150&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?type=elite-daily&billing=onetime&size=150&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=25&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=25&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=50&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=50&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=100&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=100&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=150&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=elite-access&size=150&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=25&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=25&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=50&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=50&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=100&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=100&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=150&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=instant-sim-funded&size=150&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=25&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=25&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 25K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=50&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=50&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 50K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=100&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=100&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 100K"
       ],
       [
-       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=150&variation=a&gwtest=a&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://checkout.toponefutures.com/?splitTest=A&type=ignite-af&size=150&variation=a&gwtest=a&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        "Start with 150K"
       ],
       [
-       "https://propscore.co/firms/topone-futures?tab=accounts&callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
+       "https://propscore.co/firms/topone-futures?tab=accounts&callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy",
        ""
       ]
      ],
      "social": {
       "youtube": [
-       "https://www.youtube.com/channel/UCWoWTvvwhfuAqDuxYJHa03Q?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+       "https://www.youtube.com/channel/UCWoWTvvwhfuAqDuxYJHa03Q?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
       ],
       "discord": [
-       "https://discord.com/invite/6wTPNM9XwN?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+       "https://discord.com/invite/6wTPNM9XwN?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
       ],
       "x": [
-       "https://x.com/TopOneFutures?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+       "https://x.com/TopOneFutures?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
       ]
      }
     }
@@ -1018,10 +1116,10 @@
     "videos": []
    },
    "discord": [
-    "https://discord.com/invite/6wTPNM9XwN?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+    "https://discord.com/invite/6wTPNM9XwN?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
    ],
    "x": [
-    "https://x.com/TopOneFutures?callix_sid_ref=bb4a6a8c-7ce4-4e16-873b-07fd000159c9&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
+    "https://x.com/TopOneFutures?callix_sid_ref=aa048748-4c0d-456e-9bfa-2160ce6db94e&callix_ref_id=j57drachn5etstzxhy1pg97t3h8h49qy"
    ]
   },
   "Futureify (FXIFY Futures)": {
@@ -1147,6 +1245,13 @@
     "channel": "https://www.youtube.com/channel/UCmqrKtuW0zGRDteM6knZYPg",
     "videos": [
      {
+      "title": "Your Stop Can't Save You Through A Gap.",
+      "url": "https://www.youtube.com/shorts/KgNQ3Vt5U9E",
+      "published": "2026-11-29",
+      "promo": [],
+      "codes": []
+     },
+     {
       "title": "Black Friday 35% off",
       "url": "https://www.youtube.com/watch?v=htCYL40KAnc",
       "published": "2026-11-27",
@@ -1202,13 +1307,6 @@
        "04:48 Confluence 4: Equilibrium (Premium vs Discount)",
        "05:28 Why discount entries cut your risk in half"
       ],
-      "codes": []
-     },
-     {
-      "title": "Stop Watching The P&L During The Trade.",
-      "url": "https://www.youtube.com/shorts/FEbSlq0mYQQ",
-      "published": "2026-11-19",
-      "promo": [],
       "codes": []
      }
     ]
@@ -1367,7 +1465,8 @@
       "Discounted across the bundle.",
       "Three cards in every pack, and most of them are ready from day one. Discounts, free resets, extra trading days and consistency removals go straight onto the FuturesElite accounts you already hold.",
       "Discounts and day skips",
-      "Receive exclusive 10% discount code"
+      "Receive exclusive 10% discount code",
+      "Get a free Market Maker Pack containing 3 Elite Cards, with rewards ranging from easier rules and payout boosts to discounts, account upgrades and more."
      ],
      "codes": [],
      "buy_links": [],
@@ -1417,18 +1516,8 @@
    "pages": [
     {
      "url": "https://swissfirmup.com/",
-     "ok": true,
-     "status": 202,
-     "final": "https://swissfirmup.com/.well-known/sgcaptcha/?r=%2F&y=ipr:20.246.54.184:1795876366.521",
-     "title": "Robot Challenge Screen",
-     "promo": [],
-     "codes": [],
-     "buy_links": [],
-     "social": {
-      "youtube": [],
-      "discord": [],
-      "x": []
-     }
+     "ok": false,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://swissfirmup.com/ Call log: navigating to \"https://swissfirmup.com/\", waiting until \"domcontentloaded\""
     }
    ],
    "youtube": null,
@@ -1633,7 +1722,7 @@
        "START CORE"
       ],
       [
-       "https://app.tx3funding.com/checkout/?product_id=14&variant_id=14&utm_code=get-challenge&hcategory=Nov2026&htrafficsource=Website&promo=BF50",
+       "https://app.tx3funding.com/checkout/?product_id=15&variant_id=15&utm_code=get-challenge&hcategory=Nov2026&htrafficsource=Website&promo=BF50",
        "Start Core"
       ]
      ],
@@ -1774,6 +1863,19 @@
     "channel": "https://www.youtube.com/channel/UCh8EqZyAUunyl1ryHeZAaSw",
     "videos": [
      {
+      "title": "EILUPDATE: Bitcoin kurz vorm Breakout! Fallen wir weiter?!",
+      "url": "https://www.youtube.com/watch?v=OqV5DdZlpYo",
+      "published": "2026-11-29",
+      "promo": [
+       "👤 Du nutzt OKX bereits, aber dein Account ist noch keinem Referral-Code zugeordnet?",
+       "Code: 26852176 | Grund: „Ich möchte Trademania beitreten“",
+       "➡️ Code: TRADEMANIA"
+      ],
+      "codes": [
+       "TRADEMANIA"
+      ]
+     },
+     {
       "title": "Insider Trading bei NVIDIA!? Das kann kein Zufall sein!",
       "url": "https://www.youtube.com/shorts/B7ZSAhj7Hys",
       "published": "2026-11-27",
@@ -1863,19 +1965,6 @@
       "codes": [
        "TRADEMANIA"
       ]
-     },
-     {
-      "title": "EILUPDATE: Bitcoin & Altcoins in GEFAHR! Wie schlimm wird es?!",
-      "url": "https://www.youtube.com/watch?v=7CGTtMEouJ0",
-      "published": "2026-11-22",
-      "promo": [
-       "👤 Du nutzt OKX bereits, aber dein Account ist noch keinem Referral-Code zugeordnet?",
-       "Code: 26852176 | Grund: „Ich möchte Trademania beitreten“",
-       "➡️ Code: TRADEMANIA"
-      ],
-      "codes": [
-       "TRADEMANIA"
-      ]
      }
     ]
    },
@@ -1917,7 +2006,6 @@
      "final": "https://phidiaspropfirm.com/accounts",
      "title": "Our Funded Account Trading | Phidias Propfirm",
      "promo": [
-      "BLACK FRIDAY EXTENDED · 500 ACCOUNTS ADDED · SAME PRICES ▼ UP TO 90%",
       "CODE BLACK90",
       "UP TO 90% OFF",
       "Discount code",
@@ -1951,6 +2039,34 @@
     "channel": "https://www.youtube.com/channel/UC356JMO4fxq4Mk2m4X21R7w",
     "videos": [
      {
+      "title": "My Hollywood plan: teach The Rock how to do push-ups",
+      "url": "https://www.youtube.com/shorts/s_kqwldkAz4",
+      "published": "2026-11-29",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "How I walk on camera before every trading live",
+      "url": "https://www.youtube.com/shorts/zJDreEEBJZ4",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "Bull Barbie joins the stream and finds me with no shirt",
+      "url": "https://www.youtube.com/shorts/caIx6EobJDc",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "A viewer I beat at push-ups now crushes everyone",
+      "url": "https://www.youtube.com/shorts/O6LlVP_rIcY",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
       "title": "Covered my short at the exact top. Again.",
       "url": "https://www.youtube.com/shorts/Z06XKPPv4Ww",
       "published": "2026-11-28",
@@ -1982,34 +2098,6 @@
       "title": "Chat voted 80% yes: I must cook a turkey on stream",
       "url": "https://www.youtube.com/shorts/4P16efg9FYI",
       "published": "2026-11-27",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "Chat roasted my look, so I took my shirt off live",
-      "url": "https://www.youtube.com/shorts/A6GoVpKLpEo",
-      "published": "2026-11-27",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "He won my giveaway after joining a rival team",
-      "url": "https://www.youtube.com/shorts/H83jN9dFHSY",
-      "published": "2026-11-27",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "We broke YouTube chat just by typing our code",
-      "url": "https://www.youtube.com/shorts/UK4VtIrspu4",
-      "published": "2026-11-27",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "My parents gave me a PS5 controller, but no PS5",
-      "url": "https://www.youtube.com/shorts/0ov-dwa9kKo",
-      "published": "2026-11-26",
       "promo": [],
       "codes": []
      }
@@ -2321,6 +2409,13 @@
     "channel": "https://www.youtube.com/channel/UCU1FAGwhbCMRfoB6wBkgaJA",
     "videos": [
      {
+      "title": "POV: You Shorted NVDA CEO News…",
+      "url": "https://www.youtube.com/shorts/cKdUqDqOYIw",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
       "title": "STOP Being Afraid of Losing Trades!",
       "url": "https://www.youtube.com/shorts/qY5ILpe5Bj8",
       "published": "2026-11-27",
@@ -2368,13 +2463,6 @@
       "title": "The Trading Mistake That Turns Winners Into Losers",
       "url": "https://www.youtube.com/shorts/5_ojBNaNRtI",
       "published": "2026-11-22",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "Nobody Talks About the REAL Side of Day Trading…",
-      "url": "https://www.youtube.com/shorts/s8E003KC4y8",
-      "published": "2026-11-21",
       "promo": [],
       "codes": []
      }
@@ -2433,7 +2521,6 @@
       ],
       "discord": [],
       "x": [
-       "https://twitter.com/en/privacy",
        "https://x.com/The5ersFutures",
        "https://x.com/the5erstrading"
       ]
@@ -2443,6 +2530,22 @@
    "youtube": {
     "channel": "https://www.youtube.com/channel/UCEPKWIz6WN-rlANZhpXWVsA",
     "videos": [
+     {
+      "title": "Weekly Technical Recap: The Levels That Matter This Week - November 30",
+      "url": "https://www.youtube.com/watch?v=wNLmo_dn4_A",
+      "published": "2026-11-29",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "The5ers Futures Cyber Monday Sale: 20% Off All Evals",
+      "url": "https://www.youtube.com/shorts/hTU8T0S4XWQ",
+      "published": "2026-11-28",
+      "promo": [
+       "The5ers Futures Cyber Monday Sale: 20% Off All Evals"
+      ],
+      "codes": []
+     },
      {
       "title": "The5ers Futures Black Friday Sale Is LIVE (20% Off Every Eval)",
       "url": "https://www.youtube.com/shorts/-4tYV7Jqvuk",
@@ -2491,23 +2594,6 @@
      {
       "title": "Thanksgiving week has finished green 53 of 76 years.#Futures #Thanksgiving",
       "url": "https://www.youtube.com/shorts/K7lC2m0HWQQ",
-      "published": "2026-11-24",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "Gold Strategy (XAUUSD) & Market Auction Theory | Market Masters Day 7",
-      "url": "https://www.youtube.com/watch?v=d3h7y1v5NpI",
-      "published": "2026-11-24",
-      "promo": [
-       "🎉 BLACK FRIDAY IS LIVE (Nov 23–30)",
-       "✅ 10% off all The5ers programs"
-      ],
-      "codes": []
-     },
-     {
-      "title": "Nvidia just moved the Nasdaq 1,200 points in minutes #the5ers",
-      "url": "https://www.youtube.com/shorts/kMiknXqGo3Q",
       "published": "2026-11-24",
       "promo": [],
       "codes": []
@@ -3283,6 +3369,20 @@
     "channel": "https://www.youtube.com/channel/UC1NayQDCjKN5BNqkkW9kqMg",
     "videos": [
      {
+      "title": "Certificate day for Dung N. 🇩🇪 in Germany: $1,000 payout.",
+      "url": "https://www.youtube.com/shorts/_BktijMpG5k",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
+      "title": "An NQ short sitting $1,455 against on a Phoenix funded account. Hold or close? Answer before you wa…",
+      "url": "https://www.youtube.com/shorts/zsz47jHraVY",
+      "published": "2026-11-28",
+      "promo": [],
+      "codes": []
+     },
+     {
       "title": "Real certificate, real trader: Nguyen H. 🇻🇳 and $600.",
       "url": "https://www.youtube.com/shorts/JB6HKB3RGJs",
       "published": "2026-11-27",
@@ -3323,20 +3423,6 @@
       "published": "2026-11-23",
       "promo": [],
       "codes": []
-     },
-     {
-      "title": "Payout certificate. Name: Fernando V. 🇵🇦. Amount: $956.",
-      "url": "https://www.youtube.com/shorts/zlb7bxyoMq0",
-      "published": "2026-11-21",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "NQ long on a Phoenix funded account. Three minutes in, it sat $1,050 against. Hold it or close it a…",
-      "url": "https://www.youtube.com/shorts/2bWCxh3unXA",
-      "published": "2026-11-21",
-      "promo": [],
-      "codes": []
      }
     ]
    },
@@ -3356,12 +3442,12 @@
      "final": "https://www.bizifutures.com/",
      "title": "Futures Prop Firm: No Evaluation, No DLL | Bizi Futures",
      "promo": [
-      "BLACK FRIDAY Buy one, get one free on BiziDirect and BiziSelect: for every account you buy, you get a code for another, same size, at no charge, on your dashboard and by email. START30 still takes 30% off. Ends in 3 days Shop now →",
+      "BLACK FRIDAY Buy one, get one free on BiziDirect and BiziSelect: for every account you buy, you get a code for another, same size, at no charge, on your dashboard and by email. START30 still takes 30% off. Ends in 2 days Shop now →",
       "BLACK FRIDAY",
       "For every BiziDirect or BiziSelect account you buy, you get a code for another account of the same size, at no charge. It is emailed to you and shows on your dashboard.",
       "START30 still takes 30% off the account you buy",
       "Use the code whenever you like: it does not expire",
-      "Ends in 3 days",
+      "Ends in 2 days",
       "Simulated trading accounts for evaluation and education. One code per account bought, for the buyer’s own use. Offer terms"
      ],
      "codes": [
@@ -3401,6 +3487,7 @@
      "final": "https://www.thetradingpit.com/",
      "title": "Home | TheTradingPit",
      "promo": [
+      "This website or its third-party tools process personal data. You can opt out of the sale of your personal information by clicking on the “Do Not Sell My Personal Information” link.",
       "BLACK FRIDAY SESSION IS OPEN",
       "GET 40% OFF",
       "CODE BF40 • Valid on all Instant Accounts and Challenges of $10K and up. Intraday accounts excluded."
@@ -3425,7 +3512,9 @@
      "status": 200,
      "final": "https://www.thetradingpit.com/futures",
      "title": "Futures | TheTradingPit",
-     "promo": [],
+     "promo": [
+      "This website or its third-party tools process personal data. You can opt out of the sale of your personal information by clicking on the “Do Not Sell My Personal Information” link."
+     ],
      "codes": [],
      "buy_links": [],
      "social": {
@@ -3575,13 +3664,6 @@
       "title": "Knowing the plan vs. following the plan: Why traders break their own rules? | IT'S COMPLICATED #3",
       "url": "https://www.youtube.com/watch?v=z_Te7eZRhH4",
       "published": "2026-11-26",
-      "promo": [],
-      "codes": []
-     },
-     {
-      "title": "How Two FTMO Employees Went From Unprofitable to Profitable",
-      "url": "https://www.youtube.com/watch?v=OrsR1n5loMw",
-      "published": "2026-11-06",
       "promo": [],
       "codes": []
      }
