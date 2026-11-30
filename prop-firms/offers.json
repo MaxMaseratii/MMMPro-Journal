@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-29T06:30:00Z",
-  "updated_label": "29 Nov 2026, 06:30 London",
+  "updated": "2026-11-30T06:30:00Z",
+  "updated_label": "30 Nov 2026, 06:30 London",
   "offers": [
     {
       "firm": "Apex Trader Funding",
@@ -314,17 +314,6 @@
     {
       "firm": "Aqua Futures (AquaFunded)",
       "plans": [],
-      "code": "BLACKFRIDAY",
-      "pct": 40,
-      "text": "Buy 2 accounts get the 3rd free plus 40% off the two paid (3x Instant Pro 100K $672 instead of $1,680); code BLACKFRIDAY on earlier posts, extended 24h in latest post",
-      "ends": "2026-11-29",
-      "src": "https://x.com/AquaFunded/status/2126819597051736554",
-      "via": "x",
-      "checked": "2026-11-29"
-    },
-    {
-      "firm": "Aqua Futures (AquaFunded)",
-      "plans": [],
       "code": "THANKSGIVING",
       "pct": 40,
       "text": "Thanksgiving: 40% off every account with code THANKSGIVING",
@@ -475,19 +464,6 @@
       "checked": "2026-11-25"
     },
     {
-      "firm": "Phidias Propfirm",
-      "plans": [
-        "phidias-e2l"
-      ],
-      "code": "BLACK90",
-      "pct": 85,
-      "text": "Black Friday extended: same prices until Sun 29 Nov 2026 midnight ET, 500 more accounts added (up to 90% off with BLACK90: Fundamental and Premium 90%, Express to Live 85%; 100K Express to Live $135, 50K Fundamental $58)",
-      "ends": "2026-11-29",
-      "src": "https://x.com/PhidiasPropfirm/status/2126693445313937855",
-      "via": "x",
-      "checked": "2026-11-29"
-    },
-    {
       "firm": "Alpha Futures",
       "plans": [
         "alpha-zero"
@@ -496,9 +472,9 @@
       "pct": 40,
       "text": "Black Friday: 25K Zero Plan buy one get one free plus 40% off (each code usable up to 3 times). Live 27-30 Nov 2026",
       "ends": "2026-11-30",
-      "src": "https://x.com/Alpha_Futures_/status/2126307939296100629",
+      "src": "https://x.com/Alpha_Futures_/status/2127010467688124712",
       "via": "x",
-      "checked": "2026-11-28"
+      "checked": "2026-11-30"
     },
     {
       "firm": "Alpha Futures",
@@ -510,17 +486,6 @@
       "text": "Black Friday: 25K Direct Plan buy one get one free plus 50% off (each code usable up to 3 times). Live 27-30 Nov 2026",
       "ends": "2026-11-30",
       "src": "https://x.com/Alpha_Futures_/status/2126685352693739784",
-      "via": "x",
-      "checked": "2026-11-29"
-    },
-    {
-      "firm": "FunderPro Futures",
-      "plans": [],
-      "code": "BLACK40",
-      "pct": 40,
-      "text": "Black Friday weekend: 40% off every challenge with code BLACK40, 27 to 29 Nov 2026",
-      "ends": "2026-11-29",
-      "src": "https://x.com/FunderPro/status/2126753001830293513",
       "via": "x",
       "checked": "2026-11-29"
     },
