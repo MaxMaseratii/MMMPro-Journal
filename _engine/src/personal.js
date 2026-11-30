@@ -1,13 +1,20 @@
 // MMM Personal Strategy page (maxmaserati.com/mmm-personal/): who may open it.
 // The page content is stored ENCRYPTED in the public repo (AES-256-GCM). This route hands the key only to a
-// logged-in maxmaserati.com user whose email has a paying Whop membership of "MMM Personal Strategy · Read Access":
-//   - Monthly ($10 first month, then $4.99 / 30 days): active or trialing, or past due for at most GRACE_DAYS after
-//     the renewal date (5 days to pay). Canceled / expired = locked; joining again costs the $10 again (Whop).
-//   - Lifetime ($100 once): always open.
+// logged-in maxmaserati.com user whose email has a paying Whop membership of:
+//   1. "MMM Personal Strategy · Read Access"
+//      - Monthly ($10 first month, then $4.99 / 30 days): active or trialing, or past due for at most GRACE_DAYS after
+//        the renewal date (5 days to pay). Canceled / expired = locked; joining again costs the $10 again (Whop).
+//      - Lifetime ($100 once): always open.
+//   2. "MMM Pro" (the indicator, which now carries MMM ONE, edges M1-M7): no extra payment. Paying members open the
+//      page (active, or past due inside the same 5-day grace). The free trial does NOT open it: the page opens with
+//      the first real payment. Canceled / expired = locked.
 // Needs on the engine (Render → Environment): WHOP_API_KEY (already there) and PERSONAL_KEY (the page key, base64).
+// Optional: PERSONAL_PRO_PRODUCT_IDS = comma-separated Whop product ids that also open the page (default: MMM Pro).
 const BASE = process.env.WHOP_API_BASE || 'https://api.whop.com/api/v1';
 const ACCOUNT = process.env.WHOP_ACCOUNT_ID || 'biz_OTKPglmes94RKy';
 export const PRODUCT = process.env.PERSONAL_PRODUCT_ID || 'prod_UbCnTuFHcSqmu';
+export const PRO_PRODUCTS = String(process.env.PERSONAL_PRO_PRODUCT_IDS ?? 'prod_JcPIxTvG8CHL4')
+  .split(',').map((x) => x.trim()).filter((x) => /^prod_[A-Za-z0-9]+$/.test(x));
 const GRACE_DAYS = Number(process.env.PERSONAL_GRACE_DAYS || 5);
 const DAY = 864e5;
 let cache = { at: 0, list: null };
@@ -15,10 +22,10 @@ let cache = { at: 0, list: null };
 export const personalReady = () => Boolean(process.env.WHOP_API_KEY && process.env.PERSONAL_KEY);
 export const personalKey = () => process.env.PERSONAL_KEY;
 
-async function page(after) {
+async function page(product, after) {
   const url = new URL(BASE + '/memberships');
   url.searchParams.set('account_id', ACCOUNT);
-  url.searchParams.set('product_id', PRODUCT);
+  url.searchParams.set('product_id', product);
   url.searchParams.set('first', '100');
   if (after) url.searchParams.set('after', after);
   const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.WHOP_API_KEY}`, Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
@@ -26,15 +33,18 @@ async function page(after) {
   return res.json();
 }
 
+// Every membership of the page product and of MMM Pro. Each one is tagged with the product it belongs to.
 async function memberships() {
   if (cache.list && Date.now() - cache.at < 60e3) return cache.list;
   const out = [];
-  let after = null;
-  for (let i = 0; i < 50; i++) {
-    const j = await page(after);
-    out.push(...(j.data || []));
-    if (!j.page_info?.has_next_page) break;
-    after = j.page_info.end_cursor;
+  for (const product of [PRODUCT, ...PRO_PRODUCTS.filter((x) => x !== PRODUCT)]) {
+    let after = null;
+    for (let i = 0; i < 50; i++) {
+      const j = await page(product, after);
+      out.push(...(j.data || []).map((m) => ({ ...m, _product: product })));
+      if (!j.page_info?.has_next_page) break;
+      after = j.page_info.end_cursor;
+    }
   }
   cache = { at: Date.now(), list: out };
   return out;
@@ -47,6 +57,12 @@ const ts = (v) => (v == null ? NaN : typeof v === 'number' ? (v < 1e12 ? v * 100
 export function judge(m, now = Date.now()) {
   const st = String(m.status || '');
   const end = ts(m.renewal_period_end ?? m.current_period_end);
+  // MMM Pro: paying members only. A free trial has not paid yet.
+  if (m._product && PRO_PRODUCTS.includes(m._product) && m._product !== PRODUCT) {
+    if (st === 'active') return { open: true, why: 'pro', until: Number.isFinite(end) ? end : null };
+    if (st === 'past_due' && Number.isFinite(end) && now < end + GRACE_DAYS * DAY) return { open: true, why: 'grace', until: end + GRACE_DAYS * DAY };
+    return { open: false, why: st === 'trialing' ? 'pro_trial' : st || 'none', until: null };
+  }
   const oneTime = !m.renewal_period_end && !m.current_period_end;
   if (st === 'completed' || (oneTime && (st === 'active' || st === 'completed'))) return { open: true, why: 'lifetime', until: null };
   if (st === 'active' || st === 'trialing') return { open: true, why: m.cancel_at_period_end ? 'canceling' : 'monthly', until: Number.isFinite(end) ? end : null };
