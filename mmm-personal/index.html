@@ -25,6 +25,7 @@ h1.t{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,48px);l
 .gate{border:1px solid var(--rule2);background:var(--sheet);padding:24px;margin-top:28px;display:grid;gap:16px}
 .gate h2{font-family:var(--serif);font-size:24px;margin:0}
 .gate p{margin:0;color:#c9d3d8;line-height:1.6}
+.gate .pronote{border-left:3px solid var(--gold, #d4af37);padding:10px 14px;background:rgba(212,175,55,.08)}
 .offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .offer{border:1px solid var(--rule2);background:var(--sheet2);padding:18px;display:grid;gap:8px;border-radius:4px}
 .offer b.p{font:700 30px/1 var(--mono);color:var(--ink)}
@@ -57,10 +58,13 @@ h1.t{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,48px);l
   <section class="gate" id="gate">
     <h2 id="g-title">Log in to open the page</h2>
     <p id="g-text">Use the same email as your Whop payment.</p>
+    <p class="pronote"><b>MMM Pro members get this page free.</b> MMM ONE (edges M1-M7) is in MMM Pro now, so your paid MMM Pro membership opens this page at no extra cost. Log in with the email you use on Whop.</p>
     <div id="g-offers" class="offers" hidden>
-      <div class="offer best"><span>Monthly</span><b class="p">$10</b><span>to join (your first month), then <b>$4.99</b> every 30 days. Miss a payment: 5 days to pay before the page locks. Let it end and joining again costs the $10 again.</span>
+      <div class="offer best"><span>MMM Pro</span><b class="p">$79.99</b><span>every 30 days. The MMM Pro indicators (with MMM ONE inside) <b>and</b> this page, nothing extra to pay. The page opens with your first payment (not during the free trial).</span>
+        <a class="cta" href="https://whop.com/checkout/plan_YlacP2u8BmLXz" target="_blank" rel="noopener">Join MMM Pro</a></div>
+      <div class="offer"><span>Page only · monthly</span><b class="p">$10</b><span>to join (your first month), then <b>$4.99</b> every 30 days. Miss a payment: 5 days to pay before the page locks. Let it end and joining again costs the $10 again.</span>
         <a class="cta" href="https://whop.com/checkout/plan_FmSImcTSTpHtj" target="_blank" rel="noopener">Join monthly</a></div>
-      <div class="offer"><span>Lifetime</span><b class="p">$100</b><span>once. The page stays open for life.</span>
+      <div class="offer"><span>Page only · lifetime</span><b class="p">$100</b><span>once. The page stays open for life.</span>
         <a class="cta ghost" href="https://whop.com/checkout/ch_gEVsCTqdcJjBXO6/" target="_blank" rel="noopener">Get lifetime access</a></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
@@ -69,7 +73,7 @@ h1.t{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,48px);l
       <span class="who" id="g-who"></span>
     </div>
     <div class="msg" id="g-msg" role="status"></div>
-    <p class="small">The page content is encrypted. It opens only for a logged-in member with a paid Whop membership. Backtests are not a promise of future results. Education only, not financial advice.</p>
+    <p class="small">The page content is encrypted. It opens only for a logged-in member with a paid Whop membership (MMM Pro, or the page plan). Backtests are not a promise of future results. Education only, not financial advice.</p>
   </section>
 
   <div id="app" hidden>
@@ -131,7 +135,8 @@ h1.t{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,48px);l
     }).then(function (j) {
       if (j.ok) return crypto.subtle.importKey('raw', b64(j.key), 'AES-GCM', false, ['decrypt']).then(function (k) { KEY = k; return openPage(); });
       if (j.code === 'pay' && PAID && tries < 6) { tries++; say('Payment received?', 'Whop can take a minute to confirm. Checking again in 20 seconds… (' + tries + '/6)', {}); setTimeout(function () { busy = false; check(); }, 20000); return; }
-      if (j.code === 'pay') return say('Join to open the page', 'No paid membership found for ' + (j.email || 'this email') + (j.why && j.why !== 'none' ? ' (status: ' + j.why.replace('_', ' ') + ')' : '') + '. Pay on Whop with this same email, then press "I paid · check again".', { offers: true, retry: true });
+      if (j.code === 'pay' && j.why === 'pro_trial') return say('You are on the MMM Pro free trial', 'The page opens with your first MMM Pro payment (' + (j.email || 'this email') + '). Nothing extra to pay. When the trial turns into a paid month, press "check again".', { retry: true });
+      if (j.code === 'pay') return say('Join to open the page', 'No paid membership found for ' + (j.email || 'this email') + (j.why && j.why !== 'none' ? ' (status: ' + j.why.replace('_', ' ') + ')' : '') + '. MMM Pro members open it free: make sure you log in with the same email as your Whop account. Or pay below with this email, then press "I paid · check again".', { offers: true, retry: true });
       if (j.code === 'unverified') return say('Confirm your email first', 'Open the link we sent to ' + (j.email || 'your email') + ', then reload this page.', { retry: true });
       if (j.code === 'nokey') return say('Page key missing on the server', 'Admin login OK (' + (j.email || '') + '), but the engine has no PERSONAL_KEY yet. Add it in Render → minimax-engine → Environment.', {});
       if (j.code === 'setup') return say('Almost ready', 'The members check is being switched on. Try again in a few minutes.', { retry: true });
