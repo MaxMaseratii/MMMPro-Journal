@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-30T06:30:00Z",
-  "updated_label": "30 Nov 2026, 06:30 London",
+  "updated": "2026-12-01T06:50:00Z",
+  "updated_label": "1 Dec 2026, 06:50 London",
   "offers": [
     {
       "firm": "Apex Trader Funding",
@@ -12,17 +12,6 @@
       "src": "https://x.com/ApexTradeFund/status/2122352938723295336",
       "via": "x",
       "checked": "2026-11-17"
-    },
-    {
-      "firm": "Elite Trader Funding",
-      "plans": [],
-      "code": "GOBBLE90",
-      "pct": 90,
-      "text": "90% off evaluations with code GOBBLE90. Ends 1 Dec 2026, 06:00 Amsterdam",
-      "ends": "2026-12-01",
-      "src": "https://elitetraderfunding.app/evaluations",
-      "via": "site",
-      "checked": "2026-11-20"
     },
     {
       "firm": "Apex Trader Funding",
@@ -39,25 +28,23 @@
       "firm": "IQ Capital",
       "plans": [],
       "code": null,
-      "pct": 85,
-      "text": "85% off everything (Black Friday special)",
+      "pct": 80,
+      "text": "Flash sale: 80% off everything",
       "ends": null,
       "src": "https://www.iqcapital.io/",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-11-30"
     },
     {
-      "firm": "Funded Futures Network",
-      "plans": [
-        "ffn-max"
-      ],
-      "code": "NEXUS",
-      "pct": 70,
-      "text": "Black Friday: 70% off any Steady or Max account with code NEXUS (or 50% off + buy 1 get 1 free on Max, no code). Ends 30 Nov 2026",
-      "ends": "2026-11-30",
-      "src": "https://fundedfuturesnetwork.com/",
+      "firm": "FundedHero Futures",
+      "plans": [],
+      "code": "TURKEY",
+      "pct": 72,
+      "text": "Flash sale: 72% off every challenge with code TURKEY",
+      "ends": null,
+      "src": "https://fundedherofutures.com",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-11-30"
     },
     {
       "firm": "Top One Futures",
@@ -80,17 +67,6 @@
       "text": "60% off with code FUTURES60",
       "ends": null,
       "src": "https://blueberryfutures.com/",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "FundedHero Futures",
-      "plans": [],
-      "code": "HERO",
-      "pct": 60,
-      "text": "Flash sale: 60% off every challenge with code HERO",
-      "ends": null,
-      "src": "https://fundedherofutures.com/",
       "via": "site",
       "checked": "2026-11-25"
     },
@@ -144,46 +120,6 @@
       "checked": "2026-11-25"
     },
     {
-      "firm": "Alpha Futures",
-      "plans": [
-        "alpha-direct"
-      ],
-      "sizes": [
-        25
-      ],
-      "code": "EARLYBOGO50",
-      "pct": 50,
-      "text": "Buy one get one free on 25K accounts, plus 50% off the paid 25K Direct account (max 3 per customer)",
-      "ends": null,
-      "src": "https://x.com/Alpha_Futures_/status/2123719195548430785",
-      "via": "x",
-      "checked": "2026-11-21"
-    },
-    {
-      "firm": "Futureify (FXIFY Futures)",
-      "plans": [
-        "futureify-flex"
-      ],
-      "code": "BF50",
-      "pct": 50,
-      "text": "Black Friday: 50% off all plans with code BF50",
-      "ends": null,
-      "src": "https://futureify.com/",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "Shark Futures",
-      "plans": [],
-      "code": "BOGO",
-      "pct": 50,
-      "text": "Black Friday: buy 1 get 1 free on LITE accounts ($32 for 2) with code BOGO",
-      "ends": "2026-11-30",
-      "src": "https://x.com/TheSharkFutures/status/2118691409314095174",
-      "via": "x",
-      "checked": "2026-11-20"
-    },
-    {
       "firm": "TX3 Futures",
       "plans": [],
       "code": "BF50",
@@ -219,24 +155,6 @@
       "checked": "2026-11-25"
     },
     {
-      "firm": "Tradeify",
-      "plans": [
-        "tradeify-growth",
-        "tradeify-select",
-        "tradeify-lightning"
-      ],
-      "sizes": [
-        25
-      ],
-      "code": "NOV",
-      "pct": 45,
-      "text": "45% off 25K accounts (not Miami), 30% off others, + 2x Gems, with code NOV. Ends 30 Nov 2026, 23:59 EST (1 Dec, 05:59 Amsterdam)",
-      "ends": "2026-11-30",
-      "src": "https://tradeify.co/",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
       "firm": "Alpha Futures",
       "plans": [
         "alpha-zero"
@@ -250,22 +168,6 @@
       "checked": "2026-11-25"
     },
     {
-      "firm": "Alpha Futures",
-      "plans": [
-        "alpha-zero"
-      ],
-      "sizes": [
-        25
-      ],
-      "code": "EARLYBOGO40",
-      "pct": 40,
-      "text": "Buy one get one free on 25K accounts, plus 40% off the paid 25K Zero account (max 3 per customer)",
-      "ends": null,
-      "src": "https://x.com/Alpha_Futures_/status/2123719195548430785",
-      "via": "x",
-      "checked": "2026-11-21"
-    },
-    {
       "firm": "MyFundedFutures",
       "plans": [],
       "code": "CLUB",
@@ -273,17 +175,6 @@
       "text": "40% off any plan with code CLUB (new to MFFU: 50% off your first eval)",
       "ends": null,
       "src": "https://myfundedfutures.com/",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "Shark Futures",
-      "plans": [],
-      "code": "BFCM",
-      "pct": 40,
-      "text": "Black Friday: 40% off your first 5 accounts, then 30%, with code BFCM. Ends 30 Nov 2026",
-      "ends": "2026-11-30",
-      "src": "https://www.sharkfutures.com/",
       "via": "site",
       "checked": "2026-11-25"
     },
@@ -312,17 +203,6 @@
       "checked": "2026-11-25"
     },
     {
-      "firm": "Aqua Futures (AquaFunded)",
-      "plans": [],
-      "code": "THANKSGIVING",
-      "pct": 40,
-      "text": "Thanksgiving: 40% off every account with code THANKSGIVING",
-      "ends": null,
-      "src": "https://x.com/AquaFunded/status/2126041781917921472",
-      "via": "x",
-      "checked": "2026-11-27"
-    },
-    {
       "firm": "Phoenix Trader Funding",
       "plans": [
         "phoenix-daily"
@@ -347,6 +227,17 @@
       "checked": "2026-11-18"
     },
     {
+      "firm": "Blue Guardian Futures",
+      "plans": [],
+      "code": "BLACK",
+      "pct": 35,
+      "text": "Black Friday: 35% off all accounts with code BLACK (bundle discount too)",
+      "ends": null,
+      "src": "https://blueguardian.com/futures",
+      "via": "site",
+      "checked": "2026-11-30"
+    },
+    {
       "firm": "Tradeify",
       "plans": [
         "tradeify-miami"
@@ -356,17 +247,6 @@
       "text": "30% off Miami Plan evaluations through 10 Dec 2026: 10K $141 to $99, 25K $264 to $185, 50K $444 to $311",
       "ends": "2026-12-10",
       "src": "https://tradeify.co/inter-miami-cf",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "Tradeify",
-      "plans": [],
-      "code": "NOV",
-      "pct": 30,
-      "text": "30% off all accounts with code NOV + 2x Gems. Ends 30 Nov 2026, 23:59 EST (1 Dec, 05:59 Amsterdam)",
-      "ends": "2026-11-30",
-      "src": "https://tradeify.co/",
       "via": "site",
       "checked": "2026-11-25"
     },
@@ -395,6 +275,20 @@
       "checked": "2026-11-29"
     },
     {
+      "firm": "FTMO Futures",
+      "plans": [
+        "ftmo-growth",
+        "ftmo-pro"
+      ],
+      "code": "FTMO26",
+      "pct": 30,
+      "text": "Black Friday: first month only, 30% off the 50K, 20% off the 100K, 10% off the 150K evaluation subscription (50K Growth from $84). No end date published",
+      "ends": null,
+      "src": "https://ftmo.com/en/futures/",
+      "via": "site",
+      "checked": "2026-11-28"
+    },
+    {
       "firm": "E8 Futures",
       "plans": [],
       "code": "E8",
@@ -404,6 +298,17 @@
       "src": "https://e8futures.com/",
       "via": "site",
       "checked": "2026-11-25"
+    },
+    {
+      "firm": "Topstep",
+      "plans": [],
+      "code": "2BILLION25",
+      "pct": 25,
+      "text": "25% off with code 2BILLION25 (terms apply)",
+      "ends": null,
+      "src": "https://www.topstep.com/topstep-prop",
+      "via": "site",
+      "checked": "2026-11-30"
     },
     {
       "firm": "UProfit",
@@ -417,17 +322,6 @@
       "checked": "2026-11-28"
     },
     {
-      "firm": "The5ers Futures",
-      "plans": [],
-      "code": null,
-      "pct": 10,
-      "text": "Black Friday (23-30 Nov): 10% off all The5ers programs",
-      "ends": "2026-11-30",
-      "src": "https://www.youtube.com/watch?v=d3h7y1v5NpI",
-      "via": "youtube",
-      "checked": "2026-11-25"
-    },
-    {
       "firm": "Bizi Futures",
       "plans": [],
       "code": null,
@@ -437,17 +331,6 @@
       "src": "https://www.bizifutures.com/black-friday",
       "via": "site",
       "checked": "2026-11-25"
-    },
-    {
-      "firm": "Funded Family One",
-      "plans": [],
-      "code": "FFONE",
-      "pct": null,
-      "text": "Free TruTik Level 3 (normally $169.95 a month) with any evaluation",
-      "ends": "2026-11-30",
-      "src": "https://x.com/fundedfamily/status/2123763914341060698",
-      "via": "x",
-      "checked": "2026-11-21"
     },
     {
       "firm": "Shark Futures",
@@ -462,60 +345,13 @@
       "src": "https://www.sharkfutures.com/",
       "via": "site",
       "checked": "2026-11-25"
-    },
-    {
-      "firm": "Alpha Futures",
-      "plans": [
-        "alpha-zero"
-      ],
-      "code": "BOGO40",
-      "pct": 40,
-      "text": "Black Friday: 25K Zero Plan buy one get one free plus 40% off (each code usable up to 3 times). Live 27-30 Nov 2026",
-      "ends": "2026-11-30",
-      "src": "https://x.com/Alpha_Futures_/status/2127010467688124712",
-      "via": "x",
-      "checked": "2026-11-30"
-    },
-    {
-      "firm": "Alpha Futures",
-      "plans": [
-        "alpha-direct"
-      ],
-      "code": "BOGO50",
-      "pct": 50,
-      "text": "Black Friday: 25K Direct Plan buy one get one free plus 50% off (each code usable up to 3 times). Live 27-30 Nov 2026",
-      "ends": "2026-11-30",
-      "src": "https://x.com/Alpha_Futures_/status/2126685352693739784",
-      "via": "x",
-      "checked": "2026-11-29"
-    },
-    {
-      "firm": "Funded Family One",
-      "plans": [],
-      "code": "FFO",
-      "pct": 90,
-      "text": "Black Friday: up to 90% off with code FFO (per the official post; details on fundedfamilyone.com)",
-      "ends": null,
-      "src": "https://x.com/fundedfamily/status/2126297700203388962",
-      "via": "x",
-      "checked": "2026-11-28"
-    },
-    {
-      "firm": "FTMO Futures",
-      "plans": [
-        "ftmo-growth",
-        "ftmo-pro"
-      ],
-      "code": "FTMO26",
-      "pct": 30,
-      "text": "Black Friday: first month only, 30% off the 50K, 20% off the 100K, 10% off the 150K evaluation subscription (50K Growth from $84). No end date published",
-      "ends": null,
-      "src": "https://ftmo.com/en/futures/",
-      "via": "site",
-      "checked": "2026-11-28"
     }
   ],
   "inboxDone": [
+    "grok:2026-11-30.md",
+    "grok:2026-11-29.md",
+    "grok:2026-11-28.md",
+    "grok:2026-11-27.md",
     "grok:2026-11-22.md",
     "grok:2026-11-21.md",
     "grok:2026-11-20.md",
@@ -529,6 +365,7 @@
     "grok:2026-11-11.md"
   ],
   "log": [
+    "2026-12-01: 29 live · ended (Black Friday/Cyber Monday over): Tradeify NOV, FFN NEXUS, Shark BOGO+BFCM, Alpha BOGO40/50+EARLYBOGO, Elite GOBBLE90, Funded Family One FFO+TruTik L3, The5ers 10% · replaced: Futureify BF50, Aqua THANKSGIVING, FundedHero HERO 60% to TURKEY 72%, IQ 85% to 80% · added: Blue Guardian BLACK 35% (back on site), Topstep 2BILLION25 25% · no link changes · site scan old (30 Nov 17:22 UTC), Grok file 1 Dec missing, web fetch blocked, inbox empty · skipped Cyber Monday codes (Futureify CM45, Aqua CYBER, Shark CYBER, The5ers 20%) and affiliate YouTube codes",
     "2026-11-26: 36 live · changed: Phidias PHIDIAS 60% to BLACK90 up to 90% (85% on Express to Live, ends 27 Nov) · nothing expired · no new direct links · site scan old (25 Nov 15:59 UTC), Grok files missing 23-26 Nov, inbox empty · skipped affiliate YouTube codes (E8 NEWYORK/KENMACRO, Tradeify FXLIVE, IQ TRADEMANIA)",
     "2026-11-25: 36 live · changed: Aqua 35% to 40% (BLACKFRIDAY) · new: The5ers 10% Black Friday (own YouTube), Shark $0 activation on PACE/FLASH · ended: Phidias HONOR85, Phoenix free reset (both 24 Nov) · PropEd Standard 25K-150K direct links (20 links) · site scan old (24 Nov 16:18 UTC), Grok files missing 23-25 Nov, inbox empty",
     "2026-11-24: 36 live · new: PropEd 60% (no code), Trading Pit BF40 40%, FuturesElite 40% Black Friday, UProfit UPTBLACK +20% · changed: Blue Guardian GUARD30 to BLACK 35%, Traders Launch TL20 to TL30 30% · ended/removed: Ylos YLOSBLACK, FunderPro BF30, FundedHero Holiday70, FuturesElite LAUNCH · Bizi 50K direct checkout link · site scan old (23 Nov), Grok files missing 23+24 Nov · skipped Topstep Friendsgiving (referral code only)",
