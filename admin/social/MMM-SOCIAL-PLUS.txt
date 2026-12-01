@@ -1,0 +1,109 @@
+MMM SOCIAL+
+
+What I want this product to be
+
+1 December 2026Written from everything asked for the publisher, the desk, the businesses, and the way a person should connect and post.
+
+The product
+
+I want my own social media publisher. I do not want to pay Buffer to do this. I want one place, under my own control, where I write, I approve, and then the post goes out to the pages I chose. It has to be professional, high level, and smooth. It has to feel like a finished product a person anywhere in the world would pay for. Buffer is the reference for how connecting an account and looking at the queue should feel. This has to be clearer and more complete than Buffer. It is not a copy of Buffer.
+
+It starts as my own desk, so I can run my businesses. After it is tested and fully built, MMM SOCIAL+ can be a business of its own. Because of that, the product must not look like Max Maserati Trading. Gold and black belong to Trading only. The shell of the product stays neutral, so it can be sold later without looking like one of my businesses.
+
+Nothing is posted until I approve it. The AI can write the draft. I read it. I say yes. Then it goes.
+
+Who it is for
+
+First it is for me. I run more than one business, and I want all of them in one desk.
+
+Later it is for anyone who runs more than one business and wants one publisher. A customer signs in and uses it. A customer never creates a Facebook app. A customer never pastes an App ID. A customer never turns on a JavaScript switch. A customer never sees a developer error. I should not have to do that work either, every time I connect a page. The button says Connect. The person signs in. The pages appear. That is the whole step. Buffer works that way. This has to work that way.
+
+Businesses
+
+There is no limit of three businesses. I must be able to add as many businesses as I want. Adding one is a normal action. It is called New business. It is not hidden under a word like Setup.
+
+Each business has its own name, its own color, its own website, its own pages on each social network, its own ads, and its own way of paying for those ads. The color of a business is used on that business’s work only. It does not paint the whole app.
+
+The businesses I start with are examples, not a cap. Trading is maxmaserati.com. That one keeps gold and black. Whop belongs to Trading only, unless I later give Whop to another business on purpose. Table Fifty is tablefifty.co.uk, and it has its own color, not gold. Ayiti P2P is ayitip2p.com, and it has its own color, not gold. I will add more when I need them.
+
+The websites are on GitHub and Render. Each business has a website field so the CRM can track visits, and so I can see which link or which post brings the most business. If I change the website address, the tracking follows the new address.
+
+How it should look
+
+I do not have the feel of a premium app from what has been built so far. I want the design a senior person from Buffer, Canva, X, Facebook, or Google would actually ship to people around the world. Names are always visible. Logos are always visible. Nothing overlaps. A long list of words with no logo looks poor. The logo sits with the name, cleanly, not crashed into a line that says Connect a page and Sign in.
+
+The shell is neutral. Warm paper, a white page, dark ink. It looks like its own company. Trading’s gold stays on Trading. Every other business keeps its own personality, based on what that business is trying to do. Organic work uses the business color. Ads use their own spend color. Billing uses its own billing color.
+
+There is a dark theme. It is a switch. It stays on in that browser. The business color still shows in the dark theme. The highlight on a selected business or a selected account moves when I click. It does not stay stuck on the old row.
+
+The left side is wide enough to read. I can see the name of each business and the name of each account. It is not a thin rail of icons with the names hidden. At the top is the name Social+. Under it, every business, with its name and its color. Under the business I have selected, every account: the logo, the network name, and the page name on the next line. If nothing is connected yet, the second line says Sign in. New business sits at the bottom. Dark sits under that.
+
+The three jobs on the page
+
+The left side stays. The work changes in the main area. There are three jobs.
+
+The week is a real week. A scheduled post sits on its day. Anything that is not scheduled sits under Waiting. Empty days stay quiet. They do not stretch into huge blank boxes. Posts are readable. They are not tiny type lost in an empty column. The week is not a thin strip of dates with the posts dumped somewhere else, and it is not a row of stretched empty columns either. A post belongs to its day.
+
+The post is the writing. When I click New post, the week goes away and the writing is large, with nothing else in the way. It reads as the post, not as a form. Approve uses that business’s color. Close brings the week back. The phone preview, if it is there, stays quiet. It is not a gadget stuck on the page.
+
+The account is the third job. When I click a network, I am looking at that network. Clicking X does not change YouTube. Clicking Facebook for Table Fifty does not become Trading’s login. Each network keeps its own pages. Each business keeps its own connection.
+
+Connecting an account
+
+This is the part that must feel like Buffer, and it is the part that has not been smooth. I click the network. I sign in. The pages on that login appear. I pick which page belongs to which business. I am done.
+
+One login can hold many pages. That is normal. The same Facebook email, the same YouTube account, the same Instagram login, can have a different page for each business. I connect the account once, then I choose. Trading can take one Facebook page. Table Fifty can take another page from that same login, or I can use a different Facebook account for Table Fifty. The same rule is true for Instagram, YouTube, TikTok, X, and the rest.
+
+I must be able to switch account. If I am already signed in as Trading and I am now working on Table Fifty, I can say Use a different Facebook account, sign in as the other person, and then choose that page. Signing in for one business must not silently become the login for every other business.
+
+If an account is already connected, clicking it does not open a new tab just for the sake of it, and it does not replace another network. X is X. YouTube is YouTube. Opening one never renames the other, and never moves a YouTube channel onto an X handle.
+
+If a network is not connected, the sign-in opens the real site. It does not show Not Found. It is not swallowed by my admin site as if the link were one of the admin’s own pages.
+
+Every network has its real logo and its name. That list is Facebook, Instagram, TikTok, YouTube, X, LinkedIn, Threads, Pinterest, Bluesky, Google Business, Snapchat, Telegram, Discord, WhatsApp, Reddit, and Whop, plus the ad accounts for Meta, YouTube, TikTok, X, LinkedIn, Google, Pinterest, and Snapchat.
+
+I can also connect the API of any site that is not on that list. I give it a name, a login address, an API address, and a key. The key stays in my browser. It is not saved on the website. I can then add a page from that site and put it on a business.
+
+What a person must never be asked to do
+
+If we sell this, a user must not be asked to become a developer. Buffer does not ask that. You connect your account, you sign in, and you are done. The same standard applies to me while I am testing it. I should not have to hunt for a Meta user ID, an App ID, a redirect address, or a switch called Login with the JavaScript SDK. I should not see Invalid Scopes, URL Blocked, JSSDK Option is Not Toggled, or This content is not available. Those screens are Facebook talking to a developer. They are not part of the product.
+
+If Facebook, Google, TikTok, or X require an app before a website can list pages, that app belongs to MMM SOCIAL+, the company, the way Buffer’s app belongs to Buffer. The person using the desk only signs in. The result of sign-in is the list of pages. If that list does not appear, the step is not finished, no matter what else the screen shows.
+
+Publishing
+
+The AI writes the content. I approve it. Then it is posted on the pages I asked for. I can send the same text to every selected page, or I can write a different text for each account. I can choose one page or many pages, across more than one business. I can post now, or I can schedule it.
+
+I can add a link. I can set the type of post for each network, based on what that network actually allows: a post, a reel, a story, a carousel, a video, a short, a thread, an article, a pin, and the rest. Tags can be filled in automatically for the business and the network, and I can edit them.
+
+I can respond to comments. I want a direct link that opens the comments on that network so I can reply, and I want the choice to reply automatically, with the reply written once. This applies to posts, reels, stories, and the other types, based on what that network supports.
+
+The queue shows drafts, items waiting for approval, scheduled posts, and sent posts, with a count on each. I can set a posting goal. A post is never sent without an explicit approval from me.
+
+Ads and how they are paid
+
+Organic posts and paid ads are two different jobs. I can switch between them. An ad has an objective, a daily budget, a currency, a start, an end, and an audience.
+
+I need to be able to connect a way to pay, including Google Pay and Apple Pay, and a card, and I choose who pays for each business. The desk never stores a full card number, and the desk never charges the card by itself. Meta, Google, YouTube, TikTok, and X charge the budget after I say go.
+
+The CRM
+
+The desk connects to my CRM at https://www.maxmaserati.com/admin/#crm. The CRM can read each post: the link, the stats, and which business it belongs to. Each business has its website, so the CRM can track visits and rank what brings the business. I want to see which link, which post, and which page brings the most.
+
+A counted link works in a simple way. The link records the hit, remembers the business and the post, and then sends the person to the real website. The sites on GitHub and Render carry the same tracking.
+
+Where it runs, and who controls it
+
+I run this myself. The desk lives on GitHub Pages, on my admin, under the title MMM SOCIAL+. The websites it promotes live on GitHub and Render.
+
+Stats and publishing come from the official APIs when a network allows it: Meta Graph, YouTube Analytics, TikTok Display, and the same kind of API for the other networks. I want full control of my own accounts. Later, if this product is sold, other people can pay for the same control. I do not want a paid third-party publisher sitting in the middle. Buffer is the quality I am aiming at. Buffer is not the engine.
+
+What finished looks like
+
+I can add a business and give it a name, a color, and a website. I can click Facebook, Instagram, YouTube, X, or any other network, sign in in one step, see the pages on that login, and send each page to the business it belongs to. I can switch to a different account and do it again. YouTube stays YouTube. X stays X. Table Fifty does not inherit Trading’s login unless I choose that.
+
+I can write a post, or let the AI draft it. I choose the type, the tags, the time, and the pages. I approve it. Nothing goes out before that. I see it on the right day in the week. I can open the comments, or I can let the automatic reply handle them. In the CRM I can see which post and which link brought the visit.
+
+On the screen I can read the business name, the account logo, and the account name. The selected row is obvious, and the highlight moves. Text does not overlap. Light and dark both work. The shell stays neutral. Trading keeps gold. Every other business keeps its own color.
+
+If any step shows me a Facebook or Google developer error, that step is not done.
