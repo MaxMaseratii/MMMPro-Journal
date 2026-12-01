@@ -72,6 +72,9 @@
     whop: { name: 'Whop', domain: 'whop.com', color: '#FF6243', limit: 10000, tagCap: 0, direct: null, types: ['Forum post', 'Announcement'],
       compose: function () { return 'https://whop.com/dashboard/'; }, inbox: 'https://whop.com/dashboard/', home: 'https://whop.com/' }
   };
+  var LOGIN = { tiktok: 'https://www.tiktok.com/login', x: 'https://x.com/i/flow/login', linkedin: 'https://www.linkedin.com/login', threads: 'https://www.threads.net/login',
+    bluesky: 'https://bsky.app/', pinterest: 'https://www.pinterest.com/login/', gbp: 'https://business.google.com/', snapchat: 'https://accounts.snapchat.com/', telegram: 'https://web.telegram.org/',
+    discord: 'https://discord.com/login', whatsapp: 'https://web.whatsapp.com/', reddit: 'https://www.reddit.com/login/', whop: 'https://whop.com/login/' };
   var ADNETS = {
     meta: { name: 'Meta Ads', domain: 'facebook.com', color: '#0467DF', manager: 'https://adsmanager.facebook.com/', billing: 'https://business.facebook.com/billing_hub/' },
     youtube: { name: 'YouTube Ads', domain: 'youtube.com', color: '#FF0000', manager: 'https://ads.google.com/', billing: 'https://ads.google.com/aw/billing/summary' },
@@ -595,23 +598,23 @@
     var h = '<div class="wrap" style="--c:' + b.color + '"><div class="acchead">' + (a.avatar ? '<img class="av lg" src="' + esc(a.avatar) + '" alt="">' : icon(a.net, 'lg')) + '<div><h2>' + esc(n.name) + '</h2><div class="sub">' + (a.page ? esc(a.page) : 'Not connected') + ' &nbsp;<span class="bchip"><i></i>' + esc(b.name) + '</span>' + (a.page ? (isDirect(a) && !a.expired ? ' <span class="bchip ok">Posts directly</span>' : ' <span class="bchip">Copy and open</span>') : '') + '</div></div></div>';
     if (!a.page || a.expired) {
       var others = []; S.businesses.forEach(function (x) { if (x.id === b.id) return; var y = x.accounts.find(function (z) { return z.net === a.net && z.login; }); if (y) others.push({ x: x, login: y.login }); });
-      var label = direct === 'meta' ? 'Continue with Facebook' : direct === 'google' ? 'Continue with Google' : direct === 'bsky' ? 'Sign in to Bluesky' : direct === 'telegram' ? 'Connect a Telegram channel' : direct === 'discord' ? 'Connect a Discord channel' : 'Add the ' + n.name + ' page';
+      var big = direct === 'meta' || direct === 'google';
+      var label = direct === 'meta' ? 'Continue with Facebook' : direct === 'google' ? 'Continue with Google' : 'Continue with ' + n.name;
       var what = direct === 'meta' ? 'Sign in with Facebook. Your Facebook Pages and the Instagram accounts linked to them appear, and you choose which business each one belongs to.'
         : direct === 'google' ? 'Sign in with Google, then pick the YouTube channel for ' + esc(b.name) + '.'
-        : direct ? 'Connect once and posts go out straight from this desk.'
-        : esc(n.name) + ' only lets approved partners post through its API, so this page uses Copy and open: the text is copied for you and ' + esc(n.name) + ' opens ready to paste.';
+        : 'One click. ' + esc(n.name) + ' opens so you are signed in, and this page is ready. Posts use Copy and open: the text is copied and ' + esc(n.name) + ' opens ready to paste.';
       h += '<div class="connect">' + icon(a.net, 'lg') + '<h3>' + (a.expired ? 'Sign in again to ' + esc(n.name) : 'Connect ' + esc(n.name) + ' for ' + esc(b.name)) + '</h3><p>' + what + '</p>' +
-        '<button class="netbtn" data-act="' + (direct ? 'connect' : 'manual') + '" data-fresh="0" style="' + btnStyle(n.color) + '">' + label + '</button><div class="alts">' +
-        (direct === 'meta' || direct === 'google' ? '<button class="link" data-act="connect" data-fresh="1">Use a different ' + (direct === 'meta' ? 'Facebook' : 'Google') + ' account</button>' : '') +
-        others.map(function (o) { return '<span class="mini">' + esc(n.name) + ' is also signed in for ' + esc(o.x.name) + ' as ' + esc(o.login.name) + '. Pick "Continue" to choose a page from that login on purpose.</span>'; }).join('') +
-        (direct ? '<button class="link" data-act="manual">Add a page by hand instead</button>' : '') + '</div></div>';
+        '<button class="netbtn" data-act="' + (big ? 'connect' : 'quick') + '" data-fresh="0" style="' + btnStyle(n.color) + '">' + label + '</button><div class="alts">' +
+        (big ? '<button class="link" data-act="connect" data-fresh="1">Use a different ' + (direct === 'meta' ? 'Facebook' : 'Google') + ' account</button>' : '') +
+        (direct && !big ? '<button class="link" data-act="connect" data-fresh="0">Or post straight from the desk (one-time ' + (direct === 'bsky' ? 'app password' : direct === 'telegram' ? 'bot' : 'webhook') + ')</button>' : '') +
+        others.map(function (o) { return '<span class="mini">' + esc(n.name) + ' is also signed in for ' + esc(o.x.name) + ' as ' + esc(o.login.name) + '. Pick "Continue" to choose a page from that login on purpose.</span>'; }).join('') + '</div></div>';
       return h + '</div>';
     }
     var posts = S.posts.filter(function (p) { return p.targets.indexOf(a.id) >= 0; }).sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 5);
     var canInbox = isDirect(a) && (a.net === 'facebook' || a.net === 'instagram' || a.net === 'youtube');
-    h += '<div class="grid2"><div class="box"><h3>Login</h3><div class="sub">' + (a.manual ? 'Added by hand. Posts use Copy and open.' : 'Signed in as ' + esc((a.login && a.login.name) || a.page) + '. This login belongs to ' + esc(b.name) + ' only.') + '</div><div class="row">' +
-      (a.manual && direct ? '<button class="primary" data-act="connect" data-fresh="0" style="' + btnStyle(n.color) + '">Sign in to post directly</button>' : direct ? '<button class="ghost" data-act="connect" data-fresh="1">Switch account</button>' + (direct === 'meta' || direct === 'google' ? '<button class="ghost" data-act="connect" data-fresh="0">Add another page</button>' : '') : '') +
-      '<button class="ghost danger" data-act="disconnect">Disconnect</button></div></div>' +
+    h += '<div class="grid2"><div class="box"><h3>Login</h3><div class="sub">' + (a.manual ? 'Ready. Posts use Copy and open: the text is copied and ' + esc(n.name) + ' opens ready to paste.' : 'Signed in as ' + esc((a.login && a.login.name) || a.page) + '. This login belongs to ' + esc(b.name) + ' only.') + '</div><div class="row">' +
+      (a.manual && direct ? '<button class="ghost" data-act="connect" data-fresh="0">Post straight from the desk</button>' : direct ? '<button class="ghost" data-act="connect" data-fresh="1">Switch account</button>' + (direct === 'meta' || direct === 'google' ? '<button class="ghost" data-act="connect" data-fresh="0">Add another page</button>' : '') : '') +
+      (a.manual ? '<button class="ghost" data-act="rename">Rename</button>' : '') + '<button class="ghost danger" data-act="disconnect">Disconnect</button></div></div>' +
       '<div class="box"><h3>Open on ' + esc(n.name) + '</h3><div class="sub">Opens the real site in a new tab.</div><div class="row"><a class="ghost" href="' + esc(a.url || n.home) + '" target="_blank" rel="noopener">Open page ↗</a><a class="ghost" href="' + esc(n.inbox) + '" target="_blank" rel="noopener">Open comments ↗</a></div></div>' +
       '<div class="box"><h3>Numbers</h3><div class="sub">' + (isDirect(a) ? 'Live from ' + esc(n.name) + '.' : 'Link clicks from your counted links.') + '</div><div class="stats" id="stats"><div class="stat"><small>Loading</small><b>…</b></div></div></div>' +
       (canInbox ? '<div class="box wide"><h3>Comments</h3><div class="sub">Newest first. Reply here — it posts on ' + esc(n.name) + ' as ' + esc(a.page) + '.</div><div id="inbox"><div class="empty">Loading comments…</div></div></div>' +
@@ -855,6 +858,9 @@
         if (p.results) settle(p); save(); closeModal(); render(); break;
       case 'connect': closeModal(); connectNet(t.dataset.fresh === '1'); break;
       case 'manual': closeModal(); manualPage(); break;
+      case 'quick': f = findAcc(ui.acc); global.open(LOGIN[f.a.net] || netOf(f.a.net).home, '_blank', 'noopener');
+        Object.assign(f.a, { page: f.b.name + ' ' + netOf(f.a.net).name, url: netOf(f.a.net).home, manual: true, pageId: 'manual-' + uid(), login: null, expired: false }); save(); render(); toast(netOf(f.a.net).name + ' is ready for ' + f.b.name + '.'); break;
+      case 'rename': f = findAcc(ui.acc); modal('<div class="mhd">' + icon(f.a.net) + '<h3>Page name and link</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Name shown in the desk</label><input class="in" id="mpName" value="' + esc(f.a.page) + '"></div><div class="field"><label>Page link (optional)</label><input class="in" id="mpUrl" value="' + esc(f.a.url) + '" placeholder="https://"></div></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savemanual">Save</button></div>'); break;
       case 'savemanual': var nm = $('#mpName').value.trim(); if (!nm) return toast('Give the page a name.'); var url = $('#mpUrl').value.trim(); if (url && !/^https?:/.test(url)) url = 'https://' + url;
         f = findAcc(ui.acc); Object.assign(f.a, { page: nm, url: url, manual: true, pageId: 'manual-' + uid(), login: null, expired: false }); save(); closeModal(); render(); toast(nm + ' added.'); break;
       case 'assign': assignPages(); break;
