@@ -1,1816 +1,1162 @@
-/* MMM SOCIAL+ — the publisher. Its own product. Each business keeps its own color. */
+/* MMM SOCIAL+ — your own publisher. No Buffer, no paid middleman.
+   Posts go straight to each network's official API from this browser:
+     Facebook Pages + Instagram (Meta Graph API, app 1107484722267711)
+     YouTube (YouTube Data API v3)   Bluesky (AT Protocol)
+     Telegram (Bot API)   Discord (webhooks)
+   Everything else: "Copy and open" (text copied, the real network opens).
+   Data lives in this browser. Sign-in tokens are kept apart from the data,
+   so a backup file never carries them. */
 (function (global) {
   'use strict';
-  var KEY = 'mmm.social.plus.v4';
-  var PLATFORM = { facebook: '1107484722267711', google: '' };
-  var OAUTH_REDIRECT = 'https://www.maxmaserati.com/admin/social/index.html';
-  var PENDING_OAUTH = null;
-  try {
-    if ((location.hash || '').indexOf('access_token=') >= 0) {
-      var oauthParams = new URLSearchParams(location.hash.replace(/^#/, ''));
-      var oauthToken = oauthParams.get('access_token');
-      if (oauthToken) {
-        PENDING_OAUTH = { token: oauthToken, network: sessionStorage.getItem('mmm.oauth.net') || '', view: sessionStorage.getItem('mmm.oauth.view') || '' };
-        history.replaceState(null, '', location.pathname + location.search);
-        if (window.opener && window.opener !== window) {
-          window.opener.postMessage({ source: 'mmm-oauth', token: oauthToken, network: PENDING_OAUTH.network }, location.origin);
-          window.close();
-        }
-      }
-    }
-  } catch (e) {}
-  var CSS = [
-    '.sp{--bg:#efece6;--panel:#fff;--panel2:#f7f6f3;--line:rgba(28,26,23,.1);--ink:#1a1916;--mute:#6f6a62;--faint:#b0aaa2;--brand:#1a1916;--brand2:#1a1916;--go:#1a1916;--on:#fff;--on-go:#fff;--live:#2f6f4e;--spend:#c2410c;--bad:#b42318;',
-    'color:var(--ink);font:15px/1.5 "Instrument Sans",Manrope,system-ui,sans-serif;background:#efece6;padding:0;min-height:100vh;-webkit-font-smoothing:antialiased}',
-    '.sp *{box-sizing:border-box}',
-    '.sp button,.sp select,.sp input,.sp textarea{font:inherit;color:inherit}',
-    '.sp button{cursor:pointer}',
-    '.top,.nav{display:none}',
-    '.shell{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh;background:transparent}',
-    '.rail{display:flex;flex-direction:column;align-items:stretch;gap:2px;background:transparent;padding:28px 18px 18px}',
-    '.railbrand{font:italic 26px/1 "Instrument Serif",Georgia,serif;color:#1a1916;padding:0 10px 22px}',
-    '.plus{display:none}',
-    '.gear{margin-top:auto;height:40px;border:0;border-radius:10px;background:transparent;color:#6f6a62;font-weight:600;font-size:14px;text-align:left;padding:0 10px}',
-    '.main{position:relative;min-width:0;background:#fff;padding:36px 40px 64px;min-height:100vh;border-radius:22px 0 0 22px}',
-    '.bizs{display:flex;flex-direction:column;gap:4px;margin:0 0 14px}',
-    '.biz{width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:10px;background:transparent;display:flex;align-items:center;gap:10px;text-align:left}',
-    '.biz::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--biz,#ccc);flex:none}',
-    '.biz b{font-weight:600;font-size:14px}',
-    '.biz small,.rail>.h,.acc .dot{display:none}',
-    '.biz.on{background:#fff}',
-    '.feed{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:calc(100vh - 320px);margin-top:8px}',
-    '.acc{width:100%;min-height:52px;padding:8px 8px;border:0;border-radius:12px;background:transparent;display:flex;align-items:center;gap:10px;text-align:left}',
-    '.grow{display:flex;flex-direction:column;min-width:0;flex:1;align-items:flex-start}',
-    '.acc .nm{display:block;font-weight:600;font-size:14px;letter-spacing:-.01em;line-height:1.2}',
-    '.acc .meta{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
-    '.acc.on,.acc.open{background:#fff}',
-    '.logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}.logo svg{width:18px;height:18px;display:block}',
-    '.minis{display:flex;gap:4px;flex-wrap:wrap}.minis .logo{width:18px;height:18px;border-radius:5px}.minis .logo svg{width:11px;height:11px}',
-    '.calhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 16px}',
-    '.caltitle{margin:0;font:400 44px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.03em}',
-    '.sub{margin:6px 0 0;color:var(--mute);font-size:14px}',
-    '.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:8px;border-top:1px solid rgba(28,26,23,.1)}',
-    '.day{background:transparent;padding:12px 10px 16px;min-height:0;border-right:1px solid rgba(28,26,23,.06)}',
-    '.day:last-child{border-right:0}',
-    '.day.today .num{color:var(--brand)}',
-    '.day b{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}',
-    '.day .num{display:block;font:400 20px/1 "Instrument Serif",Georgia,serif;margin-top:4px}',
-    '.slot{display:grid;gap:8px;margin-top:12px}',
-    '.postc{display:block;background:#f7f6f3;border:0;border-radius:12px;padding:10px}',
-    '.postc p{margin:0 0 8px;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}',
-    '.loose{margin-top:28px;display:flex;flex-direction:column;gap:8px}',
-    '.loose .postc{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid rgba(28,26,23,.08);padding:14px 16px}',
-    '.loose .postc p{flex:1;margin:0;font-size:15px;-webkit-line-clamp:2}',
-    '.kicker{grid-column:1/-1;margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}',
-    '.mini{border:0;background:transparent;color:#1f8a4c;font-weight:600;font-size:12px;padding:4px 0 0}',
-    '.tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;color:var(--mute)}',
-    '.tag.ok{color:#1f8a4c}.tag.wait{color:#9a6b12}.tag.pay{color:#e25b2a}',
-    '.work,.setuphost{display:none}',
-    '.stagecol{display:none}',
-    '.sp[data-view="post"] .boardpage,.sp[data-view="setup"] .boardpage,.sp[data-view="account"] .boardpage{display:none}',
-    '.sp[data-view="post"] .work{display:block;width:min(680px,100%);margin:0 auto;padding:8px 0 48px}',
-    '.sp[data-view="setup"] .setuphost,.sp[data-view="account"] .account{display:block;width:min(560px,100%);margin:0 auto;padding:8px 0 48px}',
-    '.account{display:none}',
-    '.acctop{display:flex;align-items:center;gap:14px;margin:0 0 8px}',
-    '.acctop .logo{width:48px;height:48px;border-radius:14px}',
-    '.acctop .logo svg{width:26px;height:26px}',
-    '.acctop h2{margin:0;font:400 36px/1 "Instrument Serif",Georgia,serif}',
-    '.pagerow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}',
-    '.pagerow select{width:auto;min-width:160px}',
-    '.pagerow b{display:block;font-size:14px}',
-    '.pagerow span{display:block;color:var(--mute);font-size:12px}',
-    '.sp[data-theme="dark"]{--ink:#f3efe7;--mute:#a39c92;--line:rgba(255,255,255,.1);--panel:#1c1b19;background:#141311;color:#f3efe7}',
-    '.sp[data-theme="dark"] .main{background:#1c1b19}',
-    '.sp[data-theme="dark"] .biz.on,.sp[data-theme="dark"] .acc.on,.sp[data-theme="dark"] .acc.open{background:#2a2826}',
-    '.sp[data-theme="dark"] .postc,.sp[data-theme="dark"] .phone .card,.sp[data-theme="dark"] .card{background:#262421;color:#f3efe7}',
-    '.sp[data-theme="dark"] .loose .postc{background:#1c1b19;border-color:rgba(255,255,255,.08)}',
-    '.sp[data-theme="dark"] .paper,.sp[data-theme="dark"] .day,.sp[data-theme="dark"] .caltitle{color:#f3efe7}',
-    '.sp[data-theme="dark"] input,.sp[data-theme="dark"] select,.sp[data-theme="dark"] textarea{background:#141311;color:#f3efe7;border-color:rgba(255,255,255,.12)}',
-    '.sp[data-theme="dark"] .btn{background:transparent;color:#f3efe7}',
-    '.x{border:0;background:transparent;color:var(--mute);font-weight:600;padding:0 0 8px}',
-    '.modes{display:flex;padding:4px;border:1px solid var(--line);background:#f6f7f4;border-radius:999px;gap:2px;width:max-content;margin-bottom:12px}',
-    '.modes button{min-height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--mute);font-weight:600;font-size:13px}',
-    '.modes button.org[aria-pressed=true]{background:var(--brand);color:#fff}',
-    '.modes button.ads[aria-pressed=true]{background:var(--spend);color:#fff}',
-    '.modes button.bill[aria-pressed=true]{background:var(--bill);color:var(--bill-on)}',
-    '.dest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}',
-    '.sp input,.sp select,.sp textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:none;color:var(--ink)}',
-    '.sp textarea{min-height:88px;resize:vertical;font:15px/1.45 "Instrument Sans",system-ui,sans-serif;background:#fff}',
-    '.paper{min-height:200px;font:400 30px/1.3 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;border:0;background:transparent;padding:12px 0 0;box-shadow:none}',
-    '.caplab{position:absolute;width:1px;height:1px;overflow:hidden}',
-    '.sp input:focus,.sp select:focus,.sp textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent)}',
-    '.lab{display:block;margin:14px 0 6px;font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}',
-    '.seg{display:flex;flex-wrap:wrap;gap:6px}',
-    '.seg button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--mute);font-weight:600;font-size:13px}',
-    '.seg button[aria-pressed=true]{border-color:transparent;color:#fff;background:var(--brand)}',
-    '.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}',
-    '.btn{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-weight:600;font-size:14px}',
-    '.btn.go{background:var(--go);border-color:transparent;color:var(--on-go)}',
-    '.sp a.btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:8px}',
-    '.btn:disabled{opacity:.4}',
-    '.msg{min-height:1.2em;margin:8px 0 0;color:var(--mute);font-size:13px;line-height:1.45}',
-    '.msg.ok{color:#1f8a4c}.msg.bad{color:var(--bad)}',
-    '.card{border:1px solid var(--line);background:#fff;border-radius:16px;padding:12px;margin:0 0 10px}',
-    '.card .who{display:flex;align-items:center;gap:10px}.card .who b{display:block;font-weight:600;font-size:14px}.card .who span{display:block;color:var(--mute);font-size:12px}',
-    '.card p{margin:8px 0 0;white-space:pre-wrap}',
-    '.phone{background:transparent;border-radius:0;padding:8px 0 0;margin-top:8px;color:#1a1916}',
-    '.phone .card{background:#f7f6f3;border:0;color:#1a1916;border-radius:16px}',
-    '.phone .msg{color:#6f6a62}',
-    '.bar{height:3px;background:rgba(255,255,255,.15);margin-top:8px;border-radius:99px;overflow:hidden}',
-    '.bar i{display:block;height:100%;background:#8fd9b4;width:0}.bar i.hot{background:#ff6b78}',
-    '.sponsored{display:inline-block;margin-top:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#b7b2a8}',
-    '.h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}',
-    '.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
-    '.pay{display:grid;gap:8px}',
-    '.payrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;min-height:64px;border:1px solid var(--line);border-radius:16px;background:#fff}',
-    '.payrow.on{border-color:var(--bill);background:color-mix(in srgb, var(--bill) 12%, #fff)}',
-    '.payrow b{display:block;font-weight:600}.payrow .meta{display:block;color:var(--mute);font-size:12px}',
-    '.markbox{width:64px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-weight:700;font-size:12px}',
-    '.swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}',
-    '.sw{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:2px solid transparent}',
-    '.sw.on{border-color:#1c211c}',
-    '.add{display:grid;gap:8px;margin-top:12px}',
-    '.chip{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:13px}',
-    '.chip.on{background:var(--brand);color:#fff;border-color:transparent}',
-    '.chips{display:flex;flex-wrap:wrap;gap:6px}',
-    '@media (max-width:800px){.shell{grid-template-columns:1fr}.main{border-radius:0;padding:24px 16px 48px}.week{grid-template-columns:repeat(2,minmax(0,1fr))}}',
-    '@media (prefers-reduced-motion:reduce){.sp *{transition:none!important}}'
-  ].join('\n');
 
-  var ORGANIC = [
-    ['facebook', 'Facebook', 5000],
-    ['instagram', 'Instagram', 2200],
-    ['tiktok', 'TikTok', 2200],
-    ['youtube', 'YouTube', 5000],
-    ['x', 'X', 280],
-    ['linkedin', 'LinkedIn', 3000],
-    ['threads', 'Threads', 500],
-    ['pinterest', 'Pinterest', 500],
-    ['bluesky', 'Bluesky', 300],
-    ['google', 'Google Business', 1500],
-    ['snapchat', 'Snapchat', 160],
-    ['telegram', 'Telegram', 4096],
-    ['discord', 'Discord', 2000],
-    ['whatsapp', 'WhatsApp', 700],
-    ['reddit', 'Reddit', 40000]
-  ];
-  var ADS = [
-    ['meta', 'Meta Ads', 'Facebook and Instagram'],
-    ['youtube-ads', 'YouTube Ads', 'In-stream, in-feed, Shorts'],
-    ['tiktok-ads', 'TikTok Ads', 'In-feed and Spark'],
-    ['x-ads', 'X Ads', 'Promoted posts'],
-    ['linkedin-ads', 'LinkedIn Ads', 'Sponsored content'],
-    ['google-ads', 'Google Ads', 'Search and display'],
-    ['pinterest-ads', 'Pinterest Ads', 'Promoted pins'],
-    ['snap-ads', 'Snapchat Ads', 'Story and Spotlight']
-  ];
-
-  function seed() {
-    function slot(id, network, name, live, note) {
-      return { id: id, network: network, name: name, live: !!live, note: note || (live ? 'Ready to publish' : 'Not connected') };
-    }
-    var tradingOrg = [
-      slot('fb', 'Facebook', 'Max Maserati Trading University', true),
-      slot('ig', 'Instagram', 'Connect a page', false),
-      slot('tt', 'TikTok', 'Connect a page', false),
-      slot('yt', 'YouTube', 'Max Maserati', true, 'Ready. A video is required.'),
-      slot('x', 'X', '@Emaxmaserati', true),
-      slot('whop-public', 'Whop', 'Public forum', true, 'Ready'),
-      slot('whop-weekly', 'Whop', 'Weekly Analysis', true, 'Members')
-    ];
-    ORGANIC.forEach(function (n) {
-      if (n[0] === 'facebook' || n[0] === 'instagram' || n[0] === 'tiktok' || n[0] === 'youtube' || n[0] === 'x') return;
-      tradingOrg.push(slot('tr-' + n[0], n[1], 'Connect a page', false));
-    });
-    function blank(prefix) {
-      return ORGANIC.filter(function (n) { return n[1] !== 'Whop'; }).map(function (n) {
-        return slot(prefix + n[0], n[1], 'Connect a page', false);
-      });
-    }
-    function ads(prefix) {
-      return ADS.map(function (a) {
-        return slot(prefix + a[0], a[1], a[2], false, 'Add a funded ad account to run this');
-      });
-    }
-    return [
-      { id: 'trading', name: 'Trading', site: 'maxmaserati.com', blurb: 'Pages, ads, and Whop.', organic: tradingOrg, ads: ads('tr-ad-') },
-      { id: 'table', name: 'Table Fifty', site: 'tablefifty.co.uk', blurb: 'Half-price tables and delivery, UK-wide.', organic: blank('tf-'), ads: ads('tf-ad-') },
-      { id: 'ayiti', name: 'Ayiti P2P', site: 'ayitip2p.com', blurb: 'Its own business.', organic: blank('ap-'), ads: ads('ap-ad-') }
-    ];
-  }
-
-  function freshPack(prefix) {
-    function slot(id, network, name, live, note) {
-      return { id: id, network: network, name: name, live: !!live, note: note || (live ? 'Ready to publish' : 'Not connected') };
-    }
-    return {
-      organic: ORGANIC.map(function (n) { return slot(prefix + n[0], n[1], 'Connect a page', false); }),
-      ads: ADS.map(function (a) { return slot(prefix + a[0], a[1], a[2], false, 'Add a funded ad account to run this'); })
-    };
-  }
-  function limitOf(network) {
-    var hit = ORGANIC.filter(function (n) { return n[1] === network; })[0];
-    if (network === 'Whop') return 5000;
-    return hit ? hit[2] : 5000;
-  }
-  function letter(network) { return (network || '?').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase(); }
-
-  var BRANDS = {"Facebook":{"bg":"#1877F2","fg":"#fff","d":"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"},"Instagram":{"bg":"#E1306C","fg":"#fff","d":"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"},"TikTok":{"bg":"#111111","fg":"#fff","d":"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"},"YouTube":{"bg":"#FF0000","fg":"#fff","d":"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"},"X":{"bg":"#0A0A0A","fg":"#fff","d":"M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"},"LinkedIn":{"bg":"#0A66C2","fg":"#fff","d":"M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"},"Threads":{"bg":"#111111","fg":"#fff","d":"M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"},"Pinterest":{"bg":"#E60023","fg":"#fff","d":"M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"},"Bluesky":{"bg":"#1185FE","fg":"#fff","d":"M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"},"Google Business":{"bg":"#fff","fg":"#4285F4","d":"M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"},"Snapchat":{"bg":"#FFFC00","fg":"#111","d":"M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"},"Telegram":{"bg":"#26A5E4","fg":"#fff","d":"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"},"Discord":{"bg":"#5865F2","fg":"#fff","d":"M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"},"WhatsApp":{"bg":"#25D366","fg":"#fff","d":"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"},"Reddit":{"bg":"#FF4500","fg":"#fff","d":"M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"},"Meta Ads":{"bg":"#0668E1","fg":"#fff","d":"M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"},"Whop":{"bg":"#FF4D00","fg":"#fff","d":""},"YouTube Ads":{"bg":"#FF0000","fg":"#fff","d":"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"},"TikTok Ads":{"bg":"#111111","fg":"#fff","d":"M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"},"X Ads":{"bg":"#0A0A0A","fg":"#fff","d":"M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"},"LinkedIn Ads":{"bg":"#0A66C2","fg":"#fff","d":"M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"},"Google Ads":{"bg":"#fff","fg":"#4285F4","d":"M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"},"Pinterest Ads":{"bg":"#E60023","fg":"#fff","d":"M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"},"Snapchat Ads":{"bg":"#FFFC00","fg":"#111","d":"M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"}};
-  function logo(network) {
-    var b = BRANDS[network];
-    var wrap = document.createElement('span');
-    wrap.className = 'logo';
-    wrap.title = network || '';
-    if (!b) { wrap.textContent = letter(network); return wrap; }
-    wrap.style.background = b.bg;
-    wrap.style.color = b.fg;
-    if (!b.d) {
-      wrap.textContent = 'W';
-      wrap.style.font = '700 15px/1 "Barlow Condensed",sans-serif';
-      return wrap;
-    }
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('fill', 'currentColor');
-    path.setAttribute('d', b.d);
-    svg.appendChild(path);
-    wrap.appendChild(svg);
-    return wrap;
-  }
-
-
-  var LOGIN = {
-    Facebook: 'https://www.facebook.com/',
-    Instagram: 'https://www.instagram.com/',
-    TikTok: 'https://www.tiktok.com/',
-    YouTube: 'https://www.youtube.com/',
-    X: 'https://x.com/',
-    LinkedIn: 'https://www.linkedin.com/',
-    Threads: 'https://www.threads.net/',
-    Pinterest: 'https://www.pinterest.com/',
-    Bluesky: 'https://bsky.app/',
-    'Google Business': 'https://business.google.com/',
-    Snapchat: 'https://www.snapchat.com/',
-    Telegram: 'https://web.telegram.org/',
-    Discord: 'https://discord.com/channels/@me',
-    WhatsApp: 'https://web.whatsapp.com/',
-    Reddit: 'https://www.reddit.com/',
-    Whop: 'https://whop.com/',
-    'Meta Ads': 'https://adsmanager.facebook.com/',
-    'YouTube Ads': 'https://ads.google.com/',
-    'TikTok Ads': 'https://ads.tiktok.com/',
-    'X Ads': 'https://ads.x.com/',
-    'LinkedIn Ads': 'https://www.linkedin.com/campaignmanager/',
-    'Google Ads': 'https://ads.google.com/',
-    'Pinterest Ads': 'https://ads.pinterest.com/',
-    'Snapchat Ads': 'https://ads.snapchat.com/'
-  };
-
-  var FORMATS = {
-    Facebook: ['Post', 'Reel', 'Story'],
-    Instagram: ['Post', 'Reel', 'Story', 'Carousel'],
-    TikTok: ['Video', 'Photo', 'Story'],
-    YouTube: ['Video', 'Short'],
-    X: ['Post', 'Thread'],
-    LinkedIn: ['Post', 'Article'],
-    Threads: ['Post'],
-    Pinterest: ['Pin', 'Idea Pin'],
-    Bluesky: ['Post'],
-    'Google Business': ['Update', 'Offer', 'Event'],
-    Snapchat: ['Story', 'Spotlight'],
-    Telegram: ['Post'],
-    Discord: ['Message'],
-    WhatsApp: ['Status', 'Broadcast'],
-    Reddit: ['Post'],
-    Whop: ['Forum post']
-  };
-  var INBOX = {
-    Facebook: 'https://business.facebook.com/latest/inbox',
-    Instagram: 'https://www.instagram.com/',
-    TikTok: 'https://www.tiktok.com/',
-    YouTube: 'https://studio.youtube.com/',
-    X: 'https://x.com/notifications',
-    LinkedIn: 'https://www.linkedin.com/messaging/',
-    Threads: 'https://www.threads.net/',
-    Pinterest: 'https://www.pinterest.com/',
-    Bluesky: 'https://bsky.app/',
-    'Google Business': 'https://business.google.com/',
-    Snapchat: 'https://www.snapchat.com/',
-    Telegram: 'https://web.telegram.org/',
-    Discord: 'https://discord.com/channels/@me',
-    WhatsApp: 'https://web.whatsapp.com/',
-    Reddit: 'https://www.reddit.com/message/inbox/',
-    Whop: 'https://whop.com/hub/'
-  };
-  function formatsFor(networks) {
-    var out = [];
-    (networks || []).forEach(function (n) {
-      (FORMATS[n] || ['Post']).forEach(function (f) { if (out.indexOf(f) < 0) out.push(f); });
-    });
-    return out.length ? out : ['Post'];
-  }
-  function formatFor(network, picked) {
-    var list = FORMATS[network] || ['Post'];
-    return list.indexOf(picked) >= 0 ? picked : list[0];
-  }
-  function suggestedTags(bizId, networks, format) {
-    var base = { trading: ['#MaxMaserati', '#trading'], table: ['#TableFifty', '#LondonEats'], ayiti: ['#AyitiP2P'] }[bizId] || ['#' + String(bizId || 'post').replace(/[^A-Za-z0-9]/g, '')];
-    var extra = [];
-    (networks || []).forEach(function (n) {
-      var t = '#' + String(n).replace(/[^A-Za-z0-9]/g, '');
-      if (extra.indexOf(t) < 0) extra.push(t);
-    });
-    if (format) extra.push('#' + String(format).replace(/[^A-Za-z0-9]/g, ''));
-    return base.concat(extra).filter(function (t, i, a) { return t.length > 1 && a.indexOf(t) === i; });
-  }
-
-  function load() {
-    var s = { biz: 'trading', mode: 'organic', tone: 'same', text: '', custom: {}, when: 'now', at: '', link: '', selected: ['fb', 'x'], items: [], extra: { trading: { organic: [], ads: [] }, table: { organic: [], ads: [] }, ayiti: { organic: [], ads: [] } }, wallets: {}, linked: {}, objective: 'Traffic', budget: '20', currency: 'GBP', start: '', end: '', audience: '', goal: 5, format: 'Post', tags: [], tagsCustom: false, autoReply: false, replyText: '', board: 'queue', apis: [], websites: {}, more: [], names: {}, looks: {}, view: 'accounts', theme: 'light', account: '', apps: { facebook: '', google: '' }, sessions: {} };
+  /* ---------- sign-in return (popup lands here) ---------- */
+  var REDIRECT = 'https://www.maxmaserati.com/admin/social/index.html';
+  (function oauthReturn() {
     try {
-      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (!raw) return s;
-      ['biz', 'mode', 'tone', 'text', 'when', 'at', 'link', 'objective', 'budget', 'currency', 'start', 'end', 'audience', 'format', 'replyText', 'board'].forEach(function (k) { if (raw[k] != null) s[k] = raw[k]; });
-      if (raw.goal != null) s.goal = raw.goal;
-      if (raw.tagsCustom != null) s.tagsCustom = !!raw.tagsCustom;
-      if (raw.autoReply != null) s.autoReply = !!raw.autoReply;
-      if (Array.isArray(raw.tags)) s.tags = raw.tags;
-      if (Array.isArray(raw.selected)) s.selected = raw.selected;
-      if (raw.custom) s.custom = raw.custom;
-      if (Array.isArray(raw.items)) s.items = raw.items;
-      if (raw.extra) s.extra = raw.extra;
-      if (raw.wallets) s.wallets = raw.wallets;
-      if (raw.linked) s.linked = raw.linked;
-      if (Array.isArray(raw.apis)) s.apis = raw.apis;
-      if (raw.websites && typeof raw.websites === 'object') s.websites = raw.websites;
-      if (Array.isArray(raw.more)) s.more = raw.more;
-      if (raw.names && typeof raw.names === 'object') s.names = raw.names;
-      if (raw.looks && typeof raw.looks === 'object') s.looks = raw.looks;
-      if (raw.theme === 'dark' || raw.theme === 'light') s.theme = raw.theme;
-      if (raw.account) s.account = raw.account;
-      if (raw.apps && typeof raw.apps === 'object') s.apps = { facebook: raw.apps.facebook || '', google: raw.apps.google || '' };
-      if (raw.sessions && typeof raw.sessions === 'object') s.sessions = raw.sessions;
-      if (raw.view === 'queue' || raw.view === 'post' || raw.view === 'accounts' || raw.view === 'setup' || raw.view === 'account') s.view = raw.view;
-      return s;
-    } catch (e) { return s; }
-  }
-
-  function lookOf(state, id) {
-    var fixed = {
-      trading: { bg:'#07080a', panel:'#101318', panel2:'#0b0d10', line:'#2a3038', accent:'#e1b31a', on:'#14120a', live:'#e1b31a', spend:'#e25b2a', spendOn:'#ffffff', bill:'#b7c0cc', billOn:'#14181e', why:'Black and gold. Premium and precise. Only Max Maserati wears this.' },
-      table: { bg:'#0b1220', panel:'#121a2b', panel2:'#0e1626', line:'#2a3a56', accent:'#10b981', on:'#04261c', live:'#34d399', spend:'#f59e0b', spendOn:'#2b1a01', bill:'#7dd3fc', billOn:'#082033', why:'Emerald is the deal. Amber is the meal. Navy is the room.' },
-      ayiti: { bg:'#101412', panel:'#171c19', panel2:'#121714', line:'#2c3832', accent:'#3ddc97', on:'#06150e', live:'#3ddc97', spend:'#3b6fe0', spendOn:'#ffffff', bill:'#e7d7b1', billOn:'#241a08', why:'Green is trust with the money. Blue is a paid ad. Sand is the wallet.' }
-    };
-    if (fixed[id]) return fixed[id];
-    var key = (state.looks && state.looks[id]) || 'clear';
-    var sw = {
-      deal: { bg:'#0b1220', panel:'#121a2b', panel2:'#0e1626', line:'#2a3a56', accent:'#10b981', on:'#04261c', live:'#34d399', spend:'#f59e0b', spendOn:'#2b1a01', bill:'#7dd3fc', billOn:'#082033', why:'Deals. Green to act, amber when it costs.' },
-      trust: { bg:'#101412', panel:'#171c19', panel2:'#121714', line:'#2c3832', accent:'#3ddc97', on:'#06150e', live:'#3ddc97', spend:'#3b6fe0', spendOn:'#ffffff', bill:'#e7d7b1', billOn:'#241a08', why:'Trust. Calm green, and a different color when money moves.' },
-      clear: { bg:'#0c1018', panel:'#141a26', panel2:'#10151f', line:'#2a3548', accent:'#4c8dff', on:'#06101f', live:'#7eb0ff', spend:'#ff8a3d', spendOn:'#2a1204', bill:'#c9d4e3', billOn:'#14181e', why:'Clarity. Blue to explain, orange when you pay.' },
-      energy: { bg:'#140c0c', panel:'#1c1212', panel2:'#160e0e', line:'#3a2424', accent:'#ff4d4d', on:'#ffffff', live:'#ff8a80', spend:'#ffb020', spendOn:'#2b1a01', bill:'#d7c4a3', billOn:'#241a08', why:'Energy. Red to be seen, gold only when it is an ad.' },
-      community: { bg:'#100e16', panel:'#181522', panel2:'#14111c', line:'#322a42', accent:'#a78bfa', on:'#160c28', live:'#c4b5fd', spend:'#f472b6', spendOn:'#2a0a18', bill:'#ddd6fe', billOn:'#160c28', why:'Community. Violet for the people, pink when you boost it.' },
-      craft: { bg:'#14110c', panel:'#1c1812', panel2:'#16130e', line:'#3a3226', accent:'#d97706', on:'#241403', live:'#fbbf24', spend:'#65a30d', spendOn:'#0c1a04', bill:'#fcd34d', billOn:'#241a08', why:'Craft. Warm brown-orange for the work, green for the spend.' }
-    };
-    return sw[key] || sw.clear;
-  }
-  function siteUrlOf(state, id) {
-    var defaults = { trading: 'https://www.maxmaserati.com', table: 'https://tablefifty.co.uk', ayiti: 'https://ayitip2p.com' };
-    var raw = (state.websites && state.websites[id]) || defaults[id] || '';
-    raw = String(raw || '').trim();
-    if (!raw) return '';
-    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
-    return raw;
-  }
-  function siteHostOf(state, id) {
-    try { return new URL(siteUrlOf(state, id)).host.replace(/^www\./, ''); } catch (e) { return ''; }
-  }
-  function businesses(state) {
-    function apply(list) {
-      return (list || []).map(function (p) {
-        var o = state.linked && state.linked[p.id];
-        if (!o) return p;
-        return { id: p.id, network: p.network, name: o.name || p.name, live: true, note: 'Connected' };
-      });
-    }
-    return seed().concat((state.more || []).filter(function (m) {
-      return m && m.id && !seed().some(function (b) { return b.id === m.id; });
-    }).map(function (m) {
-      var pack = freshPack(m.id + '-');
-      return { id: m.id, name: m.name || 'Business', site: '', blurb: 'Any page, any network.', organic: pack.organic, ads: pack.ads };
-    })).map(function (b) {
-      var ex = (state.extra && state.extra[b.id]) || { organic: [], ads: [] };
-      var fromApi = { organic: [], ads: [] };
-      (state.apis || []).forEach(function (api) {
-        (api.pages || []).forEach(function (pg) {
-          if (pg.biz !== b.id) return;
-          var row = { id: pg.id, network: api.site, name: pg.name, live: true, note: 'API connected' };
-          fromApi[pg.kind === 'ads' ? 'ads' : 'organic'].push(row);
-        });
-      });
-      return {
-        id: b.id, name: (state.names && state.names[b.id]) || b.name, site: siteHostOf(state, b.id) || b.site, url: siteUrlOf(state, b.id), blurb: b.blurb,
-        organic: apply(b.organic.concat(ex.organic || []).concat(fromApi.organic)),
-        ads: apply(b.ads.concat(ex.ads || []).concat(fromApi.ads))
-      };
-    });
-  }
-  function pool(state) {
-    var out = [];
-    businesses(state).forEach(function (b) {
-      b.organic.forEach(function (p) { out.push({ biz: b, kind: 'organic', plat: p }); });
-      b.ads.forEach(function (p) { out.push({ biz: b, kind: 'ads', plat: p }); });
-    });
-    return out;
-  }
-  function find(state, id) {
-    var hit = null;
-    pool(state).forEach(function (x) { if (x.plat.id === id) hit = x; });
-    return hit;
-  }
-  function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
-
-  function mount(root) {
-    if (!root || root.dataset.mmmSocial) return;
-    root.dataset.mmmSocial = '1';
-    root.replaceChildren();
-    var style = document.createElement('style');
-    style.textContent = CSS;
-    document.head.appendChild(style);
-    if (!document.getElementById('mmm-social-font')) {
-      var font = document.createElement('link');
-      font.id = 'mmm-social-font';
-      font.rel = 'stylesheet';
-      font.href = 'https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap';
-      document.head.appendChild(font);
-    }
-    var state = load();
-    state.view = 'queue';
-    var pending = null;
-
-    function publishCrm() {
-      var rows = [];
-      (state.items || []).forEach(function (item) {
-        (item.pages || []).forEach(function (p) {
-          var stats = item.stats || {};
-          rows.push({
-            id: item.id + ':' + p.id, biz: p.biz, site: p.site, network: p.network, name: p.name,
-            format: (item.formats && item.formats[p.network]) || item.format || 'Post',
-            tags: item.tags || [], status: item.status, when: item.when, at: item.at || item.saved || '',
-            url: (item.links && item.links[p.id]) || '', dest: item.dest || '', website: p.url || '',
-            post: item.id, bizId: p.bizId || '',
-            views: stats.views || '', likes: stats.likes || '', comments: stats.comments || '', text: String(p.text || '').slice(0, 280)
-          });
-        });
-      });
-      try { localStorage.setItem('mmm.social.crm.v1', JSON.stringify(rows)); } catch (e) {}
-      try {
-        var sites = businesses(state).map(function (b) { return { id: b.id, name: b.name, url: b.url }; });
-        localStorage.setItem('mmm.crm.websites.v1', JSON.stringify(sites));
-      } catch (e2) {}
-      try { if (global.parent !== global) global.parent.postMessage({ mmmSocialCrm: rows.length }, location.origin); } catch (e) {}
-    }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} publishCrm(); }
-    function el(tag, cls, text) {
-      var n = document.createElement(tag);
-      if (cls) n.className = cls;
-      if (text != null) n.textContent = text;
-      return n;
-    }
-    function report() {
-      if (global.parent === global) return;
-      try { global.parent.postMessage({ mmmSocial: Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) }, location.origin); } catch (e) {}
-    }
-    function chosen() {
-      return state.selected.map(function (id) { return find(state, id); }).filter(function (x) { return x && x.kind === state.mode; });
-    }
-    function caption(id) {
-      var t = state.tone === 'custom' ? (state.custom[id] || '') : (state.text || '');
-      if (state.mode === 'organic' && state.link && t.indexOf(state.link) < 0) t = (t ? t + '\n\n' : '') + state.link;
-      return t.trim();
-    }
-
-    var wrap = el('div', 'sp');
-    root.appendChild(wrap);
-    function applyLook() {
-      var L = lookOf(state, state.biz);
-      var go = state.mode === 'ads' ? L.spend : state.mode === 'billing' ? L.bill : L.accent;
-      var onGo = state.mode === 'ads' ? L.spendOn : state.mode === 'billing' ? L.billOn : L.on;
-      wrap.style.setProperty('--brand', L.accent);
-      wrap.style.setProperty('--brand2', L.live);
-      wrap.style.setProperty('--live', L.live);
-      wrap.style.setProperty('--on', L.on);
-      wrap.style.setProperty('--go', go);
-      wrap.style.setProperty('--on-go', onGo);
-      wrap.style.setProperty('--spend', L.spend);
-      wrap.style.setProperty('--bill', L.bill);
-      wrap.style.setProperty('--bill-on', L.billOn);
-    }
-    var top = el('div', 'top');
-    var titles = el('div');
-    var h = el('h1', 'mark');
-    h.appendChild(document.createTextNode('MMM '));
-    h.appendChild(el('span', '', 'Social+'));
-    titles.appendChild(h);
-    var sub = el('p', 'sub', 'What is waiting to go out.');
-    titles.appendChild(sub);
-    var modes = el('div', 'modes');
-    var bOrg = el('button', 'org', 'Organic');
-    var bAds = el('button', 'ads', 'Paid ads');
-    var bBill = el('button', 'bill', 'Billing');
-    bOrg.type = bAds.type = bBill.type = 'button';
-    modes.appendChild(bOrg); modes.appendChild(bAds); modes.appendChild(bBill);
-    top.appendChild(titles); top.appendChild(modes);
-    wrap.appendChild(top);
-    var nav = el('nav', 'nav');
-    [['accounts', 'Accounts'], ['queue', 'Queue'], ['post', 'Post'], ['setup', 'Setup']].forEach(function (pair) {
-      var b = el('button', '', pair[1]);
-      b.type = 'button';
-      b.dataset.view = pair[0];
-      b.addEventListener('click', function () { goView(pair[0]); });
-      nav.appendChild(b);
-    });
-    wrap.appendChild(nav);
-
-    var shell = el('div', 'shell');
-    var left = el('aside', 'col rail');
-    var mid = el('section', 'col work');
-    var right = el('aside', 'col stagecol');
-    var main = el('div', 'main');
-    shell.appendChild(left); shell.appendChild(main);
-    main.appendChild(mid); main.appendChild(right);
-    var queue = el('section', 'col boardpage');
-    main.appendChild(queue);
-    var setupHost = el('div', 'setuphost');
-    var accountHost = el('div', 'account');
-    var newBiz = el('div', 'newbiz');
-    main.appendChild(setupHost);
-    main.appendChild(accountHost);
-    wrap.appendChild(shell);
-
-    var bizBox = el('div', 'bizs');
-    var listBox = el('div');
-    var addBox = el('div', 'add');
-    var apiBox = el('div', 'apis');
-    var plus = el('button', 'plus', 'New post');
-    plus.type = 'button';
-    plus.title = 'New post';
-    plus.addEventListener('click', function () { state.mode = 'organic'; goView('post'); paintSide(); paintButtons(); paintPreview(); });
-    var gear = el('button', 'gear', 'New business');
-    gear.type = 'button';
-    gear.addEventListener('click', function () { goView(state.view === 'setup' ? 'queue' : 'setup'); });
-    var themeBtn = el('button', 'gear', 'Dark');
-    themeBtn.type = 'button';
-    themeBtn.addEventListener('click', function () {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-      save();
-      applyTheme();
-    });
-    left.appendChild(el('div', 'railbrand', 'Social+'));
-    left.appendChild(plus);
-    left.appendChild(bizBox);
-    left.appendChild(el('h2', 'h', 'Accounts'));
-    left.appendChild(listBox);
-    left.appendChild(gear);
-    left.appendChild(themeBtn);
-
-    var cap = document.createElement('textarea');
-    cap.placeholder = 'Write the post.';
-    cap.className = 'paper';
-    var customBox = el('div');
-    var link = document.createElement('input');
-    link.type = 'url'; link.placeholder = 'https://';
-    var whenBox = el('div', 'seg');
-    var at = document.createElement('input');
-    at.type = 'datetime-local';
-    var adGrid = el('div', 'grid2');
-    var objective = document.createElement('select');
-    ['Awareness', 'Traffic', 'Engagement', 'Leads', 'Sales'].forEach(function (o) { var opt = document.createElement('option'); opt.textContent = o; objective.appendChild(opt); });
-    var budget = document.createElement('input');
-    budget.inputMode = 'decimal'; budget.placeholder = '20';
-    var currency = document.createElement('select');
-    ['GBP', 'USD', 'EUR'].forEach(function (c) { var opt = document.createElement('option'); opt.textContent = c; currency.appendChild(opt); });
-    var start = document.createElement('input'); start.type = 'date';
-    var end = document.createElement('input'); end.type = 'date';
-    var audience = document.createElement('textarea');
-    audience.placeholder = 'Who should see it. Country, age, interest. Example: UK, 25–45, restaurants.';
-    audience.style.minHeight = '80px';
-    var msg = el('p', 'msg');
-    var actions = el('div', 'actions');
-    var saveBtn = el('button', 'btn', 'Save draft');
-    var okBtn = el('button', 'btn go', 'Approve');
-    saveBtn.type = okBtn.type = 'button';
-    actions.appendChild(saveBtn); actions.appendChild(okBtn);
-
-    function field(label, node) {
-      var wrap = el('div');
-      wrap.appendChild(el('label', 'lab', label));
-      wrap.appendChild(node);
-      return wrap;
-    }
-
-    var close = el('button', 'x', 'Close');
-    close.type = 'button';
-    close.addEventListener('click', function () { goView('queue'); });
-    mid.appendChild(close);
-    mid.appendChild(modes);
-    var dest = el('div', 'dest');
-    mid.appendChild(dest);
-    var tone = el('div', 'seg');
-    var sameBtn = el('button', '', 'Same text');
-    var customBtn = el('button', '', 'Different per account');
-    sameBtn.type = customBtn.type = 'button';
-    tone.appendChild(sameBtn); tone.appendChild(customBtn);
-    mid.appendChild(tone);
-    var capLab = el('label', 'lab caplab', 'Caption');
-    mid.appendChild(capLab); mid.appendChild(cap); mid.appendChild(customBox);
-    var organicExtra = el('div', 'organic');
-    organicExtra.appendChild(field('Link', link));
-    var whenLab = el('label', 'lab', 'When');
-    organicExtra.appendChild(whenLab); organicExtra.appendChild(whenBox); organicExtra.appendChild(at);
-    var formatBox = el('div');
-    var tagBox = el('div');
-    var replyBox = el('div');
-    organicExtra.appendChild(formatBox);
-    organicExtra.appendChild(tagBox);
-    organicExtra.appendChild(replyBox);
-    mid.appendChild(organicExtra);
-    var adExtra = el('div', 'adpane');
-    adGrid.appendChild(field('Objective', objective));
-    adGrid.appendChild(field('Daily budget', budget));
-    adGrid.appendChild(field('Currency', currency));
-    adGrid.appendChild(field('Start', start));
-    adExtra.appendChild(adGrid);
-    adExtra.appendChild(field('End', end));
-    adExtra.appendChild(field('Audience', audience));
-    var payerLine = el('p', 'msg', '');
-    adExtra.appendChild(payerLine);
-    var toBill = el('button', 'btn', 'Connect Google Pay or Apple Pay');
-    toBill.type = 'button';
-    toBill.addEventListener('click', function () { state.mode = 'billing'; save(); paintBilling(); paintButtons(); });
-    adExtra.appendChild(toBill);
-    adExtra.appendChild(el('p', 'msg', 'The wallet confirms who pays. This desk never stores a full card number and does not charge by itself. Meta, Google, YouTube, TikTok and X charge the daily budget after you say go.'));
-    mid.appendChild(adExtra);
-    var billBox = el('div', 'wallet');
-    mid.appendChild(billBox);
-    mid.appendChild(actions);
-    mid.appendChild(msg);
-
-    right.appendChild(el('h2', 'h', 'Preview'));
-    var stage = el('div', 'stage');
-    var preview = el('div', 'phone');
-    stage.appendChild(preview);
-    right.appendChild(stage);
-    mid.appendChild(stage);
-
-    function setPressed(btn, on) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    function goView(name) {
-      state.view = name;
-      save();
-      applyView();
-    }
-    function applyTheme() {
-      wrap.dataset.theme = state.theme === 'dark' ? 'dark' : 'light';
-      themeBtn.textContent = state.theme === 'dark' ? 'Light' : 'Dark';
-    }
-    function applyView() {
-      var name = state.view || 'queue';
-      wrap.dataset.view = name;
-      nav.querySelectorAll('button').forEach(function (b) { setPressed(b, b.dataset.view === name); });
-      sub.textContent = name === 'post' ? 'Write it once. The phone is what people will see.' : name === 'queue' ? 'What is waiting to go out.' : name === 'setup' ? 'The business, its website, and any other API.' : 'The pages for this business. The color follows the one you select.';
-      var open = wrap.querySelector('.setup');
-      if (open) open.open = name === 'setup';
-    }
-    function paintDest() {
-      dest.replaceChildren();
-      var picks = chosen();
-      if (!picks.length) { dest.appendChild(el('p', 'msg', 'Pick a logo on the left.')); return; }
-      picks.forEach(function (x) { dest.appendChild(logo(x.plat.network)); });
-    }
-
-    function bag() {
-      if (!state.wallets[state.biz]) state.wallets[state.biz] = { google: null, apple: null, card: null, use: '' };
-      return state.wallets[state.biz];
-    }
-    function payerText() {
-      var w = bag();
-      var row = w[w.use];
-      if (!row) return 'No wallet yet. Open Billing and connect Google Pay, Apple Pay, or a card.';
-      return (w.use === 'google' ? 'Google Pay' : w.use === 'apple' ? 'Apple Pay' : 'Card') + ' · ' + row.detail + (row.confirmed ? ' · wallet confirmed' : ' · selected');
-    }
-    function googlePayRequest(price) {
-      var method = {
-        type: 'CARD',
-        parameters: {
-          allowedAuthMethods: ['PAN_ONLY', 'CRYPTOGRAM_3DS'],
-          allowedCardNetworks: ['AMEX', 'DISCOVER', 'INTERAC', 'JCB', 'MASTERCARD', 'VISA']
-        },
-        tokenizationSpecification: {
-          type: 'PAYMENT_GATEWAY',
-          parameters: { gateway: 'example', gatewayMerchantId: 'mmmSocial' }
-        }
-      };
-      return {
-        apiVersion: 2,
-        apiVersionMinor: 0,
-        allowedPaymentMethods: [method],
-        merchantInfo: { merchantName: 'MMM SOCIAL+' },
-        transactionInfo: {
-          totalPriceStatus: 'FINAL',
-          totalPrice: price,
-          currencyCode: state.currency || 'GBP',
-          countryCode: 'GB'
-        }
-      };
-    }
-    function ensureGooglePay() {
-      if (global.google && global.google.payments && global.google.payments.api) return Promise.resolve(true);
-      return new Promise(function (resolve) {
-        var s = document.createElement('script');
-        s.src = 'https://pay.google.com/gp/p/js/pay.js';
-        s.async = true;
-        s.onload = function () { resolve(true); };
-        s.onerror = function () { resolve(false); };
-        document.head.appendChild(s);
-      });
-    }
-    function priceNow() {
-      var n = parseFloat(state.budget);
-      return (n > 0 ? n : 1).toFixed(2);
-    }
-    function openGoogle() {
-      return ensureGooglePay().then(function (ok) {
-        if (ok && global.google && global.google.payments && global.google.payments.api) {
-          var client = new global.google.payments.api.PaymentsClient({ environment: 'TEST' });
-          var request = googlePayRequest(priceNow());
-          return client.isReadyToPay({
-            apiVersion: 2,
-            apiVersionMinor: 0,
-            allowedPaymentMethods: request.allowedPaymentMethods
-          }).then(function (ready) {
-            if (!ready || !ready.result) throw new Error('Google Pay is not on this device. Chrome with a Google account can confirm it. The method is still saved for this business.');
-            return client.loadPaymentData(request);
-          }).then(function (data) {
-            return { confirmed: true, detail: (data && data.email) || 'Google Pay wallet' };
-          });
-        }
-        throw new Error('Google Pay did not load. The method is still saved for this business.');
-      });
-    }
-    function openApple() {
-      if (global.ApplePaySession && global.ApplePaySession.canMakePayments && global.ApplePaySession.canMakePayments()) {
-        return new Promise(function (resolve, reject) {
-          try {
-            var session = new global.ApplePaySession(3, {
-              countryCode: 'GB',
-              currencyCode: state.currency || 'GBP',
-              supportedNetworks: ['visa', 'masterCard', 'amex'],
-              merchantCapabilities: ['supports3DS'],
-              total: { label: 'MMM ad budget', amount: priceNow() }
-            });
-            session.onvalidatemerchant = function () {
-              try { session.abort(); } catch (e) {}
-              reject(new Error('Apple Pay is on this device. The site still needs an Apple merchant certificate before the sheet can take payment. The method is saved.'));
-            };
-            session.oncancel = function () { reject(new Error('Apple Pay cancelled.')); };
-            session.begin();
-          } catch (err) {
-            reject(err);
-          }
-        });
-      }
-      return Promise.reject(new Error('Apple Pay opens in Safari on iPhone, iPad, or Mac. The method is saved for this business.'));
-    }
-    function remember(kind, detail, confirmed, note) {
-      var w = bag();
-      w[kind] = { detail: detail, confirmed: !!confirmed, at: new Date().toISOString() };
-      w.use = kind;
-      save();
-      msg.className = note && !confirmed ? 'msg' : 'msg ok';
-      msg.textContent = note || (confirmed ? 'Wallet confirmed. No card number was stored.' : 'Saved as the payer for this business.');
-      paintBilling();
-      paintButtons();
-    }
-    function paintBilling() {
-      billBox.replaceChildren();
-      if (state.mode !== 'billing') return;
-      var b = businesses(state).filter(function (x) { return x.id === state.biz; })[0];
-      billBox.appendChild(el('h2', 'h', 'Billing · ' + b.name));
-      billBox.appendChild(el('p', 'msg', 'Connect the wallet that pays ads for ' + b.site + '. Google Pay and Apple Pay. Card is last 4 only.'));
-      var w = bag();
-      function row(kind, title, hint) {
-        var saved = w[kind];
-        var btn = el('button', 'payrow' + (w.use === kind && saved ? ' on' : ''));
-        btn.type = 'button';
-        btn.appendChild(el('span', 'markbox', kind === 'google' ? 'G Pay' : kind === 'apple' ? 'Apple' : 'Card'));
-        var g = el('span', 'grow');
-        g.appendChild(el('b', '', title));
-        g.appendChild(el('span', 'meta', saved ? saved.detail + (saved.confirmed ? ' · confirmed' : ' · selected') : hint));
-        btn.appendChild(g);
-        btn.addEventListener('click', function () {
-          if (kind === 'card') return;
-          msg.className = 'msg';
-          msg.textContent = 'Opening ' + title + '…';
-          var job = kind === 'google' ? openGoogle() : openApple();
-          job.then(function (res) {
-            remember(kind, (res && res.detail) || title, true, title + ' confirmed for ' + b.name + '. Nothing was charged.');
-          }).catch(function (err) {
-            remember(kind, title, false, err && err.message ? err.message : 'Saved as the payer.');
-          });
-        });
-        return btn;
-      }
-      var list = el('div', 'pay');
-      list.appendChild(row('google', 'Google Pay', 'Confirm in Chrome. No card number is saved.'));
-      list.appendChild(row('apple', 'Apple Pay', 'Confirm in Safari. No card number is saved.'));
-      billBox.appendChild(list);
-      var card = el('div', 'card');
-      card.appendChild(el('div', 'who', 'Card on file'));
-      card.appendChild(el('p', 'msg', 'Last 4 digits and the brand. Never the full number.'));
-      var brand = document.createElement('select');
-      ['Visa', 'Mastercard', 'Amex'].forEach(function (c) { var o = document.createElement('option'); o.textContent = c; brand.appendChild(o); });
-      var last4 = document.createElement('input');
-      last4.inputMode = 'numeric';
-      last4.maxLength = 4;
-      last4.placeholder = 'Last 4';
-      last4.autocomplete = 'off';
-      var saveCard = el('button', 'btn go', 'Save card');
-      saveCard.type = 'button';
-      saveCard.addEventListener('click', function () {
-        var digits = (last4.value || '').replace(/\s/g, '');
-        if (!/^\d{4}$/.test(digits)) { msg.className = 'msg bad'; msg.textContent = 'Enter only the last 4 digits.'; return; }
-        remember('card', brand.value + ' · ' + digits, true, 'Card saved as ' + brand.value + ' ending ' + digits + '. The full number was not stored.');
-      });
-      var grid = el('div', 'grid2');
-      grid.appendChild(brand);
-      grid.appendChild(last4);
-      card.appendChild(grid);
-      card.appendChild(saveCard);
-      if (w.card) card.appendChild(el('p', 'msg ok', 'On file: ' + w.card.detail));
-      billBox.appendChild(card);
-      report();
-    }
-
-    function paintBiz() {
-      bizBox.replaceChildren();
-      businesses(state).forEach(function (b) {
-        var live = b.organic.concat(b.ads).filter(function (p) { return p.live; }).length;
-        var btn = el('button', 'biz' + (state.biz === b.id ? ' on' : ''));
-        btn.type = 'button';
-        btn.appendChild(el('b', '', b.name));
-        btn.appendChild(el('small', '', b.site + ' · ' + live + ' ready'));
-        var tone = lookOf(state, b.id);
-        btn.style.setProperty('--biz', tone.accent);
-        btn.addEventListener('click', function () { state.biz = b.id; save(); applyLook(); paintBiz(); paintSide(); paintPreview(); paintBilling(); paintButtons(); });
-        bizBox.appendChild(btn);
-      });
-      var add = el('div', 'card');
-      add.appendChild(el('div', 'who', 'New business'));
-      var nm = document.createElement('input');
-      nm.placeholder = 'Business name';
-      nm.style.marginTop = '8px';
-      var site = document.createElement('input');
-      site.type = 'url';
-      site.placeholder = 'https://website';
-      site.style.marginTop = '8px';
-      var picked = 'clear';
-      var swatches = el('div', 'swatches');
-      ['deal', 'trust', 'clear', 'energy', 'community', 'craft'].forEach(function (key) {
-        var sw = el('button', 'sw' + (key === picked ? ' on' : ''));
-        sw.type = 'button';
-        sw.title = lookOf({ looks: { x: key } }, 'x').why;
-        sw.style.background = lookOf({ looks: { x: key } }, 'x').accent;
-        sw.addEventListener('click', function () {
-          picked = key;
-          swatches.querySelectorAll('button').forEach(function (n) { n.classList.remove('on'); });
-          sw.classList.add('on');
-        });
-        swatches.appendChild(sw);
-      });
-      add.appendChild(swatches);
-      var go = el('button', 'btn go', 'Add business');
-      go.type = 'button';
-      go.style.marginTop = '8px';
-      go.addEventListener('click', function () {
-        var label = nm.value.trim();
-        if (!label) { msg.className = 'msg bad'; msg.textContent = 'Name the business.'; return; }
-        var id = (label.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'biz') + Date.now().toString(36).slice(-4);
-        state.more = state.more || [];
-        state.more.push({ id: id, name: label });
-        state.extra[id] = { organic: [], ads: [] };
-        state.looks = state.looks || {};
-        state.looks[id] = picked;
-        state.websites = state.websites || {};
-        if (site.value.trim()) state.websites[id] = site.value.trim();
-        state.biz = id;
-        nm.value = '';
-        site.value = '';
-        save();
-        msg.className = 'msg ok';
-        msg.textContent = label + ' is on the desk. Connect any pages you want.';
-        paintBiz(); paintSide(); paintPreview(); paintButtons();
-      });
-      add.appendChild(nm);
-      add.appendChild(site);
-      add.appendChild(go);
-      newBiz.replaceChildren(add);
-    }
-
-    function paintSide() {
-      var b = businesses(state).filter(function (x) { return x.id === state.biz; })[0];
-      listBox.replaceChildren();
-      listBox.className = 'side';
-    var setup = document.createElement('details');
-    setup.className = 'setup';
-    var sum = document.createElement('summary');
-    sum.textContent = 'Business';
-    setup.appendChild(sum);
-    setup.appendChild(el('p', 'msg', lookOf(state, b.id).why));
-      var nameLab = el('label', 'lab', 'Name');
-      var nameIn = document.createElement('input');
-      nameIn.value = b.name;
-      nameIn.addEventListener('change', function () {
-        var label = nameIn.value.trim();
-        if (!label) return;
-        state.names = state.names || {};
-        state.names[b.id] = label;
-        (state.more || []).forEach(function (m) { if (m.id === b.id) m.name = label; });
-        save();
-        paintBiz();
-      });
-      setup.appendChild(nameLab);
-      setup.appendChild(nameIn);
-      var webLab = el('label', 'lab', 'Website');
-      var web = document.createElement('input');
-      web.type = 'url';
-      web.placeholder = 'https://';
-      web.value = b.url || '';
-      web.addEventListener('change', function () {
-        state.websites = state.websites || {};
-        state.websites[b.id] = web.value.trim();
-        save();
-        paintBiz();
-      });
-      setup.appendChild(webLab);
-      setup.appendChild(web);
-      setup.appendChild(el('p', 'msg', 'The CRM ranks which post brought the visit.'));
-      var walletBtn = el('button', 'btn', 'Wallet');
-      walletBtn.type = 'button';
-      walletBtn.addEventListener('click', function () { state.mode = 'billing'; goView('post'); paintBilling(); paintButtons(); });
-      setup.appendChild(walletBtn);
-      if ((state.more || []).some(function (m) { return m.id === b.id; })) {
-        var colors = el('div', 'swatches');
-        ['deal', 'trust', 'clear', 'energy', 'community', 'craft'].forEach(function (key) {
-          var sw = el('button', 'sw' + (((state.looks && state.looks[b.id]) || 'clear') === key ? ' on' : ''));
-          sw.type = 'button';
-          sw.title = lookOf({ looks: { x: key } }, 'x').why;
-          sw.style.background = lookOf({ looks: { x: key } }, 'x').accent;
-          sw.addEventListener('click', function () {
-            state.looks = state.looks || {};
-            state.looks[b.id] = key;
-            save();
-            applyLook();
-            paintBiz();
-            paintSide();
-          });
-          colors.appendChild(sw);
-        });
-        setup.appendChild(colors);
-        var snip = el('p', 'msg', '');
-        snip.textContent = 'On this website, add: <script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="' + b.id + '"></script>';
-        setup.appendChild(snip);
-        var drop = el('button', 'btn', 'Remove business');
-        drop.type = 'button';
-        drop.style.marginTop = '8px';
-        drop.addEventListener('click', function () {
-          state.more = state.more.filter(function (m) { return m.id !== b.id; });
-          if (state.biz === b.id) state.biz = 'trading';
-          save();
-          paintBiz(); paintSide(); paintPreview(); paintButtons();
-        });
-        setup.appendChild(drop);
-      }
-      setupHost.replaceChildren();
-      var shut = el('button', 'x', 'Close');
-      shut.type = 'button';
-      shut.addEventListener('click', function () { goView('queue'); });
-      setupHost.appendChild(shut);
-      setupHost.appendChild(setup);
-      setupHost.appendChild(newBiz);
-      setupHost.appendChild(addBox);
-      setupHost.appendChild(apiBox);
-      var feed = el('div', 'feed');
-      var rows = state.mode === 'ads' ? b.ads : b.organic;
-      if (pending && rows.some(function (r) { return r.id === pending.id; })) {
-        var box = el('div', 'card');
-        var url = LOGIN[pending.network];
-        box.appendChild(el('div', 'who', 'Sign in · ' + pending.network));
-        box.appendChild(el('p', 'msg', 'One login can hold several pages. Sign in, then assign each page to a business.'));
-        if (url) {
-          var a = document.createElement('a');
-          a.href = url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.className = 'btn go';
-          a.textContent = 'Open ' + pending.network + ' login';
-          box.appendChild(a);
-        }
-        var pageName = document.createElement('input');
-        pageName.placeholder = 'Page, channel, or @handle';
-        pageName.value = pending.name || '';
-        pageName.style.marginTop = '8px';
-        var bizPick = document.createElement('select');
-        businesses(state).forEach(function (bb) {
-          var o = document.createElement('option');
-          o.value = bb.id;
-          o.textContent = bb.name;
-          if (bb.id === state.biz) o.selected = true;
-          bizPick.appendChild(o);
-        });
-        bizPick.style.marginTop = '8px';
-        var done = el('button', 'btn', 'Add page to this business');
-        done.type = 'button';
-        done.style.marginTop = '8px';
-        done.addEventListener('click', function () {
-          var label = pageName.value.trim();
-          if (!label || label === 'Connect a page') { msg.className = 'msg bad'; msg.textContent = 'Name the page on this login.'; return; }
-          var bizId = bizPick.value;
-          state.extra[bizId] = state.extra[bizId] || { organic: [], ads: [] };
-          var id = uid(bizId);
-          var kind = state.mode === 'ads' ? 'ads' : 'organic';
-          state.extra[bizId][kind].push({ id: id, network: pending.network, name: label, live: true, note: 'Connected' });
-          if (state.selected.indexOf(id) < 0) state.selected.push(id);
-          pageName.value = '';
-          pending.name = '';
-          save();
-          msg.className = 'msg ok';
-          msg.textContent = label + ' is on ' + (businesses(state).filter(function (x) { return x.id === bizId; })[0] || {}).name + '. Add another page from the same login, or switch business.';
-          paintBiz(); paintSide(); paintCustom(); paintPreview(); paintButtons();
-        });
-        box.appendChild(pageName);
-        box.appendChild(bizPick);
-        box.appendChild(done);
-        setupHost.appendChild(box);
-      }
-      var real = rows.filter(function (p) { return p.name && p.name !== 'Connect a page'; });
-      var shown = real.length ? real : rows;
-      shown.forEach(function (p) {
-        var on = state.selected.indexOf(p.id) >= 0;
-        var open = state.view === 'account' && state.account === p.network;
-        var btn = el('button', 'acc' + (on ? ' on' : '') + (open ? ' open' : ''));
-        btn.type = 'button';
-        var mark = logo(p.network);
-        var dot = el('span', 'dot' + (p.live ? ' live' : ''));
-        var g = el('span', 'grow');
-        var pageLabel = (!p.name || p.name === 'Connect a page') ? 'Sign in' : p.name;
-        g.appendChild(el('span', 'nm', p.network));
-        g.appendChild(el('span', 'meta', pageLabel));
-        btn.appendChild(mark); btn.appendChild(g); btn.appendChild(dot);
-        btn.addEventListener('click', function () {
-          state.account = p.network;
-          goView('account');
-          if (p.network === 'Facebook' || p.network === 'Instagram' || p.network === 'Threads' || p.network === 'Meta Ads') {
-            var ses = fbSession();
-            if (ses && ses.token) pullSession('Facebook');
-            else paintAccount();
-            return;
-          }
-          if (p.live && p.name && p.name !== 'Connect a page') {
-            paintAccount();
-            return;
-          }
-          var login = LOGIN[p.network];
-          if (login) window.open(login, '_blank', 'noopener,noreferrer');
-          paintAccount();
-        });
-        feed.appendChild(btn);
-      });
-      listBox.appendChild(feed);
-      addBox.replaceChildren();
-      var net = document.createElement('select');
-      var catalog = state.mode === 'ads' ? ADS.map(function (a) { return a[1]; }) : ORGANIC.map(function (n) { return n[1]; }).concat(['Whop']);
-      catalog.forEach(function (n) { var o = document.createElement('option'); o.textContent = n; net.appendChild(o); });
-      var name = document.createElement('input');
-      name.placeholder = state.mode === 'ads' ? 'Ad account name' : 'Page or @handle';
-      var go = el('button', 'btn', state.mode === 'ads' ? 'Add ad account' : 'Add page');
-      go.type = 'button';
-      go.addEventListener('click', function () {
-        var label = name.value.trim();
-        if (!label) return;
-        state.extra[b.id] = state.extra[b.id] || { organic: [], ads: [] };
-        var id = uid(b.id);
-        var row = { id: id, network: net.value, name: label, live: false, note: 'Saved. Tell me when the login is connected.' };
-        state.extra[b.id][state.mode === 'ads' ? 'ads' : 'organic'].push(row);
-        state.selected.push(id);
-        name.value = '';
-        save(); paintSide(); paintCustom(); paintPreview();
-      });
-      addBox.appendChild(net); addBox.appendChild(name); addBox.appendChild(go);
-      paintApis(apiBox);
-    }
-
-    function fbSession(bizId) {
-      var id = bizId || state.biz || 'trading';
-      state.sessions.byBiz = state.sessions.byBiz || {};
-      if (!state.sessions.byBiz[id]) state.sessions.byBiz[id] = {};
-      return state.sessions.byBiz[id];
-    }
-    function connectFacebook(relogin) {
-      sessionStorage.setItem('mmm.oauth.net', 'Facebook');
-      sessionStorage.setItem('mmm.oauth.view', state.account || 'Facebook');
-      sessionStorage.setItem('mmm.oauth.biz', state.biz || 'trading');
-      var url = 'https://www.facebook.com/v21.0/dialog/oauth?client_id=1107484722267711&redirect_uri=' + encodeURIComponent(OAUTH_REDIRECT) + '&response_type=token&display=popup&scope=public_profile' + (relogin ? '&auth_type=reauthenticate' : '');
-      var pop = window.open(url, 'mmm-facebook', 'width=520,height=720');
-      if (!pop) location.href = url;
-    }
-    function paintAccount() {
-      var network = state.account || 'Facebook';
-      var meta = network === 'Facebook' || network === 'Instagram' || network === 'Threads' || network === 'Meta Ads';
-      accountHost.replaceChildren();
-      var shut = el('button', 'x', 'Back to the week');
-      shut.type = 'button';
-      shut.addEventListener('click', function () { goView('queue'); });
-      accountHost.appendChild(shut);
-      var top = el('div', 'acctop');
-      top.appendChild(logo(network));
-      top.appendChild(el('h2', '', network));
-      accountHost.appendChild(top);
-      if (meta) {
-        var ses = fbSession();
-        var found = network === 'Instagram' ? (ses.instagram || []) : (ses.pages || []);
-        if (ses.user) accountHost.appendChild(el('p', 'msg', 'Signed in as ' + ses.user + '. Choose a page.'));
-        else accountHost.appendChild(el('p', 'msg', 'Sign in with Facebook. Then choose the page for each business.'));
-        if (ses.loading) accountHost.appendChild(el('p', 'msg', 'Reading your pages…'));
-        if (ses.error) accountHost.appendChild(el('p', 'msg bad', ses.error));
-        if (!ses.token) {
-          var connect = el('button', 'btn go', 'Sign in with Facebook');
-          connect.type = 'button';
-          connect.addEventListener('click', function () { connectFacebook(false); });
-          accountHost.appendChild(connect);
-        }
-        found.forEach(function (page) {
-          var row = el('div', 'pagerow');
-          var g = el('div', 'grow');
-          g.appendChild(el('b', '', page.name));
-          var where = '';
-          businesses(state).forEach(function (biz) {
-            var bag = (state.extra[biz.id] && state.extra[biz.id][state.mode === 'ads' ? 'ads' : 'organic']) || [];
-            bag.forEach(function (p) { if (p.remoteId === page.id) where = biz.name; });
-          });
-          g.appendChild(el('span', '', where ? ('On ' + where) : 'Not on a business yet'));
-          row.appendChild(g);
-          var bizPick = document.createElement('select');
-          businesses(state).forEach(function (bb) {
-            var o = document.createElement('option');
-            o.value = bb.id; o.textContent = bb.name;
-            if (bb.id === state.biz) o.selected = true;
-            bizPick.appendChild(o);
-          });
-          var use = el('button', 'btn go', where ? 'Move' : 'Use');
-          use.type = 'button';
-          use.addEventListener('click', function () {
-            var bizId = bizPick.value;
-            var id = network.toLowerCase().replace(/[^a-z0-9]/g, '') + '-' + page.id;
-            state.extra[bizId] = state.extra[bizId] || { organic: [], ads: [] };
-            var kind = state.mode === 'ads' ? 'ads' : 'organic';
-            var bag = state.extra[bizId][kind];
-            if (!bag.some(function (p) { return p.id === id; })) bag.push({ id: id, network: network, name: page.name, live: true, note: 'From the login', remoteId: page.id });
-            if (state.selected.indexOf(id) < 0) state.selected.push(id);
-            save();
-            paintBiz(); paintSide(); paintAccount(); paintPreview(); paintButtons();
-          });
-          row.appendChild(bizPick);
-          row.appendChild(use);
-          accountHost.appendChild(row);
-        });
-        if (ses.token && !found.length && !ses.loading && !ses.error) {
-          accountHost.appendChild(el('p', 'msg', 'Signed in for this business. Name the page and choose the business.'));
-          var pageName = document.createElement('input');
-          pageName.placeholder = 'Page name';
-          var bizPick = document.createElement('select');
-          businesses(state).forEach(function (bb) {
-            var o = document.createElement('option');
-            o.value = bb.id; o.textContent = bb.name;
-            if (bb.id === state.biz) o.selected = true;
-            bizPick.appendChild(o);
-          });
-          bizPick.style.marginTop = '8px';
-          var done = el('button', 'btn go', 'Use this page');
-          done.type = 'button';
-          done.style.marginTop = '8px';
-          done.addEventListener('click', function () {
-            var label = pageName.value.trim();
-            if (!label) return;
-            var bizId = bizPick.value;
-            state.extra[bizId] = state.extra[bizId] || { organic: [], ads: [] };
-            var kind = state.mode === 'ads' ? 'ads' : 'organic';
-            var id = uid(bizId);
-            state.extra[bizId][kind].push({ id: id, network: network, name: label, live: true, note: 'Connected' });
-            if (state.selected.indexOf(id) < 0) state.selected.push(id);
-            save();
-            paintBiz(); paintSide(); paintAccount(); paintPreview(); paintButtons();
-          });
-          accountHost.appendChild(pageName);
-          accountHost.appendChild(bizPick);
-          accountHost.appendChild(done);
-        }
-        if (ses.token) {
-          var other = el('button', 'btn', 'Use a different Facebook account');
-          other.type = 'button';
-          other.style.marginTop = '16px';
-          other.addEventListener('click', function () { connectFacebook(true); });
-          accountHost.appendChild(other);
-        }
-        return;
-      }
-      accountHost.appendChild(el('p', 'msg', 'One ' + network + ' login can hold several pages. Sign in, then send each page to the business it belongs to.'));
-      var url = LOGIN[network];
-      if (url) {
-        var a = el('button', 'btn go', 'Open ' + network);
-        a.type = 'button';
-        a.addEventListener('click', function () { window.open(url, '_blank', 'noopener,noreferrer'); });
-        accountHost.appendChild(a);
-      }
-      var pages = [];
-      businesses(state).forEach(function (biz) {
-        ['organic', 'ads'].forEach(function (kind) {
-          (biz[kind] || []).forEach(function (p) {
-            if (p.network === network && p.name && p.name !== 'Connect a page') pages.push({ biz: biz, page: p });
-          });
-        });
-      });
-      accountHost.appendChild(el('p', 'kicker', pages.length ? 'Pages on this login' : 'No page on this login yet'));
-      pages.forEach(function (hit) {
-        var row = el('div', 'pagerow');
-        var g = el('div', 'grow');
-        g.appendChild(el('b', '', hit.page.name));
-        g.appendChild(el('span', '', hit.biz.name));
-        row.appendChild(g);
-        var use = el('button', 'btn' + (state.selected.indexOf(hit.page.id) >= 0 ? ' go' : ''), state.selected.indexOf(hit.page.id) >= 0 ? 'Using' : 'Use');
-        use.type = 'button';
-        use.addEventListener('click', function () {
-          var i = state.selected.indexOf(hit.page.id);
-          if (i >= 0) state.selected.splice(i, 1); else state.selected.push(hit.page.id);
-          save();
-          paintAccount();
-          paintSide();
-          paintPreview();
-          paintButtons();
-        });
-        row.appendChild(use);
-        accountHost.appendChild(row);
-      });
-      accountHost.appendChild(el('label', 'lab', 'Add a page from this login'));
-      var pageName = document.createElement('input');
-      pageName.placeholder = 'Page, channel, or @handle';
-      var bizPick = document.createElement('select');
-      businesses(state).forEach(function (bb) {
-        var o = document.createElement('option');
-        o.value = bb.id;
-        o.textContent = bb.name;
-        if (bb.id === state.biz) o.selected = true;
-        bizPick.appendChild(o);
-      });
-      bizPick.style.marginTop = '8px';
-      var done = el('button', 'btn go', 'Add page');
-      done.type = 'button';
-      done.style.marginTop = '8px';
-      done.addEventListener('click', function () {
-        var label = pageName.value.trim();
-        if (!label) { msg.className = 'msg bad'; msg.textContent = 'Name the page.'; return; }
-        var bizId = bizPick.value;
-        state.extra[bizId] = state.extra[bizId] || { organic: [], ads: [] };
-        var kind = state.mode === 'ads' ? 'ads' : 'organic';
-        var id = uid(bizId);
-        state.extra[bizId][kind].push({ id: id, network: network, name: label, live: true, note: 'Connected' });
-        if (state.selected.indexOf(id) < 0) state.selected.push(id);
-        pageName.value = '';
-        save();
-        msg.className = 'msg ok';
-        msg.textContent = label + ' is on ' + (businesses(state).filter(function (x) { return x.id === bizId; })[0] || {}).name + '.';
-        paintBiz();
-        paintSide();
-        paintAccount();
-        paintPreview();
-        paintButtons();
-      });
-      accountHost.appendChild(pageName);
-      accountHost.appendChild(bizPick);
-      accountHost.appendChild(done);
-    }
-    function pullSession(which) {
-      var ses = which === 'Facebook' ? fbSession() : state.sessions[which];
-      if (!ses || !ses.token) return;
-      ses.loading = true;
-      ses.error = '';
-      paintAccount();
-      if (which === 'Facebook') {
-        var token = ses.token;
-        Promise.all([
-          fetch('https://graph.facebook.com/v21.0/me?fields=id,name&access_token=' + encodeURIComponent(token)).then(function (r) { return r.json(); }),
-          fetch('https://graph.facebook.com/v21.0/me/accounts?fields=id,name,instagram_business_account{id,username,name}&limit=100&access_token=' + encodeURIComponent(token)).then(function (r) { return r.json(); })
-        ]).then(function (pair) {
-          var me = pair[0] || {}, acc = pair[1] || {};
-          if (me.error) {
-            ses.loading = false;
-            ses.error = me.error.message || 'Facebook refused the login.';
-            if (/expired|validating|session/i.test(ses.error)) ses.token = '';
-            save(); paintAccount(); return;
-          }
-          ses.user = me.name || ses.user || '';
-          if (acc.error) {
-            ses.pages = [];
-            ses.instagram = [];
-            ses.loading = false;
-            ses.error = '';
-            save(); paintAccount(); return;
-          }
-          ses.pages = (acc.data || []).map(function (p) { return { id: p.id, name: p.name }; });
-          ses.instagram = [];
-          (acc.data || []).forEach(function (p) {
-            var ig = p.instagram_business_account;
-            if (ig) ses.instagram.push({ id: ig.id, name: ig.username ? ('@' + ig.username) : (ig.name || 'Instagram'), via: p.name });
-          });
-          ses.loading = false;
-          save(); paintAccount(); paintSide();
-        }).catch(function () { ses.loading = false; ses.error = 'Could not reach Facebook.'; save(); paintAccount(); });
-        return;
-      }
-      var gtoken = ses.token;
-      fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&access_token=' + encodeURIComponent(gtoken)).then(function (r) { return r.json(); }).then(function (data) {
-        if (data.error) {
-          ses.loading = false;
-          ses.error = data.error.message || 'Google refused the login.';
-          if (/invalid|expired/i.test(ses.error)) ses.token = '';
-          save(); paintAccount(); return null;
-        }
-        ses.channels = (data.items || []).map(function (c) { return { id: c.id, name: (c.snippet && c.snippet.title) || 'YouTube' }; });
-        return fetch('https://www.googleapis.com/oauth2/v2/userinfo?access_token=' + encodeURIComponent(gtoken)).then(function (r) { return r.json(); }).catch(function () { return {}; });
-      }).then(function (info) {
-        if (!info) return;
-        if (info.email) ses.user = info.email;
-        ses.loading = false;
-        save(); paintAccount(); paintSide();
-      }).catch(function () { ses.loading = false; ses.error = 'Could not reach Google.'; save(); paintAccount(); });
-    }
-
-    function takeToken(which, token, view) {
-      if (view) state.account = view;
-      var biz = sessionStorage.getItem('mmm.oauth.biz') || state.biz;
-      if (biz) state.biz = biz;
-      if (which === 'Google') {
-        state.sessions.Google = state.sessions.Google || {};
-        state.sessions.Google.token = token;
-        state.sessions.Google.error = '';
+      var h = location.hash || '', q = location.search || '';
+      if (h.indexOf('access_token=') < 0 && q.indexOf('error=') < 0 && h.indexOf('error=') < 0) return;
+      var p = new URLSearchParams(h.replace(/^#/, '') || q.replace(/^\?/, ''));
+      if (q.indexOf('error=') >= 0) p = new URLSearchParams(q.replace(/^\?/, ''));
+      var msg = { source: 'mmm-oauth', network: (p.get('state') || '').split(':')[0], token: p.get('access_token') || '',
+        expires: +(p.get('expires_in') || 0), error: p.get('error_description') || p.get('error_message') || p.get('error') || '' };
+      history.replaceState(null, '', location.pathname);
+      if (global.opener && global.opener !== global) {
+        global.opener.postMessage(msg, location.origin);
+        document.documentElement.innerHTML = '<body style="font:16px system-ui;padding:40px;text-align:center">Signed in. You can close this window.</body>';
+        setTimeout(function () { global.close(); }, 300);
       } else {
-        var ses = fbSession(biz);
-        ses.token = token;
-        ses.error = '';
-        ses.pages = [];
+        sessionStorage.setItem('mmm.oauth.back', JSON.stringify(msg));
       }
-      save();
-      goView('account');
-      pullSession(which === 'Google' ? 'Google' : 'Facebook');
-    }
+    } catch (e) {}
+  })();
 
-    function paintApis(host) {
-      var card = el('div', 'card');
-      card.appendChild(el('div', 'who', 'Any site API'));
-      card.appendChild(el('p', 'msg', 'Connect a site that is not in the list. The key stays in this browser. It is not saved on the website.'));
-      var site = document.createElement('input');
-      site.placeholder = 'Site name';
-      var login = document.createElement('input');
-      login.type = 'url';
-      login.placeholder = 'Login URL';
-      var api = document.createElement('input');
-      api.type = 'url';
-      api.placeholder = 'API URL';
-      var key = document.createElement('input');
-      key.type = 'password';
-      key.placeholder = 'API key';
-      key.autocomplete = 'off';
-      [site, login, api, key].forEach(function (n) { n.style.marginTop = '8px'; card.appendChild(n); });
-      var saveApi = el('button', 'btn go', 'Save API');
-      saveApi.type = 'button';
-      saveApi.style.marginTop = '8px';
-      saveApi.addEventListener('click', function () {
-        var label = site.value.trim();
-        if (!label) { msg.className = 'msg bad'; msg.textContent = 'Name the site.'; return; }
-        var row = { id: uid('api'), site: label, login: login.value.trim(), api: api.value.trim(), token: key.value, ok: '', pages: [] };
-        state.apis.push(row);
-        site.value = login.value = api.value = key.value = '';
-        save();
-        msg.className = 'msg ok';
-        msg.textContent = label + ' API saved on this browser. Add a page and pick the business.';
-        paintSide();
-      });
-      card.appendChild(saveApi);
-      (state.apis || []).forEach(function (row) {
-        var block = el('div', 'qitem');
-        block.appendChild(el('div', 'nm', row.site));
-        block.appendChild(el('p', 'msg', row.ok || (row.token ? 'Key saved on this browser.' : 'No key yet.') + (row.api ? ' · ' + row.api : '')));
-        if (row.login) {
-          var open = document.createElement('a');
-          open.href = row.login;
-          open.target = '_blank';
-          open.rel = 'noopener noreferrer';
-          open.className = 'btn';
-          open.textContent = 'Open login';
-          block.appendChild(open);
-        }
-        var test = el('button', 'btn', 'Test API');
-        test.type = 'button';
-        test.style.marginTop = '8px';
-        test.addEventListener('click', function () {
-          if (!row.api) { row.ok = 'Add an API URL first.'; save(); paintSide(); return; }
-          var headers = {};
-          if (row.token) headers.Authorization = 'Bearer ' + row.token;
-          fetch(row.api, { headers: headers }).then(function (res) {
-            row.ok = res.ok ? ('Connected · HTTP ' + res.status) : ('HTTP ' + res.status);
-            save(); paintSide();
-          }).catch(function () {
-            row.ok = 'Saved. This browser could not call that API (often blocked by the site). The key is still stored here.';
-            save(); paintSide();
-          });
-        });
-        block.appendChild(test);
-        var page = document.createElement('input');
-        page.placeholder = 'Page or account on this API';
-        page.style.marginTop = '8px';
-        var bizPick = document.createElement('select');
-        businesses(state).forEach(function (bb) {
-          var o = document.createElement('option');
-          o.value = bb.id;
-          o.textContent = bb.name;
-          if (bb.id === state.biz) o.selected = true;
-          bizPick.appendChild(o);
-        });
-        bizPick.style.marginTop = '8px';
-        var kind = document.createElement('select');
-        [['organic', 'Organic page'], ['ads', 'Ad account']].forEach(function (pair) {
-          var o = document.createElement('option');
-          o.value = pair[0];
-          o.textContent = pair[1];
-          kind.appendChild(o);
-        });
-        kind.style.marginTop = '8px';
-        var add = el('button', 'btn', 'Add page to business');
-        add.type = 'button';
-        add.style.marginTop = '8px';
-        add.addEventListener('click', function () {
-          var label = page.value.trim();
-          if (!label) return;
-          row.pages = row.pages || [];
-          var id = uid('pg');
-          row.pages.push({ id: id, name: label, biz: bizPick.value, kind: kind.value });
-          if (state.selected.indexOf(id) < 0) state.selected.push(id);
-          page.value = '';
-          save();
-          msg.className = 'msg ok';
-          msg.textContent = label + ' added. Switch business if you assigned it somewhere else.';
-          paintBiz(); paintSide(); paintPreview(); paintButtons();
-        });
-        block.appendChild(page);
-        block.appendChild(bizPick);
-        block.appendChild(kind);
-        block.appendChild(add);
-        (row.pages || []).forEach(function (pg) {
-          var bizName = (businesses(state).filter(function (x) { return x.id === pg.biz; })[0] || {}).name || pg.biz;
-          var line = el('div', 'msg', pg.name + ' · ' + bizName + ' · ' + (pg.kind === 'ads' ? 'Ad' : 'Organic'));
-          var rm = el('button', 'btn', 'Remove');
-          rm.type = 'button';
-          rm.addEventListener('click', function () {
-            row.pages = row.pages.filter(function (x) { return x.id !== pg.id; });
-            state.selected = state.selected.filter(function (x) { return x !== pg.id; });
-            save(); paintBiz(); paintSide(); paintPreview();
-          });
-          block.appendChild(line);
-          block.appendChild(rm);
-        });
-        var drop = el('button', 'btn', 'Remove API');
-        drop.type = 'button';
-        drop.style.marginTop = '8px';
-        drop.addEventListener('click', function () {
-          var ids = (row.pages || []).map(function (pg) { return pg.id; });
-          state.apis = state.apis.filter(function (x) { return x.id !== row.id; });
-          state.selected = state.selected.filter(function (x) { return ids.indexOf(x) < 0; });
-          save(); paintBiz(); paintSide(); paintPreview();
-        });
-        block.appendChild(drop);
-        card.appendChild(block);
-      });
-      host.appendChild(card);
-    }
+  /* ---------- networks ---------- */
+  var E = encodeURIComponent;
+  var GRAPH = 'https://graph.facebook.com/v21.0';
+  var FB_APP = '1107484722267711';
+  var META_SCOPES = 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,read_insights,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_insights';
+  var YT_SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/youtube.readonly';
 
-    function paintCustom() {
-      customBox.replaceChildren();
-      if (state.mode === 'billing') { customBox.hidden = true; cap.hidden = true; capLab.hidden = true; return; }
-      if (state.tone !== 'custom') { customBox.hidden = true; cap.hidden = false; capLab.hidden = false; return; }
-      customBox.hidden = false; cap.hidden = true; capLab.hidden = true;
-      var list = chosen();
-      if (!list.length) { customBox.appendChild(el('p', 'msg', 'Select at least one account.')); return; }
-      list.forEach(function (hit) {
-        customBox.appendChild(el('label', 'lab', hit.biz.name + ' · ' + hit.plat.network + ' · ' + hit.plat.name));
-        var ta = document.createElement('textarea');
-        ta.value = state.custom[hit.plat.id] || '';
-        ta.addEventListener('input', function () { state.custom[hit.plat.id] = ta.value; save(); paintPreview(); });
-        customBox.appendChild(ta);
-      });
-    }
+  /* direct: how the desk talks to it. 'meta' | 'google' | 'bsky' | 'telegram' | 'discord' | null (copy and open) */
+  var NETS = {
+    facebook: { name: 'Facebook', domain: 'facebook.com', color: '#1877F2', limit: 63206, tagCap: 3, direct: 'meta', types: ['Post', 'Photo', 'Video', 'Reel'], native: true,
+      compose: function (t, l) { return l ? 'https://www.facebook.com/sharer/sharer.php?u=' + E(l) : 'https://www.facebook.com/'; }, inbox: 'https://business.facebook.com/latest/inbox/all', home: 'https://www.facebook.com/' },
+    instagram: { name: 'Instagram', domain: 'instagram.com', color: '#E4405F', limit: 2200, tagCap: 8, direct: 'meta', types: ['Post', 'Carousel', 'Reel', 'Story'], needsMedia: true,
+      compose: function () { return 'https://www.instagram.com/'; }, inbox: 'https://business.facebook.com/latest/inbox/all', home: 'https://www.instagram.com/' },
+    youtube: { name: 'YouTube', domain: 'youtube.com', color: '#FF0000', limit: 5000, tagCap: 3, direct: 'google', types: ['Video', 'Short'], needsFile: true, native: true,
+      compose: function () { return 'https://studio.youtube.com/'; }, inbox: 'https://studio.youtube.com/', home: 'https://www.youtube.com/' },
+    tiktok: { name: 'TikTok', domain: 'tiktok.com', color: '#111111', limit: 2200, tagCap: 5, direct: null, types: ['Video', 'Photo carousel', 'Story'],
+      compose: function () { return 'https://www.tiktok.com/tiktokstudio/upload'; }, inbox: 'https://www.tiktok.com/tiktokstudio/comment', home: 'https://www.tiktok.com/' },
+    x: { name: 'X', domain: 'x.com', color: '#111111', limit: 280, tagCap: 2, direct: null, types: ['Post', 'Thread'],
+      compose: function (t) { return 'https://x.com/intent/post?text=' + E(t); }, inbox: 'https://x.com/notifications', home: 'https://x.com/' },
+    linkedin: { name: 'LinkedIn', domain: 'linkedin.com', color: '#0A66C2', limit: 3000, tagCap: 3, direct: null, types: ['Post', 'Article', 'Document', 'Video'],
+      compose: function (t) { return 'https://www.linkedin.com/feed/?shareActive=true&text=' + E(t); }, inbox: 'https://www.linkedin.com/notifications/', home: 'https://www.linkedin.com/' },
+    threads: { name: 'Threads', domain: 'threads.net', color: '#111111', limit: 500, tagCap: 1, direct: null, types: ['Post', 'Thread'],
+      compose: function (t) { return 'https://www.threads.net/intent/post?text=' + E(t); }, inbox: 'https://www.threads.net/activity', home: 'https://www.threads.net/' },
+    bluesky: { name: 'Bluesky', domain: 'bsky.app', color: '#1185FE', limit: 300, tagCap: 2, direct: 'bsky', types: ['Post'],
+      compose: function (t) { return 'https://bsky.app/intent/compose?text=' + E(t); }, inbox: 'https://bsky.app/notifications', home: 'https://bsky.app/' },
+    pinterest: { name: 'Pinterest', domain: 'pinterest.com', color: '#BD081C', limit: 500, tagCap: 5, direct: null, types: ['Pin', 'Video pin'],
+      compose: function (t, l) { return 'https://www.pinterest.com/pin/create/button/?description=' + E(t) + (l ? '&url=' + E(l) : ''); }, inbox: 'https://www.pinterest.com/', home: 'https://www.pinterest.com/' },
+    gbp: { name: 'Google Business', domain: 'business.google.com', color: '#4285F4', limit: 1500, tagCap: 0, direct: null, types: ['Update', 'Offer', 'Event'],
+      compose: function () { return 'https://business.google.com/'; }, inbox: 'https://business.google.com/', home: 'https://business.google.com/' },
+    snapchat: { name: 'Snapchat', domain: 'snapchat.com', color: '#FFFC00', limit: 250, tagCap: 0, direct: null, types: ['Story', 'Spotlight'],
+      compose: function () { return 'https://www.snapchat.com/web'; }, inbox: 'https://www.snapchat.com/web', home: 'https://www.snapchat.com/' },
+    telegram: { name: 'Telegram', domain: 'telegram.org', color: '#26A5E4', limit: 4096, tagCap: 0, direct: 'telegram', types: ['Message', 'Photo'],
+      compose: function (t, l) { return 'https://t.me/share/url?url=' + E(l || '') + '&text=' + E(t); }, inbox: 'https://web.telegram.org/', home: 'https://web.telegram.org/' },
+    discord: { name: 'Discord', domain: 'discord.com', color: '#5865F2', limit: 2000, tagCap: 0, direct: 'discord', types: ['Message'],
+      compose: function () { return 'https://discord.com/app'; }, inbox: 'https://discord.com/app', home: 'https://discord.com/app' },
+    whatsapp: { name: 'WhatsApp', domain: 'whatsapp.com', color: '#25D366', limit: 65536, tagCap: 0, direct: null, types: ['Channel update', 'Status'],
+      compose: function (t) { return 'https://wa.me/?text=' + E(t); }, inbox: 'https://web.whatsapp.com/', home: 'https://web.whatsapp.com/' },
+    reddit: { name: 'Reddit', domain: 'reddit.com', color: '#FF4500', limit: 40000, tagCap: 0, direct: null, types: ['Text post', 'Link post', 'Image post'],
+      compose: function (t, l) { return 'https://www.reddit.com/submit?title=' + E(t.split('\n')[0].slice(0, 300)) + (l ? '&url=' + E(l) : ''); }, inbox: 'https://www.reddit.com/message/inbox/', home: 'https://www.reddit.com/' },
+    whop: { name: 'Whop', domain: 'whop.com', color: '#FF6243', limit: 10000, tagCap: 0, direct: null, types: ['Forum post', 'Announcement'],
+      compose: function () { return 'https://whop.com/dashboard/'; }, inbox: 'https://whop.com/dashboard/', home: 'https://whop.com/' }
+  };
+  var ADNETS = {
+    meta: { name: 'Meta Ads', domain: 'facebook.com', color: '#0467DF', manager: 'https://adsmanager.facebook.com/', billing: 'https://business.facebook.com/billing_hub/' },
+    youtube: { name: 'YouTube Ads', domain: 'youtube.com', color: '#FF0000', manager: 'https://ads.google.com/', billing: 'https://ads.google.com/aw/billing/summary' },
+    tiktok: { name: 'TikTok Ads', domain: 'tiktok.com', color: '#111111', manager: 'https://ads.tiktok.com/', billing: 'https://ads.tiktok.com/' },
+    x: { name: 'X Ads', domain: 'x.com', color: '#111111', manager: 'https://ads.x.com/', billing: 'https://ads.x.com/' },
+    linkedin: { name: 'LinkedIn Ads', domain: 'linkedin.com', color: '#0A66C2', manager: 'https://www.linkedin.com/campaignmanager/', billing: 'https://www.linkedin.com/campaignmanager/' },
+    google: { name: 'Google Ads', domain: 'google.com', color: '#4285F4', manager: 'https://ads.google.com/', billing: 'https://ads.google.com/aw/billing/summary' },
+    pinterest: { name: 'Pinterest Ads', domain: 'pinterest.com', color: '#BD081C', manager: 'https://ads.pinterest.com/', billing: 'https://ads.pinterest.com/' },
+    snapchat: { name: 'Snapchat Ads', domain: 'snapchat.com', color: '#FFFC00', manager: 'https://ads.snapchat.com/', billing: 'https://ads.snapchat.com/' }
+  };
+  var OBJECTIVES = ['Awareness', 'Traffic', 'Engagement', 'Leads', 'App installs', 'Sales'];
+  var CURRENCIES = ['GBP', 'USD', 'EUR', 'CAD', 'HTG'];
+  var SWATCHES = ['#C9A227', '#E2553A', '#1F5FD1', '#0F9D76', '#7A4DE8', '#E0497F', '#F08A24', '#2B9BC9', '#5B6B2E', '#444444'];
+  var STATUS = { draft: { t: 'Draft', c: 'var(--st-draft)' }, waiting: { t: 'Needs approval', c: 'var(--st-waiting)' }, scheduled: { t: 'Scheduled', c: 'var(--st-scheduled)' }, sent: { t: 'Sent', c: 'var(--st-sent)' }, error: { t: 'Failed', c: 'var(--bad)' } };
 
-    function paintPreview() {
-      preview.replaceChildren();
-      var list = chosen();
-      if (!list.length) { preview.appendChild(el('p', 'msg', 'Select accounts on the left. The post previews here, one card per page.')); return; }
-      list.forEach(function (hit) {
-        var text = caption(hit.plat.id);
-        var max = state.mode === 'ads' ? 500 : limitOf(hit.plat.network);
-        var card = el('article', 'card');
-        var who = el('div', 'who');
-        who.appendChild(logo(hit.plat.network));
-        var whoText = el('div');
-        whoText.appendChild(el('b', '', hit.plat.network));
-        whoText.appendChild(el('span', '', hit.plat.name + (state.mode === 'organic' ? (' · ' + formatFor(hit.plat.network, state.format)) : '')));
-        who.appendChild(whoText);
-        card.appendChild(who);
-        card.appendChild(el('p', '', text || 'Caption will show here.'));
-        if (state.mode === 'organic' && state.tags && state.tags.length) card.appendChild(el('p', 'msg', state.tags.join(' ')));
-        if (state.mode === 'ads') card.appendChild(el('div', 'sponsored', 'Sponsored · ' + state.objective + ' · ' + (state.currency || 'GBP') + ' ' + (state.budget || '0') + '/day'));
-        else {
-          var bar = el('div', 'bar');
-          var i = document.createElement('i');
-          var pct = Math.min(100, Math.round((text.length / max) * 100));
-          i.style.width = pct + '%';
-          if (text.length > max) i.className = 'hot';
-          bar.appendChild(i);
-          card.appendChild(bar);
-          card.appendChild(el('div', 'msg', text.length + ' / ' + max + (hit.plat.live ? '' : ' · not connected yet')));
-        }
-        preview.appendChild(card);
-      });
-      report();
-    }
+  /* ---------- storage ---------- */
+  var KEY = 'mmm.social.plus.v5', TKEY = 'mmm.social.theme', KKEY = 'mmm.social.keys.v1';
+  var uid = function () { return Math.random().toString(36).slice(2, 10); };
+  function slot(net) { return { id: uid(), net: net, page: '', pageId: '', url: '', avatar: '', login: null, manual: false, auto: { on: false, text: '', since: 0 } }; }
+  function seed() {
+    function mk(id, name, color, website, nets, tags) { return { id: id, name: name, color: color, website: website, tags: tags, goal: 5, payer: '', accounts: nets.map(slot), ads: {} }; }
+    return {
+      v: 5, gclient: '', businesses: [
+        mk('trading', 'Trading', '#C9A227', 'https://www.maxmaserati.com', ['facebook', 'instagram', 'youtube', 'tiktok', 'x', 'threads', 'linkedin', 'whop'], ['MaxMaserati', 'MMMTrading', 'Futures', 'NQ', 'DayTrading']),
+        mk('table', 'Table Fifty', '#E2553A', 'https://tablefifty.co.uk', ['facebook', 'instagram', 'tiktok', 'x', 'threads', 'gbp'], ['TableFifty', 'LondonFood', 'FoodDeals', 'HalfPrice']),
+        mk('ayiti', 'Ayiti P2P', '#1F5FD1', 'https://ayitip2p.com', ['facebook', 'instagram', 'tiktok', 'whatsapp', 'telegram', 'x'], ['AyitiP2P', 'Haiti', 'USDT', 'MonCash'])
+      ], customs: [], posts: [], adsList: [], payers: [], replied: []
+    };
+  }
+  var S; try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
+  S.replied = S.replied || []; S.customs = S.customs || []; S.payers = S.payers || []; S.adsList = S.adsList || [];
+  var K; try { K = JSON.parse(localStorage.getItem(KKEY)) || {}; } catch (e) { K = {}; }
+  function saveKeys() { try { localStorage.setItem(KKEY, JSON.stringify(K)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} publishCrm(); }
+  var theme = 'light'; try { theme = localStorage.getItem(TKEY) || 'light'; } catch (e) {}
+  var FILES = {}; /* postId -> File, memory only */
 
-    function paintButtons() {
-      applyLook();
-      var billing = state.mode === 'billing';
-      var n = chosen().length;
-      okBtn.textContent = state.mode === 'ads' ? (n ? ('Approve ad · ' + n) : 'Approve ad') : (n ? ('Approve · ' + n) : 'Approve');
-      setPressed(bOrg, state.mode === 'organic');
-      setPressed(bAds, state.mode === 'ads');
-      setPressed(bBill, billing);
-      setPressed(sameBtn, state.tone === 'same');
-      setPressed(customBtn, state.tone === 'custom');
-      tone.hidden = billing;
-      organicExtra.hidden = state.mode !== 'organic';
-      adExtra.hidden = state.mode !== 'ads';
-      billBox.hidden = !billing;
-      actions.hidden = billing;
-      at.hidden = state.when !== 'later';
-      cap.hidden = billing || state.tone === 'custom';
-      capLab.hidden = billing || state.tone === 'custom';
-      if (billing) customBox.hidden = true;
-      if (state.mode === 'ads') payerLine.textContent = payerText();
-      paintFormat();
-      paintTags();
-      paintReply();
-      paintDest();
-    }
+  var ui = { biz: S.businesses[0] && S.businesses[0].id, view: 'week', acc: null, mode: 'organic', week: 0, scope: 'biz', draft: null, tab: null, pending: null };
+  var root, side, main, modalEl, toastEl;
 
-    function paintWhen() {
-      whenBox.replaceChildren();
-      [['now', 'Post when I say go'], ['later', 'Schedule']].forEach(function (pair) {
-        var b = el('button', '', pair[1]);
-        b.type = 'button';
-        setPressed(b, state.when === pair[0]);
-        b.addEventListener('click', function () { state.when = pair[0]; save(); paintWhen(); paintButtons(); paintQueue(); });
-        whenBox.appendChild(b);
-      });
+  /* ---------- helpers ---------- */
+  function $(s) { return root.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u || ''; } }
+  function bizById(id) { return S.businesses.find(function (b) { return b.id === id; }); }
+  function biz() { return bizById(ui.biz) || S.businesses[0]; }
+  function findAcc(id) { for (var i = 0; i < S.businesses.length; i++) { var b = S.businesses[i]; var a = b.accounts.find(function (x) { return x.id === id; }); if (a) return { b: b, a: a }; } return {}; }
+  function netOf(key) {
+    if (key && key.indexOf('custom:') === 0) {
+      var c = S.customs.find(function (c) { return 'custom:' + c.id === key; }) || { name: 'Custom', loginUrl: '' };
+      return { name: c.name, domain: host(c.loginUrl), color: '#6B6B6B', limit: 10000, tagCap: 3, types: ['Post'], custom: true, direct: null,
+        compose: function () { return c.loginUrl || '#'; }, inbox: c.loginUrl || '#', home: c.loginUrl || '#' };
     }
+    return NETS[key] || { name: key, domain: '', color: '#777', types: ['Post'], limit: 10000, tagCap: 0, direct: null, compose: function () { return '#'; }, inbox: '#', home: '#' };
+  }
+  function inkOn(hex) { var h = String(hex).replace('#', ''); var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16); return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? '#111' : '#fff'; }
+  function btnStyle(c) { return 'background:' + c + ';color:' + inkOn(c); }
+  function icon(net, cls, ad) {
+    var n = ad ? ADNETS[net] : netOf(net); var letter = esc((n.name || '?')[0]); cls = cls || '';
+    var tile = '<span class="lt" style="background:' + n.color + ';color:' + inkOn(n.color) + '">' + letter + '</span>';
+    if (!n.domain) return '<span class="ic ' + cls + '">' + tile + '</span>';
+    return '<span class="ic ' + cls + '"><img src="https://www.google.com/s2/favicons?domain=' + n.domain + '&sz=64" alt="" loading="lazy" data-fb="' + esc(tile) + '"></span>';
+  }
+  function toast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('show'); }, 3200); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function weekStart(off) { var d = new Date(); d.setHours(0, 0, 0, 0); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd + off * 7); return d; }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function fmtDay(d) { return d.toLocaleDateString('en-GB', { weekday: 'short' }); }
+  function fmtDate(d) { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+  function fmtTime(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function toLocalInput(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function postBizIds(p) { var o = []; p.targets.forEach(function (id) { var f = findAcc(id); if (f.b && o.indexOf(f.b.id) < 0) o.push(f.b.id); }); return o; }
+  function postColor(p) { var b = bizById(postBizIds(p)[0] || p.biz); return b ? b.color : '#888'; }
+  function connected(b) { return b.accounts.filter(function (a) { return a.page; }); }
+  function isDirect(a) { var n = netOf(a.net); return !!(n.direct && !a.manual && K[a.id]); }
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || uid(); }
+  function ago(ts) { var s = (Date.now() - new Date(ts)) / 1000; if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm'; if (s < 86400) return Math.round(s / 3600) + 'h'; return Math.round(s / 86400) + 'd'; }
 
-    function chosenNetworks() {
-      return chosen().map(function (h) { return h.plat.network; });
-    }
-    function paintFormat() {
-      formatBox.replaceChildren();
-      if (state.mode !== 'organic') return;
-      formatBox.appendChild(el('label', 'lab', 'Post type'));
-      var list = formatsFor(chosenNetworks());
-      if (list.indexOf(state.format) < 0) state.format = list[0];
-      var row = el('div', 'chips');
-      list.forEach(function (f) {
-        var b = el('button', 'chip' + (state.format === f ? ' on' : ''), f);
-        b.type = 'button';
-        b.addEventListener('click', function () {
-          state.format = f;
-          if (!state.tagsCustom) state.tags = suggestedTags(state.biz, chosenNetworks(), f);
-          save(); paintFormat(); paintTags(); paintPreview();
-        });
-        row.appendChild(b);
-      });
-      formatBox.appendChild(row);
-    }
-    function paintTags() {
-      tagBox.replaceChildren();
-      if (state.mode !== 'organic') return;
-      if (!state.tagsCustom) state.tags = suggestedTags(state.biz, chosenNetworks(), state.format);
-      tagBox.appendChild(el('label', 'lab', 'Tags'));
-      var row = el('div', 'chips');
-      (state.tags || []).forEach(function (t) {
-        var b = el('button', 'chip', t + '  ×');
-        b.type = 'button';
-        b.addEventListener('click', function () {
-          state.tagsCustom = true;
-          state.tags = state.tags.filter(function (x) { return x !== t; });
-          save(); paintTags(); paintPreview();
-        });
-        row.appendChild(b);
-      });
-      tagBox.appendChild(row);
-      var add = document.createElement('input');
-      add.placeholder = 'Add a tag and press enter';
-      add.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        var v = add.value.trim();
-        if (!v) return;
-        if (v.charAt(0) !== '#') v = '#' + v.replace(/\s+/g, '');
-        state.tagsCustom = true;
-        if (state.tags.indexOf(v) < 0) state.tags.push(v);
-        save(); paintTags(); paintPreview();
-      });
-      tagBox.appendChild(add);
-      var reset = el('button', 'btn', 'Automatic tags');
-      reset.type = 'button';
-      reset.addEventListener('click', function () {
-        state.tagsCustom = false;
-        state.tags = suggestedTags(state.biz, chosenNetworks(), state.format);
-        save(); paintTags(); paintPreview();
-      });
-      tagBox.appendChild(reset);
-    }
-    function paintReply() {
-      replyBox.replaceChildren();
-      if (state.mode !== 'organic') return;
-      replyBox.appendChild(el('label', 'lab', 'Comments'));
-      var row = el('div', 'chips');
-      var off = el('button', 'chip' + (!state.autoReply ? ' on' : ''), 'Reply myself');
-      var on = el('button', 'chip' + (state.autoReply ? ' on' : ''), 'Auto-reply');
-      off.type = on.type = 'button';
-      off.addEventListener('click', function () { state.autoReply = false; save(); paintReply(); });
-      on.addEventListener('click', function () { state.autoReply = true; save(); paintReply(); });
-      row.appendChild(off); row.appendChild(on);
-      replyBox.appendChild(row);
-      var ta = document.createElement('textarea');
-      ta.placeholder = 'Reply text. Auto-reply copies this and opens the comments.';
-      ta.style.minHeight = '72px';
-      ta.value = state.replyText || '';
-      ta.addEventListener('input', function () { state.replyText = ta.value; save(); });
-      replyBox.appendChild(ta);
-      replyBox.appendChild(el('p', 'msg', 'Respond opens the live post, or the inbox if it is not live yet. Auto-reply copies this text for you.'));
-    }
-
-    function paintQueue() {
-      queue.replaceChildren();
-      var biz = businesses(state).filter(function (x) { return x.id === state.biz; })[0];
-      var bar = el('div', 'calhead');
-      var title = el('div');
-      title.appendChild(el('h2', 'caltitle', biz ? biz.name : 'Queue'));
-      title.appendChild(el('p', 'sub', 'This week'));
-      bar.appendChild(title);
-      var neu = el('button', 'btn go', 'New post');
-      neu.type = 'button';
-      neu.addEventListener('click', function () { goView('post'); paintButtons(); });
-      bar.appendChild(neu);
-      queue.appendChild(bar);
-      var week = el('div', 'week');
-      var days = [];
-      for (var d = 0; d < 7; d++) {
-        var day = new Date();
-        day.setDate(day.getDate() + d);
-        var key = day.toISOString().slice(0, 10);
-        var cell = el('div', 'day' + (d === 0 ? ' today' : ''));
-        cell.appendChild(el('b', '', day.toLocaleDateString('en-GB', { weekday: 'short' })));
-        cell.appendChild(el('span', 'num', String(day.getDate())));
-        var slot = el('div', 'slot');
-        cell.appendChild(slot);
-        days.push({ key: key, slot: slot });
-        week.appendChild(cell);
-      }
-      queue.appendChild(week);
-      var loose = el('div', 'loose');
-      if (!state.items.length) loose.appendChild(el('p', 'msg', 'Nothing waiting.'));
-      state.items.forEach(function (item) {
-        var card = el('article', 'postc');
-        var text = '';
-        (item.pages || []).some(function (p) { if (p.text) { text = p.text; return true; } return false; });
-        if (!text) text = item.kind === 'ads' ? (item.objective + ' · ' + item.currency + ' ' + item.budget) : 'Post';
-        card.appendChild(el('p', '', text.replace(/\s+/g, ' ').slice(0, 90)));
-        var minis = el('div', 'minis');
-        (item.pages || []).forEach(function (p) { minis.appendChild(logo(p.network)); });
-        card.appendChild(minis);
-        card.appendChild(el('span', 'tag ' + (item.kind === 'ads' ? 'pay' : item.status === 'approved' ? 'ok' : 'wait'), item.kind === 'ads' ? 'Paid' : (item.status === 'approved' ? 'Approved' : 'Draft')));
-        if (item.status !== 'approved') {
-          var ap = el('button', 'mini', 'Approve');
-          ap.type = 'button';
-          ap.addEventListener('click', function () {
-            if (item.kind === 'ads' && !(item.payer && item.payer.detail)) { msg.className = 'msg bad'; msg.textContent = 'Connect a wallet in Setup before approving this ad.'; goView('post'); state.mode = 'billing'; paintBilling(); paintButtons(); return; }
-            item.status = 'approved'; save(); paintQueue();
-          });
-          card.appendChild(ap);
-        }
-        var del = el('button', 'mini', 'Remove');
-        del.type = 'button';
-        del.addEventListener('click', function () { state.items = state.items.filter(function (x) { return x.id !== item.id; }); save(); paintQueue(); });
-        card.appendChild(del);
-        var key = item.when === 'later' && item.at ? String(item.at).slice(0, 10) : '';
-        var home = null;
-        days.forEach(function (day) { if (day.key === key) home = day; });
-        (home ? home.slot : loose).appendChild(card);
-      });
-      if (loose.childNodes.length) {
-        loose.insertBefore(el('p', 'kicker', 'Waiting'), loose.firstChild);
-        queue.appendChild(loose);
-      }
-      report();
-    }
-
-    function take(status) {
-      var list = chosen();
-      if (!list.length) { msg.className = 'msg bad'; msg.textContent = 'Select at least one account.'; return; }
-      var pages = list.map(function (hit) {
-        return { id: hit.plat.id, biz: hit.biz.name, bizId: hit.biz.id, site: hit.biz.site, url: hit.biz.url, network: hit.plat.network, name: hit.plat.name, live: !!hit.plat.live, text: caption(hit.plat.id) };
-      });
-      if (state.mode === 'organic' && pages.every(function (p) { return !p.text; })) { msg.className = 'msg bad'; msg.textContent = 'Write the caption first.'; return; }
-      if (state.mode === 'organic' && state.when === 'later' && !state.at) { msg.className = 'msg bad'; msg.textContent = 'Set the time.'; return; }
-      if (state.mode === 'ads' && !(parseFloat(state.budget) > 0)) { msg.className = 'msg bad'; msg.textContent = 'Set a daily budget.'; return; }
-      var payer = null;
-      if (state.mode === 'ads') {
-        var w = bag();
-        if (w.use && w[w.use]) payer = { method: w.use, detail: w[w.use].detail, confirmed: !!w[w.use].confirmed };
-        if (status === 'approved' && !payer) { msg.className = 'msg bad'; msg.textContent = 'Open Billing and connect Google Pay, Apple Pay, or a card.'; return; }
-      }
-      var postId = uid('post');
-      var links = {};
-      var dest = (state.link || '').trim();
-      pages.forEach(function (p) {
-        var target = dest || p.url || '';
-        var tracked = 'https://www.maxmaserati.com/go.html?b=' + encodeURIComponent(p.bizId || '') + '&p=' + encodeURIComponent(postId) + '&n=' + encodeURIComponent(p.network) + '&to=' + encodeURIComponent(target);
-        links[p.id] = tracked;
-        if (dest && p.text.indexOf(dest) >= 0) p.text = p.text.split(dest).join(tracked);
-        else if (tracked && p.text.indexOf(tracked) < 0) p.text = (p.text ? p.text + '\n\n' : '') + tracked;
-      });
-      state.items.unshift({
-        id: postId, status: status, kind: state.mode, when: state.when, at: state.at, pages: pages, links: links, dest: dest,
-        objective: state.objective, budget: state.budget, currency: state.currency, start: state.start, end: state.end, audience: state.audience, payer: payer
-      });
-      save();
-      msg.className = 'msg ok';
-      msg.textContent = status === 'approved'
-        ? (state.mode === 'ads' ? ('Ad approved. Payer: ' + payer.detail + '. Nothing was charged. Say go in chat and I will place it. The ad account charges that wallet.') : 'Approved. Say post it in chat. I will send only the accounts that are connected.')
-        : 'Draft saved.';
-      paintQueue();
-      goView('queue');
-    }
-
-    cap.addEventListener('input', function () { state.text = cap.value; save(); paintPreview(); });
-    link.addEventListener('input', function () { state.link = link.value; save(); paintPreview(); });
-    at.addEventListener('input', function () { state.at = at.value; save(); });
-    objective.addEventListener('change', function () { state.objective = objective.value; save(); paintPreview(); });
-    budget.addEventListener('input', function () { state.budget = budget.value; save(); paintPreview(); });
-    currency.addEventListener('change', function () { state.currency = currency.value; save(); paintPreview(); });
-    start.addEventListener('input', function () { state.start = start.value; save(); });
-    end.addEventListener('input', function () { state.end = end.value; save(); });
-    audience.addEventListener('input', function () { state.audience = audience.value; save(); });
-    sameBtn.addEventListener('click', function () { state.tone = 'same'; save(); paintCustom(); paintButtons(); paintPreview(); });
-    customBtn.addEventListener('click', function () { state.tone = 'custom'; save(); paintCustom(); paintButtons(); paintPreview(); });
-    bOrg.addEventListener('click', function () { state.mode = 'organic'; save(); paintSide(); paintCustom(); paintButtons(); paintPreview(); });
-    bAds.addEventListener('click', function () { state.mode = 'ads'; save(); paintSide(); paintCustom(); paintButtons(); paintPreview(); });
-    bBill.addEventListener('click', function () { state.mode = 'billing'; save(); paintBilling(); paintButtons(); });
-    saveBtn.addEventListener('click', function () { take('draft'); });
-    okBtn.addEventListener('click', function () { take('approved'); });
-
-    cap.value = state.text || '';
-    link.value = state.link || '';
-    at.value = state.at || '';
-    objective.value = state.objective || 'Traffic';
-    budget.value = state.budget || '';
-    currency.value = state.currency || 'GBP';
-    start.value = state.start || '';
-    end.value = state.end || '';
-    audience.value = state.audience || '';
-
-    save();
-    applyLook();
-    applyTheme();
-    window.addEventListener('message', function (e) {
-      if (e.origin !== location.origin || !e.data || e.data.source !== 'mmm-oauth' || !e.data.token) return;
-      takeToken(e.data.network, e.data.token, sessionStorage.getItem('mmm.oauth.view') || '');
-    });
-    if (PENDING_OAUTH && PENDING_OAUTH.token) takeToken(PENDING_OAUTH.network, PENDING_OAUTH.token, PENDING_OAUTH.view);
-    paintBiz(); paintSide(); paintWhen(); paintCustom(); paintBilling(); paintButtons(); paintPreview(); paintQueue();
-    applyView();
+  /* counted link through /go.html (records the click for the CRM, then opens the real site) */
+  function countedLink(link, b, net, postId) {
+    if (!link) return '';
+    return 'https://www.maxmaserati.com/go.html?b=' + E(b.id) + '&p=' + E(postId || 'draft') + '&n=' + E(net) + '&to=' + E(link);
+  }
+  function finalText(p, accId, noLink) {
+    var f = findAcc(accId); if (!f.a) return '';
+    var n = netOf(f.a.net); var t = (p.perAccount ? (p.texts[accId] == null ? '' : p.texts[accId]) : p.text).trim();
+    var l = noLink ? '' : countedLink(p.link, f.b, f.a.net, p.id); if (l) t += '\n\n' + l;
+    var tags = (p.tags || []).slice(0, n.tagCap); if (tags.length) t += '\n\n' + tags.map(function (x) { return '#' + x; }).join(' ');
+    return t;
   }
 
+  /* ---------- API calls ---------- */
+  function apiErr(j, fallback) { var e = new Error((j && j.error && (j.error.error_user_msg || j.error.message)) || fallback || 'The network said no.'); e.code = j && j.error && j.error.code; return e; }
+  function graph(path, token, params, method, form) {
+    var url = GRAPH + path; var opt = { method: method || 'GET' };
+    if (form) { form.append('access_token', token); opt.body = form; }
+    else {
+      var q = new URLSearchParams(params || {}); q.set('access_token', token);
+      if ((method || 'GET') === 'GET') url += (url.indexOf('?') < 0 ? '?' : '&') + q.toString(); else opt.body = q;
+    }
+    return fetch(url, opt).then(function (r) { return r.json(); }).then(function (j) { if (j && j.error) throw apiErr(j); return j; });
+  }
+  function gapi(url, token, body, method) {
+    return fetch(url, { method: method || (body ? 'POST' : 'GET'), headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.error) { var e = new Error(j.error.message || 'Google said no.'); e.code = j.error.code === 401 ? 190 : j.error.code; throw e; } return j; });
+  }
+  function bskyCall(accId, method, body, retry) {
+    var k = K[accId];
+    return fetch('https://bsky.social/xrpc/' + method, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k.access }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.s === 400 && x.j.error === 'ExpiredToken' && !retry) {
+          return fetch('https://bsky.social/xrpc/com.atproto.server.refreshSession', { method: 'POST', headers: { Authorization: 'Bearer ' + k.refresh } })
+            .then(function (r) { return r.json(); }).then(function (s) { if (!s.accessJwt) throw new Error('Sign in to Bluesky again.'); k.access = s.accessJwt; k.refresh = s.refreshJwt; saveKeys(); return bskyCall(accId, method, body, true); });
+        }
+        if (x.s >= 400) throw new Error(x.j.message || 'Bluesky said no.');
+        return x.j;
+      });
+  }
+  function counter(key) {
+    return fetch('https://abacus.jasoncameron.dev/get/mmm-maserati-crm/' + key, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { value: 0 }; }).then(function (j) { return j.value || 0; }).catch(function () { return 0; });
+  }
+  function needLogin(accId) { var f = findAcc(accId); if (f.a) { f.a.expired = true; save(); } }
+
+  /* ---------- publishing engine ---------- */
+  function mediaKind(p) {
+    var f = FILES[p.id]; if (f) return /^video\//.test(f.type) ? 'video' : 'image';
+    var u = (p.media || '').split(/[\s,]+/)[0] || ''; if (!u) return '';
+    return /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u) ? 'video' : 'image';
+  }
+  function canNative(net) { return !!(NETS[net] && NETS[net].native); }
+  function publishTarget(p, accId, later) {
+    var f = findAcc(accId), a = f.a, net = a.net, tok = K[accId] && K[accId].token;
+    var text = finalText(p, accId), type = (p.types && p.types[net]) || netOf(net).types[0];
+    var link = countedLink(p.link, f.b, net, p.id), media = (p.media || '').trim(), file = FILES[p.id], kind = mediaKind(p);
+    var when = later && p.when ? Math.floor(new Date(p.when).getTime() / 1000) : 0;
+    if (net === 'facebook') {
+      var sched = when ? { published: 'false', scheduled_publish_time: String(when) } : {};
+      if (when && (when - Date.now() / 1000 < 600 || when - Date.now() / 1000 > 29 * 86400)) return Promise.reject(new Error('Facebook schedules between 10 minutes and 29 days ahead.'));
+      var done = function (j) { var id = j.post_id || j.id; if (!id) throw new Error('Facebook did not confirm the post.'); return { id: id, url: 'https://www.facebook.com/' + id, scheduled: !!when }; };
+      if (file) {
+        var fd = new FormData(); fd.append('source', file); fd.append(kind === 'video' ? 'description' : 'caption', text);
+        Object.keys(sched).forEach(function (k) { fd.append(k, sched[k]); });
+        var base = kind === 'video' ? 'https://graph-video.facebook.com/v21.0' : GRAPH;
+        fd.append('access_token', tok);
+        return fetch(base + '/' + a.pageId + (kind === 'video' ? '/videos' : '/photos'), { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw apiErr(j); return done(j); });
+      }
+      if (media && kind === 'image') return graph('/' + a.pageId + '/photos', tok, Object.assign({ url: media, caption: text }, sched), 'POST').then(done);
+      if (media && kind === 'video') return graph('/' + a.pageId + '/videos', tok, Object.assign({ file_url: media, description: text }, sched), 'POST').then(done);
+      return graph('/' + a.pageId + '/feed', tok, Object.assign({ message: text }, link ? { link: link } : {}, sched), 'POST').then(done);
+    }
+    if (net === 'instagram') {
+      var urls = media.split(/[\s,]+/).filter(Boolean);
+      if (!urls.length) return Promise.reject(new Error('Instagram needs a photo or video link (https://…).'));
+      var ig = a.pageId, cap = finalText(p, accId, true) + (p.link ? '\n\nLink in bio' : '');
+      var isVid = function (u) { return /\.(mp4|mov|m4v|webm)(\?|$)/i.test(u); };
+      var make = function (u, extra) { return graph('/' + ig + '/media', tok, Object.assign(isVid(u) ? { media_type: type === 'Story' ? 'STORIES' : 'REELS', video_url: u } : (type === 'Story' ? { media_type: 'STORIES', image_url: u } : { image_url: u }), extra || {}), 'POST').then(function (j) { return j.id; }); };
+      var wait = function (id, n) {
+        return graph('/' + id, tok, { fields: 'status_code' }).then(function (j) {
+          if (j.status_code === 'FINISHED' || !j.status_code) return id;
+          if (j.status_code === 'ERROR' || n > 40) throw new Error('Instagram could not process the media.');
+          return new Promise(function (r) { setTimeout(r, 3000); }).then(function () { return wait(id, n + 1); });
+        });
+      };
+      var container = (type === 'Carousel' && urls.length > 1)
+        ? Promise.all(urls.slice(0, 10).map(function (u) { return make(u, { is_carousel_item: 'true' }).then(function (id) { return wait(id, 0); }); }))
+          .then(function (kids) { return graph('/' + ig + '/media', tok, { media_type: 'CAROUSEL', children: kids.join(','), caption: cap }, 'POST').then(function (j) { return j.id; }); })
+        : make(urls[0], type === 'Story' ? {} : { caption: cap });
+      return container.then(function (id) { return wait(id, 0); })
+        .then(function (id) { return graph('/' + ig + '/media_publish', tok, { creation_id: id }, 'POST'); })
+        .then(function (j) { return graph('/' + j.id, tok, { fields: 'permalink' }).then(function (m) { return { id: j.id, url: m.permalink || 'https://www.instagram.com/' }; }).catch(function () { return { id: j.id, url: 'https://www.instagram.com/' }; }); });
+    }
+    if (net === 'youtube') {
+      if (!file || kind !== 'video') return Promise.reject(new Error('YouTube needs a video file. Attach it and approve again.'));
+      var lines = finalText(p, accId).split('\n'); var title = lines[0].slice(0, 95) + (type === 'Short' && lines[0].indexOf('#Shorts') < 0 ? ' #Shorts' : '');
+      var status = when ? { privacyStatus: 'private', publishAt: new Date(when * 1000).toISOString(), selfDeclaredMadeForKids: false } : { privacyStatus: 'public', selfDeclaredMadeForKids: false };
+      return fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': file.type, 'X-Upload-Content-Length': String(file.size) },
+        body: JSON.stringify({ snippet: { title: title.slice(0, 100), description: lines.slice(1).join('\n').trim().slice(0, 5000), tags: (p.tags || []).slice(0, 15), categoryId: '22' }, status: status })
+      }).then(function (r) { if (r.status === 401) { var e = new Error('Sign in to YouTube again.'); e.code = 190; throw e; } if (!r.ok) throw new Error('YouTube refused the upload (' + r.status + ').'); return r.headers.get('Location'); })
+        .then(function (loc) { toast('Uploading video to YouTube…'); return fetch(loc, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file }); })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error.message); return { id: j.id, url: 'https://www.youtube.com/watch?v=' + j.id, scheduled: !!when }; });
+    }
+    if (net === 'bluesky') {
+      var k = K[accId], enc = new TextEncoder(), facets = [], re = /https?:\/\/[^\s]+/g, m;
+      while ((m = re.exec(text))) { var s = enc.encode(text.slice(0, m.index)).length; facets.push({ index: { byteStart: s, byteEnd: s + enc.encode(m[0]).length }, features: [{ $type: 'app.bsky.richtext.facet#link', uri: m[0] }] }); }
+      return bskyCall(accId, 'com.atproto.repo.createRecord', { repo: k.did, collection: 'app.bsky.feed.post', record: { $type: 'app.bsky.feed.post', text: text, createdAt: new Date().toISOString(), facets: facets } })
+        .then(function (j) { var rk = j.uri.split('/').pop(); return { id: j.uri, url: 'https://bsky.app/profile/' + k.handle + '/post/' + rk }; });
+    }
+    if (net === 'telegram') {
+      var kt = K[accId], photo = media && kind === 'image';
+      return fetch('https://api.telegram.org/bot' + kt.token + (photo ? '/sendPhoto' : '/sendMessage'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(photo ? { chat_id: kt.chat, photo: media, caption: text.slice(0, 1024) } : { chat_id: kt.chat, text: text }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.description || 'Telegram said no.'); var u = String(kt.chat).charAt(0) === '@' ? 'https://t.me/' + kt.chat.slice(1) + '/' + j.result.message_id : 'https://web.telegram.org/'; return { id: String(j.result.message_id), url: u }; });
+    }
+    if (net === 'discord') {
+      return fetch(K[accId].hook + '?wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 2000) }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (!j.id) throw new Error(j.message || 'Discord said no.'); return { id: j.id, url: 'https://discord.com/channels/' + (j.guild_id || '@me') + '/' + j.channel_id + '/' + j.id }; });
+    }
+    return Promise.reject(new Error('manual'));
+  }
+  /* run every target that can go now; returns when all tried */
+  function runPost(p, later) {
+    p.results = p.results || {};
+    var jobs = p.targets.map(function (id) {
+      var f = findAcc(id); if (!f.a) return Promise.resolve();
+      var r = p.results[id] || {}; if (r.state === 'sent' || r.state === 'scheduled') return Promise.resolve();
+      if (!isDirect(f.a)) { p.results[id] = { state: 'manual' }; return Promise.resolve(); }
+      if (later && !canNative(f.a.net)) { p.results[id] = { state: 'pending' }; return Promise.resolve(); }
+      p.results[id] = { state: 'sending' };
+      return publishTarget(p, id, later).then(function (res) {
+        p.results[id] = { state: res.scheduled ? 'scheduled' : 'sent', id: res.id, url: res.url, at: Date.now() };
+      }).catch(function (e) {
+        if (e.code === 190) needLogin(id);
+        p.results[id] = { state: 'error', err: e.message };
+      });
+    });
+    return Promise.all(jobs).then(function () { settle(p); save(); });
+  }
+  function settle(p) {
+    var st = p.targets.map(function (id) { return (p.results[id] || {}).state; });
+    if (st.length && st.every(function (s) { return s === 'sent'; })) p.status = 'sent';
+    else if (st.every(function (s) { return s === 'error'; })) p.status = 'error';
+    else if (st.every(function (s) { return s === 'sent' || s === 'error'; })) p.status = 'sent';
+    else p.status = 'scheduled';
+    if (!p.when) p.when = new Date().toISOString();
+  }
+  /* due posts: send pending direct targets when the desk is open */
+  var ticking = false;
+  function tick() {
+    if (ticking) return; ticking = true;
+    var now = Date.now(), jobs = [];
+    S.posts.forEach(function (p) {
+      if (p.status !== 'scheduled' || !p.when || new Date(p.when).getTime() > now) return;
+      var pend = p.targets.filter(function (id) { var r = (p.results || {})[id]; return r && r.state === 'pending'; });
+      if (pend.length) { pend.forEach(function (id) { delete p.results[id]; }); jobs.push(runPost(p, false)); }
+      else if (p.targets.every(function (id) { var r = (p.results || {})[id]; return r && (r.state === 'sent' || (r.state === 'scheduled' && new Date(p.when) <= now)); })) { p.targets.forEach(function (id) { if (p.results[id].state === 'scheduled') p.results[id].state = 'sent'; }); p.status = 'sent'; save(); }
+    });
+    Promise.all(jobs).then(function () { ticking = false; if (jobs.length) { toast('Scheduled posts sent.'); if (ui.view !== 'post') renderMain(); } });
+  }
+
+  /* ---------- comments inbox + automatic reply ---------- */
+  function loadComments(accId) {
+    var f = findAcc(accId), a = f.a, tok = K[accId] && K[accId].token;
+    if (!a || !tok) return Promise.resolve([]);
+    if (a.net === 'facebook') return graph('/' + a.pageId + '/feed', tok, { fields: 'id,message,permalink_url,comments.limit(25).order(reverse_chronological){id,from,message,created_time}', limit: '10' })
+      .then(function (j) { var out = []; (j.data || []).forEach(function (post) { ((post.comments || {}).data || []).forEach(function (c) { if (c.from && c.from.id === a.pageId) return; out.push({ id: c.id, who: (c.from && c.from.name) || 'Someone', text: c.message, at: c.created_time, post: (post.message || '').slice(0, 60), link: post.permalink_url }); }); }); return out; });
+    if (a.net === 'instagram') return graph('/' + a.pageId + '/media', tok, { fields: 'id,caption,permalink,comments.limit(25){id,username,text,timestamp}', limit: '10' })
+      .then(function (j) { var out = []; (j.data || []).forEach(function (m) { ((m.comments || {}).data || []).forEach(function (c) { if (c.username === a.handle) return; out.push({ id: c.id, who: '@' + c.username, text: c.text, at: c.timestamp, post: (m.caption || '').slice(0, 60), link: m.permalink }); }); }); return out; });
+    if (a.net === 'youtube') return gapi('https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&maxResults=25&order=time&allThreadsRelatedToChannelId=' + a.pageId, tok)
+      .then(function (j) { return (j.items || []).map(function (t) { var s = t.snippet.topLevelComment.snippet; return { id: t.snippet.topLevelComment.id, who: s.authorDisplayName, text: s.textOriginal, at: s.publishedAt, post: '', link: 'https://www.youtube.com/watch?v=' + t.snippet.videoId + '&lc=' + t.snippet.topLevelComment.id }; }); });
+    return Promise.resolve([]);
+  }
+  function replyTo(accId, commentId, text) {
+    var a = findAcc(accId).a, tok = K[accId].token;
+    if (a.net === 'facebook') return graph('/' + commentId + '/comments', tok, { message: text }, 'POST');
+    if (a.net === 'instagram') return graph('/' + commentId + '/replies', tok, { message: text }, 'POST');
+    if (a.net === 'youtube') return gapi('https://www.googleapis.com/youtube/v3/comments?part=snippet', tok, { snippet: { parentId: commentId, textOriginal: text } });
+    return Promise.reject(new Error('Not supported.'));
+  }
+  function autoReplyRun() {
+    S.businesses.forEach(function (b) {
+      b.accounts.forEach(function (a) {
+        if (!a.auto || !a.auto.on || !a.auto.text || !isDirect(a) || a.expired) return;
+        loadComments(a.id).then(function (list) {
+          list.forEach(function (c) {
+            if (S.replied.indexOf(c.id) >= 0 || new Date(c.at).getTime() < (a.auto.since || 0)) return;
+            S.replied.push(c.id); if (S.replied.length > 800) S.replied = S.replied.slice(-800);
+            replyTo(a.id, c.id, a.auto.text).catch(function () {});
+          });
+          save();
+        }).catch(function (e) { if (e.code === 190) needLogin(a.id); });
+      });
+    });
+  }
+
+  /* ---------- CRM rows (read by /admin/crm.js) ---------- */
+  function publishCrm() {
+    var rows = [];
+    S.posts.forEach(function (p) {
+      p.targets.forEach(function (id) {
+        var f = findAcc(id); if (!f.a) return; var r = (p.results || {})[id] || {}; var st = p.stats && p.stats[id] || {};
+        rows.push({ id: p.id + ':' + id, biz: f.b.name, site: host(f.b.website), network: f.a.net, name: f.a.page, format: (p.types && p.types[f.a.net]) || netOf(f.a.net).types[0],
+          tags: p.tags || [], status: p.status, when: p.when, at: p.updated ? new Date(p.updated).toISOString() : '', url: r.url || '', dest: p.link ? countedLink(p.link, f.b, f.a.net, p.id) : '',
+          website: f.b.website, post: p.id, bizId: f.b.id, views: st.views || '', likes: st.likes || '', comments: st.comments || '', clicks: p.clicks || '', text: finalText(p, id, true).slice(0, 280) });
+      });
+    });
+    try { localStorage.setItem('mmm.social.crm.v1', JSON.stringify(rows)); localStorage.setItem('mmm.crm.websites.v1', JSON.stringify(S.businesses.map(function (b) { return { id: b.id, name: b.name, url: b.website }; }))); } catch (e) {}
+    try { if (global.parent !== global) global.parent.postMessage({ mmmSocialCrm: rows.length }, location.origin); } catch (e) {}
+  }
+  function refreshStats(p) {
+    p.stats = p.stats || {};
+    var jobs = p.targets.map(function (id) {
+      var f = findAcc(id), r = (p.results || {})[id]; if (!f.a || !r || r.state !== 'sent' || !r.id || !K[id]) return Promise.resolve();
+      var tok = K[id].token;
+      if (f.a.net === 'facebook') return graph('/' + r.id, tok, { fields: 'reactions.summary(true).limit(0),comments.summary(true).limit(0),shares' }).then(function (j) { p.stats[id] = { likes: (j.reactions && j.reactions.summary.total_count) || 0, comments: (j.comments && j.comments.summary.total_count) || 0, shares: (j.shares && j.shares.count) || 0 }; }).catch(function () {});
+      if (f.a.net === 'instagram') return graph('/' + r.id, tok, { fields: 'like_count,comments_count' }).then(function (j) { p.stats[id] = { likes: j.like_count || 0, comments: j.comments_count || 0 }; }).catch(function () {});
+      if (f.a.net === 'youtube') return gapi('https://www.googleapis.com/youtube/v3/videos?part=statistics&id=' + r.id, tok).then(function (j) { var s = (j.items && j.items[0] && j.items[0].statistics) || {}; p.stats[id] = { views: +s.viewCount || 0, likes: +s.likeCount || 0, comments: +s.commentCount || 0 }; }).catch(function () {});
+      return Promise.resolve();
+    });
+    jobs.push(counter('c-' + p.id).then(function (v) { p.clicks = v; }));
+    return Promise.all(jobs).then(save);
+  }
+
+  /* ---------- render ---------- */
+  function render() { root.dataset.theme = theme; renderSide(); renderMain(); }
+  function renderSide() {
+    var h = '<div class="brand"><span class="logo">S+</span><span>Social+</span><button class="menu-x" data-act="closeside" aria-label="Close">✕</button></div><div class="label">Businesses</div><nav class="bizlist">';
+    S.businesses.forEach(function (b) {
+      var on = b.id === ui.biz;
+      h += '<div class="bizwrap ' + (on ? 'on' : '') + '" style="--c:' + b.color + '"><button class="biz" data-act="biz" data-id="' + b.id + '"><span class="dot"></span><span class="bt"><b>' + esc(b.name) + '</b><small>' + esc(host(b.website)) + '</small></span>' + (on ? '<span class="edit" data-act="editbiz" data-id="' + b.id + '">Edit</span>' : '') + '</button>';
+      if (on) {
+        h += '<div class="accs">';
+        b.accounts.forEach(function (a) {
+          var n = netOf(a.net), sel = ui.view === 'account' && ui.acc === a.id;
+          var sub = !a.page ? 'Sign in' : a.expired ? 'Sign in again' : a.page;
+          h += '<button class="acc ' + (sel ? 'on' : '') + '" data-act="acc" data-id="' + a.id + '">' + icon(a.net) + '<span class="at"><b>' + esc(n.name) + '</b><small class="' + (!a.page || a.expired ? 'signin' : '') + (a.expired ? ' warn' : '') + '">' + esc(sub) + '</small></span>' + (a.page && isDirect(a) && !a.expired ? '<i class="live" title="Posts directly"></i>' : '') + '</button>';
+        });
+        h += '<button class="addnet" data-act="addnet">+ Add a network</button></div>';
+      }
+      h += '</div>';
+    });
+    h += '</nav><div class="sidefoot"><button class="newbiz" data-act="newbiz">+ New business</button><div class="footrow"><label class="switch"><input type="checkbox" id="darkSw" ' + (theme === 'dark' ? 'checked' : '') + '><span class="tr"></span><span>Dark</span></label><button class="ghost sm" data-act="settings">Settings</button></div></div>';
+    side.innerHTML = h;
+  }
+  function header() {
+    var b = biz();
+    return '<header class="mh"><button class="menu" data-act="openside" aria-label="Menu">☰</button><div class="mt" style="--c:' + b.color + '"><span class="dot"></span><div><h1>' + esc(b.name) + '</h1><a href="' + esc(b.website) + '" target="_blank" rel="noopener">' + esc(host(b.website)) + '</a></div></div>' +
+      '<div class="seg"><button class="' + (ui.mode === 'organic' ? 'on' : '') + '" data-act="mode" data-v="organic">Organic</button><button class="' + (ui.mode === 'ads' ? 'on ads' : '') + '" data-act="mode" data-v="ads">Ads</button></div>' +
+      '<button class="ghost ' + (ui.view === 'week' && ui.mode === 'organic' ? 'cur' : '') + '" data-act="week">Week</button><button class="ghost ' + (ui.view === 'results' ? 'cur' : '') + '" data-act="results">Results</button>' +
+      '<a class="ghost" href="https://www.maxmaserati.com/admin/#crm" target="_top" rel="noopener">CRM</a><button class="primary" data-act="newpost" style="' + btnStyle(b.color) + '">New post</button></header>';
+  }
+  function renderMain() {
+    if (ui.view === 'post') { main.innerHTML = composerHTML(); bindComposer(); return report(); }
+    if (ui.mode === 'ads') { main.innerHTML = header() + adsHTML(); return report(); }
+    if (ui.view === 'account') { main.innerHTML = header() + accountHTML(); loadAccountLive(); return report(); }
+    if (ui.view === 'results') { main.innerHTML = header() + resultsHTML(); return report(); }
+    main.innerHTML = header() + weekHTML(); report();
+  }
+  function report() {
+    main.scrollTop = 0;
+    if (global.parent === global) return;
+    try { global.parent.postMessage({ mmmSocial: 1060 }, location.origin); } catch (e) {}
+  }
+
+  /* week */
+  function cardHTML(p, showDate) {
+    var st = STATUS[p.status] || STATUS.draft, d = p.when ? new Date(p.when) : null, nets = [];
+    p.targets.forEach(function (id) { var f = findAcc(id); if (f.a && nets.indexOf(f.a.net) < 0) nets.push(f.a.net); });
+    var names = postBizIds(p).map(function (id) { return (bizById(id) || {}).name; }).join(' · ');
+    var body = (p.perAccount ? Object.keys(p.texts || {}).map(function (k) { return p.texts[k]; })[0] : p.text) || '(empty)';
+    var need = p.status === 'scheduled' && p.targets.some(function (id) { var r = (p.results || {})[id]; return r && r.state === 'manual'; });
+    var errs = p.targets.filter(function (id) { var r = (p.results || {})[id]; return r && r.state === 'error'; }).length;
+    return '<button class="card" data-act="open" data-id="' + p.id + '" style="--c:' + postColor(p) + '"><div class="ct">' + (d ? '<span class="time">' + (showDate ? fmtDay(d) + ' ' : '') + fmtTime(d) + '</span>' : '') +
+      '<span class="nets">' + nets.map(function (n) { return icon(n, 'sm'); }).join('') + '</span><span class="pill" style="--pc:' + st.c + '">' + st.t + '</span></div><p>' + esc(body) + '</p>' +
+      '<div class="cb">' + esc(names) + (need ? ' · <b class="hand">send by hand</b>' : '') + (errs ? ' · <b class="bad">' + errs + ' failed</b>' : '') + (p.clicks ? ' · ' + p.clicks + ' clicks' : '') + '</div></button>';
+  }
+  function weekHTML() {
+    var b = biz(), start = weekStart(ui.week), days = [], today = new Date(), i;
+    for (i = 0; i < 7; i++) days.push(addDays(start, i));
+    var posts = S.posts.filter(function (p) { return ui.scope === 'all' || postBizIds(p).indexOf(b.id) >= 0 || (!p.targets.length && p.biz === b.id); });
+    var cnt = { draft: 0, waiting: 0, scheduled: 0, sent: 0 }; posts.forEach(function (p) { if (cnt[p.status] != null) cnt[p.status]++; });
+    var end = addDays(start, 7);
+    var placed = posts.filter(function (p) { return p.when && (p.status === 'scheduled' || p.status === 'sent' || p.status === 'error'); });
+    var thisWeek = placed.filter(function (p) { var d = new Date(p.when); return d >= start && d < end; });
+    var waiting = posts.filter(function (p) { return placed.indexOf(p) < 0; });
+    var goal = b.goal || 5, done = thisWeek.length;
+    var due = posts.filter(function (p) { return p.status === 'scheduled' && new Date(p.when) <= today && p.targets.some(function (id) { var r = (p.results || {})[id]; return r && r.state === 'manual' && !(p.sentTo || []).includes(id); }); });
+    var expired = []; S.businesses.forEach(function (x) { x.accounts.forEach(function (a) { if (a.expired) expired.push({ x: x, a: a }); }); });
+    var h = '<div class="wrap">';
+    if (expired.length) h += '<div class="banner"><span><b>' + esc(netOf(expired[0].a.net).name) + ' · ' + esc(expired[0].a.page) + '</b> needs a quick sign-in before it can post again.</span><button class="primary" data-act="acc" data-id="' + expired[0].a.id + '" data-biz="' + expired[0].x.id + '">Sign in</button></div>';
+    if (due.length) h += '<div class="banner"><span><b>' + due.length + ' approved post' + (due.length > 1 ? 's' : '') + '</b> must be sent by hand now.</span><button class="primary" data-act="send" data-id="' + due[0].id + '">Send now</button></div>';
+    h += '<div class="weekbar"><button class="nav" data-act="wk" data-v="-1" aria-label="Previous week">‹</button><button class="nav" data-act="wk" data-v="1" aria-label="Next week">›</button><h2>' + fmtDate(start) + ' – ' + fmtDate(addDays(start, 6)) + ' ' + addDays(start, 6).getFullYear() + '</h2>' + (ui.week ? '<button class="ghost sm" data-act="wk" data-v="0">This week</button>' : '') +
+      '<select class="in scope" data-act="scope"><option value="biz" ' + (ui.scope === 'biz' ? 'selected' : '') + '>' + esc(b.name) + ' only</option><option value="all" ' + (ui.scope === 'all' ? 'selected' : '') + '>All businesses</option></select><div class="chips">' +
+      Object.keys(cnt).map(function (k) { return '<span class="chip"><i style="background:' + STATUS[k].c + '"></i>' + (k === 'waiting' ? 'Approval' : STATUS[k].t) + ' <b>' + cnt[k] + '</b></span>'; }).join('') +
+      '<span class="chip goal" style="--c:' + b.color + '">Goal <b>' + done + '/' + goal + '</b><span class="bar"><span style="width:' + Math.min(100, done / goal * 100) + '%"></span></span></span></div></div><div class="weekgrid"><section class="days">';
+    days.forEach(function (d) {
+      var list = placed.filter(function (p) { return sameDay(new Date(p.when), d); }).sort(function (x, y) { return new Date(x.when) - new Date(y.when); });
+      h += '<div class="day ' + (list.length ? '' : 'quiet') + ' ' + (sameDay(d, today) ? 'today' : '') + '"><div class="dh"><b>' + fmtDay(d) + '</b> ' + fmtDate(d) + '</div><div class="dposts">' +
+        (list.length ? list.map(function (p) { return cardHTML(p); }).join('') : '<span class="none">Nothing planned</span><button class="link addday" data-act="newpost" data-day="' + d.toISOString() + '">+ Plan a post</button>') + '</div></div>';
+    });
+    h += '</section><section class="waiting"><h3>Waiting <span class="n">' + waiting.length + '</span></h3><div class="sub">Drafts and posts that need your approval. Nothing is sent before you approve.</div><div class="list">' +
+      (waiting.length ? waiting.sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).map(function (p) { return cardHTML(p, true); }).join('') : '<div class="empty">Nothing waiting. Click New post to write one.</div>') + '</div></section></div></div>';
+    return h;
+  }
+
+  /* results */
+  function resultsHTML() {
+    var b = biz(); var posts = S.posts.filter(function (p) { return (p.status === 'sent' || p.status === 'scheduled') && (ui.scope === 'all' || postBizIds(p).indexOf(b.id) >= 0); }).sort(function (x, y) { return new Date(y.when) - new Date(x.when); });
+    var h = '<div class="wrap"><div class="weekbar"><h2>Results</h2><select class="in scope" data-act="scope"><option value="biz" ' + (ui.scope === 'biz' ? 'selected' : '') + '>' + esc(b.name) + ' only</option><option value="all" ' + (ui.scope === 'all' ? 'selected' : '') + '>All businesses</option></select>' +
+      '<div class="chips"><span class="chip">Site visits from posts <b id="visits">…</b></span><button class="ghost sm" data-act="refreshall">Refresh numbers</button></div></div>';
+    if (!posts.length) return h + '<div class="box"><div class="empty">No sent posts yet. Once a post goes out, its likes, comments, views and link clicks show here and in the CRM.</div></div></div>';
+    h += '<div class="box"><table class="rt"><thead><tr><th>Post</th><th>Where</th><th class="r">Views</th><th class="r">Likes</th><th class="r">Comments</th><th class="r">Link clicks</th><th></th></tr></thead><tbody>';
+    var rank = posts.slice().sort(function (x, y) { return (y.clicks || 0) - (x.clicks || 0); });
+    posts.forEach(function (p) {
+      var tot = { views: 0, likes: 0, comments: 0 }; Object.keys(p.stats || {}).forEach(function (k) { var s = p.stats[k]; tot.views += s.views || 0; tot.likes += s.likes || 0; tot.comments += s.comments || 0; });
+      var where = p.targets.map(function (id) { var f = findAcc(id), r = (p.results || {})[id] || {}; if (!f.a) return ''; return r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener" title="' + esc(f.a.page) + '">' + icon(f.a.net, 'sm') + '</a>' : icon(f.a.net, 'sm'); }).join('');
+      var top = rank[0] === p && p.clicks ? ' <span class="pill" style="--pc:var(--st-sent);margin-left:6px">Top</span>' : '';
+      h += '<tr style="--c:' + postColor(p) + '"><td><span class="rdot"></span>' + esc(((p.perAccount ? '' : p.text) || Object.values(p.texts || {})[0] || '').slice(0, 70)) + top + '<br><small>' + fmtDay(new Date(p.when)) + ' ' + fmtDate(new Date(p.when)) + ' ' + fmtTime(new Date(p.when)) + '</small></td><td class="nets">' + where + '</td><td class="r">' + (tot.views || '—') + '</td><td class="r">' + (tot.likes || '—') + '</td><td class="r">' + (tot.comments || '—') + '</td><td class="r"><b>' + (p.clicks || 0) + '</b></td><td><button class="ghost sm" data-act="open" data-id="' + p.id + '">Open</button></td></tr>';
+    });
+    h += '</tbody></table></div><p class="hint">Link clicks come from the counted link (maxmaserati.com/go.html). Likes, comments and views come from each network\'s own API.</p></div>';
+    setTimeout(function () { counter('v-' + b.id).then(function (v) { var el = $('#visits'); if (el) el.textContent = v; }); }, 0);
+    return h;
+  }
+
+  /* composer */
+  function newDraft(dayIso) {
+    var b = biz(), when = dayIso ? new Date(dayIso) : null; if (when) when.setHours(9, 30, 0, 0);
+    return { id: null, biz: b.id, targets: connected(b).map(function (a) { return a.id; }), text: '', texts: {}, perAccount: false, link: b.website || '', media: '', tags: (b.tags || []).slice(), types: {}, whenMode: when ? 'later' : 'now', when: when ? toLocalInput(when) : '', status: 'draft', ai: false };
+  }
+  function composerHTML() {
+    var d = ui.draft, b = bizById(d.biz) || biz(), color = b.color;
+    var any = S.businesses.some(function (x) { return connected(x).length; });
+    var to = '<div class="to"><div class="lab">Post to</div>' + (any ? '' : '<div class="empty">No page is connected yet. Click a network on the left under a business and sign in, then come back.</div>');
+    S.businesses.forEach(function (x) {
+      var c = connected(x); if (!c.length) return;
+      to += '<div class="tgroup" style="--c:' + x.color + '"><span class="gn"><i></i>' + esc(x.name) + '</span>' + c.map(function (a) { return '<button class="tchip ' + (d.targets.indexOf(a.id) >= 0 ? 'on' : '') + '" data-act="tgl" data-id="' + a.id + '" title="' + (isDirect(a) ? 'Posts directly' : 'Copy and open') + '">' + icon(a.net, 'sm') + esc(a.page) + (isDirect(a) ? '' : ' <span class="hand">✋</span>') + '</button>'; }).join('') + '</div>';
+    });
+    to += '</div>';
+    var tg = d.targets.map(findAcc).filter(function (x) { return x.a; });
+    if (d.perAccount && tg.length && d.targets.indexOf(ui.tab) < 0) ui.tab = d.targets[0];
+    var tabs = d.perAccount && tg.length ? '<div class="tabs">' + tg.map(function (x) { return '<button class="tab ' + (ui.tab === x.a.id ? 'on' : '') + '" data-act="tab" data-id="' + x.a.id + '">' + icon(x.a.net, 'sm') + esc(x.a.page) + '</button>'; }).join('') + '</div>' : '';
+    var val = d.perAccount ? (d.texts[ui.tab] == null ? d.text : d.texts[ui.tab]) : d.text;
+    var nets = []; tg.forEach(function (x) { if (nets.indexOf(x.a.net) < 0) nets.push(x.a.net); });
+    var prev = (d.perAccount && ui.tab) ? findAcc(ui.tab) : tg[0];
+    var st = STATUS[d.ai && d.status === 'draft' ? 'waiting' : d.status] || STATUS.draft;
+    var mediaNeed = nets.filter(function (n) { return NETS[n] && (NETS[n].needsMedia || NETS[n].needsFile); }).map(function (n) { return NETS[n].name; });
+    var file = d.id && FILES[d.id] || FILES._draft;
+    return '<div class="composer" style="--c:' + color + '"><div class="ctop"><button class="ghost sm" data-act="close">← Back</button><h2>' + (d.id ? 'Edit post' : 'New post') + '</h2><span class="pill" style="--pc:' + st.c + ';margin-left:0">' + st.t + '</span></div>' +
+      '<div class="cbody"><div class="write">' + to + tabs + '<textarea id="txt" class="big" placeholder="What do you want to say?">' + esc(val) + '</textarea><div class="wsep"></div>' +
+      '<div class="tools"><button class="ghost sm" data-act="ai">✦ AI draft</button><label class="switch small"><input type="checkbox" id="perAcc" ' + (d.perAccount ? 'checked' : '') + '><span class="tr"></span><span>Different text for each page</span></label><div class="counts" id="counts"></div></div><div class="tags" id="tags"></div>' +
+      (d.results ? '<div class="secttl">Where it went</div>' + d.targets.map(function (id) { var f = findAcc(id), r = d.results[id] || {}; if (!f.a) return ''; return '<div class="prow">' + icon(f.a.net, 'sm') + '<div class="nm"><b>' + esc(f.a.page) + '</b><small>' + esc(r.state === 'error' ? r.err : r.state === 'manual' ? 'Send by hand' : r.state === 'pending' ? 'Goes out at the set time (keep a desk tab open)' : r.state || '') + '</small></div>' + (r.url ? '<a class="ghost sm" href="' + esc(r.url) + '" target="_blank" rel="noopener">Open ↗</a>' : '') + '</div>'; }).join('') : '') +
+      '</div><aside class="opts">' +
+      '<div class="opt"><h4>When</h4><div class="radio"><button class="' + (d.whenMode === 'now' ? 'on' : '') + '" data-act="when" data-v="now">Post now</button><button class="' + (d.whenMode === 'later' ? 'on' : '') + '" data-act="when" data-v="later">Schedule</button></div>' + (d.whenMode === 'later' ? '<input type="datetime-local" class="in" id="whenIn" style="margin-top:8px" value="' + esc(d.when) + '">' : '') + '</div>' +
+      '<div class="opt"><h4>Photo or video</h4><label class="drop" id="dropZone"><input type="file" id="fileIn" accept="image/*,video/*" hidden><span id="fileName">' + (file ? esc(file.name) + ' · ' + Math.round(file.size / 1048576 * 10) / 10 + ' MB' : 'Drop a file or click') + '</span></label>' +
+      '<input class="in" id="mediaIn" style="margin-top:8px" placeholder="…or a public link (https://…jpg / .mp4)" value="' + esc(d.media) + '">' + (mediaNeed.length ? '<div class="mini" style="margin-top:6px">' + mediaNeed.map(function (n) { return n === 'Instagram' ? 'Instagram needs a public photo or video link.' : 'YouTube needs a video file.'; }).join(' ') + '</div>' : '') + '</div>' +
+      '<div class="opt"><h4>Type of post</h4>' + (nets.length ? nets.map(function (n) { return '<div class="trow">' + icon(n, 'sm') + '<span class="tn">' + esc(netOf(n).name) + '</span><select class="in" data-type="' + n + '">' + netOf(n).types.map(function (t) { return '<option ' + (d.types[n] === t ? 'selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>'; }).join('') : '<div class="mini">Pick at least one page.</div>') + '</div>' +
+      '<div class="opt"><h4>Link</h4><input class="in" id="linkIn" placeholder="https://" value="' + esc(d.link) + '"><div class="mini" id="linkOut" style="margin-top:6px"></div></div>' +
+      '<div class="opt"><h4>Preview</h4><div class="preview">' + (prev ? '<div class="ph">' + (prev.a.avatar ? '<img class="av sm" src="' + esc(prev.a.avatar) + '" alt="">' : icon(prev.a.net, 'sm')) + '<div>' + esc(prev.a.page) + '<small>' + esc(netOf(prev.a.net).name) + ' · ' + esc(prev.b.name) + '</small></div></div><p id="prevTxt"></p>' : '<div class="mini">No page picked.</div>') + '</div></div>' +
+      '</aside></div><div class="cfoot"><span class="note">Nothing goes out until you approve. ✋ = Copy and open.</span>' + (d.id ? '<button class="ghost danger" data-act="delpost">Delete</button>' : '') +
+      '<button class="ghost" data-act="savedraft">Save draft</button><button class="primary" id="goBtn" data-act="approve" style="' + btnStyle(color) + '">' + (d.whenMode === 'later' ? 'Approve and schedule' : 'Approve and post now') + '</button></div></div>';
+  }
+  function bindComposer() {
+    var d = ui.draft, txt = $('#txt'); txt.focus(); txt.setSelectionRange(txt.value.length, txt.value.length);
+    txt.addEventListener('input', function () { if (d.perAccount && ui.tab) d.texts[ui.tab] = txt.value; else d.text = txt.value; liveUpdate(); });
+    $('#perAcc').addEventListener('change', function (e) { d.perAccount = e.target.checked; if (d.perAccount) { d.targets.forEach(function (id) { if (d.texts[id] == null) d.texts[id] = d.text; }); ui.tab = d.targets[0]; } renderMain(); });
+    $('#linkIn').addEventListener('input', function (e) { d.link = e.target.value.trim(); liveUpdate(); });
+    $('#mediaIn').addEventListener('input', function (e) { d.media = e.target.value.trim(); });
+    var w = $('#whenIn'); if (w) w.addEventListener('change', function (e) { d.when = e.target.value; });
+    $$('[data-type]').forEach(function (s) { d.types[s.dataset.type] = s.value; s.addEventListener('change', function () { d.types[s.dataset.type] = s.value; }); });
+    var fi = $('#fileIn'), dz = $('#dropZone');
+    function take(f) { if (!f) return; FILES[d.id || '_draft'] = f; $('#fileName').textContent = f.name + ' · ' + Math.round(f.size / 1048576 * 10) / 10 + ' MB'; }
+    fi.addEventListener('change', function () { take(fi.files[0]); });
+    dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave', function () { dz.classList.remove('over'); });
+    dz.addEventListener('drop', function (e) { e.preventDefault(); dz.classList.remove('over'); take(e.dataTransfer.files[0]); });
+    renderTags(); liveUpdate();
+  }
+  function renderTags() {
+    var d = ui.draft;
+    $('#tags').innerHTML = d.tags.map(function (t, i) { return '<span class="tag">#' + esc(t) + '<button data-act="rmtag" data-i="' + i + '" aria-label="Remove">×</button></span>'; }).join('') + '<input class="tagin" id="tagIn" placeholder="+ tag"><span class="mini">From the business. Each network gets only what it handles well.</span>';
+    $('#tagIn').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); var v = e.target.value.replace(/[#,\s]/g, ''); if (v && d.tags.indexOf(v) < 0) { d.tags.push(v); renderTags(); liveUpdate(); $('#tagIn').focus(); } } });
+  }
+  function liveUpdate() {
+    var d = ui.draft, tg = d.targets.map(findAcc).filter(function (x) { return x.a; }), byNet = {};
+    tg.forEach(function (x) { var len = finalText(d, x.a.id).length; byNet[x.a.net] = Math.max(byNet[x.a.net] || 0, len); });
+    $('#counts').innerHTML = Object.keys(byNet).map(function (n) { var lim = netOf(n).limit; return '<span class="' + (byNet[n] > lim ? 'over' : '') + '">' + esc(netOf(n).name) + ' ' + byNet[n] + '/' + lim + '</span>'; }).join('');
+    var first = tg[0]; $('#linkOut').textContent = d.link && first ? 'Counted link: ' + countedLink(d.link, first.b, first.a.net, d.id || 'new') : '';
+    var pv = (d.perAccount && ui.tab) ? ui.tab : first && first.a.id, pt = $('#prevTxt'); if (pt && pv) pt.textContent = finalText(d, pv);
+  }
+  function commitDraft(status) {
+    var d = ui.draft, old = d.id && S.posts.find(function (x) { return x.id === d.id; });
+    var p = { id: d.id || uid(), biz: d.biz, targets: d.targets.slice(), text: d.text, texts: Object.assign({}, d.texts), perAccount: d.perAccount, link: d.link, media: d.media, tags: d.tags.slice(), types: Object.assign({}, d.types),
+      when: d.whenMode === 'later' && d.when ? new Date(d.when).toISOString() : null, status: status, ai: d.ai, updated: Date.now(), results: old && old.results || null, sentTo: old && old.sentTo || [], clicks: old && old.clicks || 0, stats: old && old.stats || {} };
+    if (FILES._draft) { FILES[p.id] = FILES._draft; delete FILES._draft; }
+    var i = S.posts.findIndex(function (x) { return x.id === p.id; }); if (i >= 0) S.posts[i] = p; else S.posts.push(p);
+    d.id = p.id; save(); return p;
+  }
+  function approve() {
+    var d = ui.draft;
+    if (!d.targets.length) return toast('Pick at least one page.');
+    var empty = d.targets.find(function (id) { return !(d.perAccount ? (d.texts[id] || '') : d.text).trim(); }); if (empty) return toast('The text is empty for ' + findAcc(empty).a.page + '.');
+    var over = d.targets.find(function (id) { return finalText(d, id).length > netOf(findAcc(id).a.net).limit; }); if (over) { var o = findAcc(over).a; return toast('Too long for ' + netOf(o.net).name + ' (' + o.page + ').'); }
+    var hasFile = !!(FILES[d.id] || FILES._draft), kindUrl = (d.media || '').trim();
+    var bad = d.targets.map(findAcc).find(function (x) { return isDirect(x.a) && ((x.a.net === 'instagram' && !kindUrl) || (x.a.net === 'youtube' && !hasFile)); });
+    if (bad) return toast(bad.a.net === 'instagram' ? 'Instagram needs a photo or video link.' : 'YouTube needs a video file.');
+    var later = d.whenMode === 'later';
+    if (later) { if (!d.when) return toast('Pick a day and time.'); if (new Date(d.when) <= new Date()) return toast('That time has passed. Pick a time in the future.'); }
+    var p = commitDraft('scheduled'); p.results = null;
+    var btn = $('#goBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    runPost(p, later).then(function () {
+      var r = p.results, ids = Object.keys(r);
+      var sent = ids.filter(function (k) { return r[k].state === 'sent'; }).length, sch = ids.filter(function (k) { return r[k].state === 'scheduled' || r[k].state === 'pending'; }).length;
+      var man = ids.filter(function (k) { return r[k].state === 'manual'; }), err = ids.filter(function (k) { return r[k].state === 'error'; });
+      var msg = []; if (sent) msg.push(sent + ' posted'); if (sch) msg.push(sch + ' scheduled'); if (err.length) msg.push(err.length + ' failed: ' + r[err[0]].err); if (man.length) msg.push(man.length + ' to send by hand');
+      toast(msg.join(' · ') || 'Approved.');
+      ui.view = 'week'; ui.draft = null; render();
+      if (man.length && !later) openSend(p.id);
+    });
+  }
+
+  function openSend(id) {
+    var p = S.posts.find(function (x) { return x.id === id; }); if (!p) return; p.sentTo = p.sentTo || [];
+    var rows = p.targets.map(function (tid) {
+      var f = findAcc(tid); if (!f.a) return ''; var r = (p.results || {})[tid] || {};
+      if (r.state === 'sent' || r.state === 'scheduled') return '<div class="prow">' + icon(f.a.net) + '<div class="nm"><b>' + esc(f.a.page) + '</b><small>' + (r.state === 'sent' ? 'Posted directly' : 'Scheduled on ' + esc(netOf(f.a.net).name)) + '</small></div>' + (r.url ? '<a class="ghost sm" href="' + esc(r.url) + '" target="_blank" rel="noopener">Open ↗</a>' : '') + '</div>';
+      var done = p.sentTo.indexOf(tid) >= 0;
+      return '<div class="prow">' + icon(f.a.net) + '<div class="nm"><b>' + esc(f.a.page) + '</b><small>' + esc(netOf(f.a.net).name) + ' · ' + esc(f.b.name) + ' · ' + esc((p.types || {})[f.a.net] || netOf(f.a.net).types[0]) + (r.state === 'error' ? ' · ' + esc(r.err) : '') + '</small></div>' +
+        '<button class="ghost sm" data-act="copyopen" data-p="' + p.id + '" data-t="' + tid + '">Copy and open</button><label class="switch small"><input type="checkbox" data-sent="' + tid + '" ' + (done ? 'checked' : '') + '><span class="tr"></span><span>Sent</span></label></div>';
+    }).join('');
+    modal('<div class="mhd"><h3>Send this post</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><p class="hint" style="margin:0 0 10px">For pages marked ✋ the text is copied for you and the real network opens in a new tab. Paste, post, then tick Sent.</p>' + rows + '</div><div class="mft"><button class="primary" data-act="senddone" data-p="' + p.id + '">Done</button></div>', true);
+    $$('[data-sent]').forEach(function (c) { c.addEventListener('change', function () { var t = c.dataset.sent; p.sentTo = p.sentTo.filter(function (x) { return x !== t; }); if (c.checked) p.sentTo.push(t); save(); }); });
+  }
+
+  /* account */
+  function accountHTML() {
+    var f = findAcc(ui.acc), a = f.a, b = f.b; if (!a) { ui.view = 'week'; return weekHTML(); }
+    var n = netOf(a.net), direct = n.direct;
+    var h = '<div class="wrap" style="--c:' + b.color + '"><div class="acchead">' + (a.avatar ? '<img class="av lg" src="' + esc(a.avatar) + '" alt="">' : icon(a.net, 'lg')) + '<div><h2>' + esc(n.name) + '</h2><div class="sub">' + (a.page ? esc(a.page) : 'Not connected') + ' &nbsp;<span class="bchip"><i></i>' + esc(b.name) + '</span>' + (a.page ? (isDirect(a) && !a.expired ? ' <span class="bchip ok">Posts directly</span>' : ' <span class="bchip">Copy and open</span>') : '') + '</div></div></div>';
+    if (!a.page || a.expired) {
+      var others = []; S.businesses.forEach(function (x) { if (x.id === b.id) return; var y = x.accounts.find(function (z) { return z.net === a.net && z.login; }); if (y) others.push({ x: x, login: y.login }); });
+      var label = direct === 'meta' ? 'Continue with Facebook' : direct === 'google' ? 'Continue with Google' : direct === 'bsky' ? 'Sign in to Bluesky' : direct === 'telegram' ? 'Connect a Telegram channel' : direct === 'discord' ? 'Connect a Discord channel' : 'Add the ' + n.name + ' page';
+      var what = direct === 'meta' ? 'Sign in with Facebook. Your Facebook Pages and the Instagram accounts linked to them appear, and you choose which business each one belongs to.'
+        : direct === 'google' ? 'Sign in with Google, then pick the YouTube channel for ' + esc(b.name) + '.'
+        : direct ? 'Connect once and posts go out straight from this desk.'
+        : esc(n.name) + ' only lets approved partners post through its API, so this page uses Copy and open: the text is copied for you and ' + esc(n.name) + ' opens ready to paste.';
+      h += '<div class="connect">' + icon(a.net, 'lg') + '<h3>' + (a.expired ? 'Sign in again to ' + esc(n.name) : 'Connect ' + esc(n.name) + ' for ' + esc(b.name)) + '</h3><p>' + what + '</p>' +
+        '<button class="netbtn" data-act="' + (direct ? 'connect' : 'manual') + '" data-fresh="0" style="' + btnStyle(n.color) + '">' + label + '</button><div class="alts">' +
+        (direct === 'meta' || direct === 'google' ? '<button class="link" data-act="connect" data-fresh="1">Use a different ' + (direct === 'meta' ? 'Facebook' : 'Google') + ' account</button>' : '') +
+        others.map(function (o) { return '<span class="mini">' + esc(n.name) + ' is also signed in for ' + esc(o.x.name) + ' as ' + esc(o.login.name) + '. Pick "Continue" to choose a page from that login on purpose.</span>'; }).join('') +
+        (direct ? '<button class="link" data-act="manual">Add a page by hand instead</button>' : '') + '</div></div>';
+      return h + '</div>';
+    }
+    var posts = S.posts.filter(function (p) { return p.targets.indexOf(a.id) >= 0; }).sort(function (x, y) { return (y.updated || 0) - (x.updated || 0); }).slice(0, 5);
+    var canInbox = isDirect(a) && (a.net === 'facebook' || a.net === 'instagram' || a.net === 'youtube');
+    h += '<div class="grid2"><div class="box"><h3>Login</h3><div class="sub">' + (a.manual ? 'Added by hand. Posts use Copy and open.' : 'Signed in as ' + esc((a.login && a.login.name) || a.page) + '. This login belongs to ' + esc(b.name) + ' only.') + '</div><div class="row">' +
+      (a.manual && direct ? '<button class="primary" data-act="connect" data-fresh="0" style="' + btnStyle(n.color) + '">Sign in to post directly</button>' : direct ? '<button class="ghost" data-act="connect" data-fresh="1">Switch account</button>' + (direct === 'meta' || direct === 'google' ? '<button class="ghost" data-act="connect" data-fresh="0">Add another page</button>' : '') : '') +
+      '<button class="ghost danger" data-act="disconnect">Disconnect</button></div></div>' +
+      '<div class="box"><h3>Open on ' + esc(n.name) + '</h3><div class="sub">Opens the real site in a new tab.</div><div class="row"><a class="ghost" href="' + esc(a.url || n.home) + '" target="_blank" rel="noopener">Open page ↗</a><a class="ghost" href="' + esc(n.inbox) + '" target="_blank" rel="noopener">Open comments ↗</a></div></div>' +
+      '<div class="box"><h3>Numbers</h3><div class="sub">' + (isDirect(a) ? 'Live from ' + esc(n.name) + '.' : 'Link clicks from your counted links.') + '</div><div class="stats" id="stats"><div class="stat"><small>Loading</small><b>…</b></div></div></div>' +
+      (canInbox ? '<div class="box wide"><h3>Comments</h3><div class="sub">Newest first. Reply here — it posts on ' + esc(n.name) + ' as ' + esc(a.page) + '.</div><div id="inbox"><div class="empty">Loading comments…</div></div></div>' +
+        '<div class="box"><h3>Automatic reply</h3><div class="sub">Written once. Each new comment gets it one time, while a desk tab is open.</div><div class="togrow"><label class="switch"><input type="checkbox" id="autoOn" ' + (a.auto.on ? 'checked' : '') + '><span class="tr"></span><span>Reply to new comments</span></label></div><textarea class="in" id="autoTxt" rows="3" placeholder="Thanks! Full details here: ' + esc(b.website) + '">' + esc(a.auto.text) + '</textarea><div class="row" style="margin-top:10px"><button class="primary" data-act="saveauto" style="' + btnStyle(b.color) + '">Save reply</button></div></div>' : '') +
+      '<div class="box"><h3>Types you can post</h3><div class="sub">What ' + esc(n.name) + ' allows.</div><div class="row">' + n.types.map(function (t) { return '<span class="chip">' + t + '</span>'; }).join('') + '</div></div>' +
+      '<div class="box"><h3>Posts to this page</h3><div class="sub">' + (posts.length ? 'Newest first.' : 'None yet.') + '</div><div class="plist">' + posts.map(function (p) { return cardHTML(p, true); }).join('') + '</div><div class="row" style="margin-top:10px"><button class="primary" data-act="newpost" data-only="' + a.id + '" style="' + btnStyle(b.color) + '">Write for this page</button></div></div></div></div>';
+    return h;
+  }
+  function loadAccountLive() {
+    var f = findAcc(ui.acc), a = f.a; if (!a || !a.page || a.expired) return;
+    var put = function (pairs) { var el = $('#stats'); if (!el) return; el.innerHTML = pairs.map(function (p) { return '<div class="stat"><small>' + p[0] + '</small><b>' + (p[1] == null ? '—' : Number(p[1]).toLocaleString('en-GB')) + '</b></div>'; }).join(''); };
+    var clicks = counter('c-' + f.b.id), visits = counter('v-' + f.b.id), tok = K[a.id] && K[a.id].token, live;
+    if (isDirect(a) && a.net === 'facebook') live = graph('/' + a.pageId, tok, { fields: 'followers_count,fan_count' }).then(function (j) { return [['Followers', j.followers_count], ['Page likes', j.fan_count]]; });
+    else if (isDirect(a) && a.net === 'instagram') live = graph('/' + a.pageId, tok, { fields: 'followers_count,media_count' }).then(function (j) { return [['Followers', j.followers_count], ['Posts', j.media_count]]; });
+    else if (isDirect(a) && a.net === 'youtube') live = gapi('https://www.googleapis.com/youtube/v3/channels?part=statistics&id=' + a.pageId, tok).then(function (j) { var s = (j.items && j.items[0] && j.items[0].statistics) || {}; return [['Subscribers', s.subscriberCount], ['Views', s.viewCount]]; });
+    else if (isDirect(a) && a.net === 'bluesky') live = fetch('https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=' + E(K[a.id].did)).then(function (r) { return r.json(); }).then(function (j) { return [['Followers', j.followersCount], ['Posts', j.postsCount]]; });
+    else live = Promise.resolve([]);
+    Promise.all([live.catch(function (e) { if (e.code === 190) { needLogin(a.id); } return []; }), clicks, visits]).then(function (r) { put(r[0].concat([['Link clicks', r[1]], ['Site visits', r[2]]])); });
+    if ($('#inbox')) loadComments(a.id).then(function (list) {
+      var el = $('#inbox'); if (!el) return;
+      el.innerHTML = list.length ? list.sort(function (x, y) { return new Date(y.at) - new Date(x.at); }).slice(0, 20).map(function (c) {
+        return '<div class="cmt"><div class="ch"><b>' + esc(c.who) + '</b><small>' + ago(c.at) + (c.post ? ' · on "' + esc(c.post) + '"' : '') + '</small>' + (c.link ? '<a class="link" href="' + esc(c.link) + '" target="_blank" rel="noopener">Open ↗</a>' : '') + '</div><p>' + esc(c.text) + '</p>' +
+          (S.replied.indexOf(c.id) >= 0 ? '<span class="mini">Replied</span>' : '<div class="rrow"><input class="in" placeholder="Write a reply" data-rin="' + esc(c.id) + '"><button class="ghost sm" data-act="reply" data-c="' + esc(c.id) + '">Reply</button></div>') + '</div>';
+      }).join('') : '<div class="empty">No comments yet.</div>';
+    }).catch(function (e) { var el = $('#inbox'); if (el) el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; if (e.code === 190) needLogin(a.id); });
+  }
+
+  /* connect */
+  function connectNet(fresh) {
+    var f = findAcc(ui.acc), a = f.a, b = f.b, n = netOf(a.net);
+    ui.pending = { accId: a.id, net: a.net, biz: b.id };
+    if (n.direct === 'meta') return popup('https://www.facebook.com/v21.0/dialog/oauth?client_id=' + FB_APP + '&redirect_uri=' + E(REDIRECT) + '&response_type=token&display=popup&state=meta:' + uid() + '&scope=' + META_SCOPES + (fresh ? '&auth_type=reauthenticate' : ''));
+    if (n.direct === 'google') {
+      if (!S.gclient) return modal('<div class="mhd">' + icon('youtube') + '<h3>One-time YouTube setup</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><p style="margin-top:0">YouTube sign-in needs the MMM SOCIAL+ Google client ID once. After that, connecting is one click for every channel.</p><div class="field"><label>Google client ID</label><input class="in" id="gcl" placeholder="123…apps.googleusercontent.com"></div><p class="hint">Google Cloud → APIs &amp; Services → Credentials → OAuth client (Web). Allowed redirect: ' + REDIRECT + '. Turn on YouTube Data API v3.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savegcl">Save and continue</button></div>');
+      return popup('https://accounts.google.com/o/oauth2/v2/auth?client_id=' + E(S.gclient) + '&redirect_uri=' + E(REDIRECT) + '&response_type=token&include_granted_scopes=true&state=google:' + uid() + '&scope=' + E(YT_SCOPES) + (fresh ? '&prompt=select_account%20consent' : ''));
+    }
+    if (n.direct === 'bsky') return modal('<div class="mhd">' + icon('bluesky') + '<h3>Sign in to Bluesky</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Handle</label><input class="in" id="bsH" placeholder="maxmaserati.bsky.social"></div><div class="field"><label>App password</label><input class="in" id="bsP" type="password" autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></div><p class="hint">Bluesky → Settings → Privacy and security → App passwords → Add. It stays in this browser only.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="bskygo">Sign in</button></div>');
+    if (n.direct === 'telegram') return modal('<div class="mhd">' + icon('telegram') + '<h3>Connect a Telegram channel</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Bot token</label><input class="in" id="tgT" type="password" autocomplete="off" placeholder="from @BotFather"></div><div class="field"><label>Channel</label><input class="in" id="tgC" placeholder="@ayitip2p"></div><p class="hint">Make the bot an admin of the channel. The token stays in this browser only.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="tggo">Connect</button></div>');
+    if (n.direct === 'discord') return modal('<div class="mhd">' + icon('discord') + '<h3>Connect a Discord channel</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Channel webhook link</label><input class="in" id="dcW" placeholder="https://discord.com/api/webhooks/…"></div><p class="hint">Channel → Edit → Integrations → Webhooks → New → Copy link. It stays in this browser only.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="dcgo">Connect</button></div>');
+    manualPage();
+  }
+  function popup(url) {
+    var w = global.open(url, 'mmm_social_signin', 'width=560,height=760');
+    if (!w) { sessionStorage.setItem('mmm.oauth.pending', JSON.stringify(ui.pending)); location.href = url; }
+  }
+  global.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.source !== 'mmm-oauth') return;
+    onToken(e.data);
+  });
+  function onToken(d) {
+    if (d.error) return modal('<div class="mhd"><h3>Sign-in stopped</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><p style="margin-top:0">' + esc(d.error) + '</p><p class="hint">Nothing was changed. Try again, or use a different account.</p></div><div class="mft"><button class="primary" data-act="connect" data-fresh="1">Try again</button></div>');
+    if (!d.token) return;
+    var exp = Date.now() + (d.expires ? d.expires * 1000 : 3600e3);
+    if (d.network === 'meta') {
+      Promise.all([graph('/me', d.token, { fields: 'id,name' }), graph('/me/accounts', d.token, { fields: 'id,name,access_token,link,picture{url},instagram_business_account{id,username,profile_picture_url}', limit: '100' })])
+        .then(function (r) {
+          var login = { id: r[0].id, name: r[0].name }, pages = [];
+          (r[1].data || []).forEach(function (pg) {
+            pages.push({ net: 'facebook', id: pg.id, name: pg.name, url: pg.link || 'https://www.facebook.com/' + pg.id, avatar: pg.picture && pg.picture.data && pg.picture.data.url, token: pg.access_token });
+            var ig = pg.instagram_business_account; if (ig) pages.push({ net: 'instagram', id: ig.id, name: '@' + ig.username, handle: ig.username, url: 'https://www.instagram.com/' + ig.username, avatar: ig.profile_picture_url, token: pg.access_token });
+          });
+          pickPages(login, pages, exp);
+        }).catch(function (e) { onToken({ error: e.message }); });
+    }
+    if (d.network === 'google') {
+      Promise.all([gapi('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', d.token), fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + d.token } }).then(function (r) { return r.json(); }).catch(function () { return {}; })])
+        .then(function (r) {
+          var login = { id: r[1].sub || 'google', name: r[1].name || r[1].email || 'Google account' };
+          pickPages(login, (r[0].items || []).map(function (c) { return { net: 'youtube', id: c.id, name: c.snippet.title, url: 'https://www.youtube.com/channel/' + c.id, avatar: c.snippet.thumbnails && c.snippet.thumbnails.default && c.snippet.thumbnails.default.url, token: d.token }; }), exp);
+        }).catch(function (e) { onToken({ error: e.message }); });
+    }
+  }
+  function pickPages(login, pages, exp) {
+    var here = (ui.pending && ui.pending.biz) || ui.biz, want = ui.pending && ui.pending.net;
+    if (!pages.length) return modal('<div class="mhd"><h3>No pages on this login</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><p style="margin-top:0">' + esc(login.name) + ' has no page or channel we can post to. When Facebook asks, tick every Page you want, or try a different account.</p></div><div class="mft"><button class="primary" data-act="connect" data-fresh="1">Use a different account</button></div>');
+    ui.picked = { login: login, pages: pages, exp: exp };
+    var firstWanted = pages.findIndex(function (p) { return p.net === want; });
+    var already = function (p) { var hit = null; S.businesses.forEach(function (x) { x.accounts.forEach(function (a) { if (a.net === p.net && a.pageId === p.id) hit = x; }); }); return hit; };
+    var opts = function (sel) { return '<option value="">Skip</option>' + S.businesses.map(function (x) { return '<option value="' + x.id + '" ' + (x.id === sel ? 'selected' : '') + '>' + esc(x.name) + '</option>'; }).join(''); };
+    modal('<div class="mhd"><h3>Pages on ' + esc(login.name) + '</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><p class="hint" style="margin:0 0 8px">Choose which business each page belongs to. One login can feed many businesses.</p>' +
+      pages.map(function (p, i) { var on = already(p); var sel = on ? on.id : (i === firstWanted ? here : ''); return '<div class="prow">' + (p.avatar ? '<img class="av" src="' + esc(p.avatar) + '" alt="">' : icon(p.net)) + '<div class="nm"><b>' + esc(p.name) + '</b><small>' + icon(p.net, 'xs') + ' ' + esc(netOf(p.net).name) + (on ? ' · now on ' + esc(on.name) : '') + '</small></div><select class="in" data-pg="' + i + '">' + opts(sel) + '</select></div>'; }).join('') +
+      '</div><div class="mft"><button class="ghost" data-act="connect" data-fresh="1">Use a different account</button><button class="primary" data-act="assign">Save</button></div>', true);
+  }
+  function assignPages() {
+    var d = ui.picked, n = 0;
+    $$('[data-pg]').forEach(function (s) {
+      var p = d.pages[+s.dataset.pg];
+      S.businesses.forEach(function (x) { x.accounts.forEach(function (a) { if (a.net === p.net && a.pageId === p.id && x.id !== s.value) { Object.assign(a, { page: '', pageId: '', url: '', avatar: '', login: null, expired: false }); delete K[a.id]; } }); });
+      if (!s.value) return;
+      var b = bizById(s.value), a = b.accounts.find(function (x) { return x.net === p.net && x.pageId === p.id; });
+      if (!a && ui.pending && ui.pending.biz === b.id) { var pa = findAcc(ui.pending.accId).a; if (pa && pa.net === p.net && (!pa.page || pa.expired || pa.manual)) a = pa; }
+      if (!a) a = b.accounts.find(function (x) { return x.net === p.net && (!x.page || x.manual); });
+      if (!a) { a = slot(p.net); b.accounts.push(a); }
+      Object.assign(a, { page: p.name, pageId: p.id, url: p.url || '', avatar: p.avatar || '', handle: p.handle || '', login: d.login, manual: false, expired: false });
+      K[a.id] = { token: p.token, exp: d.exp }; n++;
+    });
+    saveKeys(); save(); closeModal(); toast(n ? n + ' page' + (n > 1 ? 's' : '') + ' connected.' : 'Nothing was connected.'); render();
+  }
+  function manualPage() {
+    var a = findAcc(ui.acc).a, n = netOf(a.net);
+    modal('<div class="mhd">' + icon(a.net) + '<h3>Add the ' + esc(n.name) + ' page</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Page name</label><input class="in" id="mpName" placeholder="e.g. @tablefifty"></div><div class="field"><label>Page address</label><input class="in" id="mpUrl" placeholder="https://"></div><p class="hint">Posts here use Copy and open: the text is copied and ' + esc(n.name) + ' opens ready to paste.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savemanual">Add page</button></div>');
+    setTimeout(function () { var x = $('#mpName'); if (x) x.focus(); }, 30);
+  }
+
+  /* ads */
+  function adsHTML() {
+    var b = biz(), ads = S.adsList.filter(function (x) { return x.biz === b.id; }), payer = S.payers.find(function (p) { return p.id === b.payer; }), today = toLocalInput(new Date()).slice(0, 10);
+    var h = '<div class="wrap"><div class="grid2 adsgrid"><div class="box adsband"><h3>New ad for ' + esc(b.name) + '</h3><div class="sub">Paid ads are separate from organic posts. The network charges the budget only after you launch it there.</div><div class="form2">' +
+      '<div class="field"><label>Ad name</label><input class="in" id="adName" placeholder="Black Friday — free trial"></div><div class="field"><label>Ad account</label><select class="in" id="adNet">' + Object.keys(ADNETS).map(function (k) { return '<option value="' + k + '">' + ADNETS[k].name + (b.ads[k] ? ' · ' + esc(b.ads[k].name) : '') + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Objective</label><select class="in" id="adObj">' + OBJECTIVES.map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select></div><div class="field"><label>Daily budget</label><div class="dual"><input class="in" id="adBud" type="number" min="1" step="1" placeholder="20"><select class="in" id="adCur">' + CURRENCIES.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="field"><label>Start</label><input class="in" id="adStart" type="date" value="' + today + '"></div><div class="field"><label>End</label><input class="in" id="adEnd" type="date"></div><div class="field"><label>Where</label><input class="in" id="adLoc" placeholder="United Kingdom, Haiti…"></div><div class="field"><label>Age</label><div class="dual"><input class="in" id="adA1" type="number" value="18" min="13" max="65"><input class="in" id="adA2" type="number" value="65" min="13" max="65"></div></div></div>' +
+      '<div class="field"><label>Interests</label><input class="in" id="adInt" placeholder="day trading, futures, prop firms"></div><div class="field"><label>Link</label><input class="in" id="adLink" value="' + esc(b.website) + '"></div><div class="field"><label>Ad text</label><textarea class="in" id="adTxt" rows="3"></textarea></div>' +
+      '<div class="row"><button class="ghost" data-act="adsave" data-v="draft">Save draft</button><button class="primary spendbtn" data-act="adsave" data-v="go">Approve and launch</button></div></div><div>' +
+      '<div class="box adsband" style="margin-bottom:16px"><h3>Ad accounts</h3><div class="sub">Each business keeps its own ad accounts.</div>' + Object.keys(ADNETS).map(function (k) { var v = ADNETS[k]; return '<div class="adacc">' + icon(k, '', true) + '<div class="nm"><b>' + v.name + '</b><small>' + (b.ads[k] ? esc(b.ads[k].name) : 'Not added') + '</small></div>' + (b.ads[k] ? '<a class="ghost sm" href="' + v.manager + '" target="_blank" rel="noopener">Open ↗</a><button class="ghost sm danger" data-act="adoff" data-k="' + k + '">Remove</button>' : '<button class="ghost sm" data-act="adconnect" data-k="' + k + '">Add</button>') + '</div>'; }).join('') + '</div>' +
+      '<div class="box billbox"><h3>Who pays for ' + esc(b.name) + '</h3><div class="sub">Only the type and last 4 digits are kept here — never a full card number.</div><select class="in" data-act="payer"><option value="">Nobody chosen yet</option>' + S.payers.map(function (p) { return '<option value="' + p.id + '" ' + (p.id === b.payer ? 'selected' : '') + '>' + esc(p.name) + ' — ' + esc(p.method) + (p.last4 ? ' •••• ' + esc(p.last4) : '') + '</option>'; }).join('') + '</select>' +
+      '<div class="row" style="margin-top:10px"><button class="primary billbtn" data-act="addpay">+ Add a way to pay</button></div>' + (payer ? '<p class="hint">Add this ' + esc(payer.method) + ' on each network\'s billing page:</p><div class="row">' + (Object.keys(ADNETS).filter(function (k) { return b.ads[k]; }).map(function (k) { return '<a class="ghost sm" href="' + ADNETS[k].billing + '" target="_blank" rel="noopener">' + ADNETS[k].name + ' billing ↗</a>'; }).join('') || '<span class="mini">Add an ad account first.</span>') + '</div>' : '') + '</div></div></div>' +
+      '<div class="box" style="margin-top:16px"><h3>Ads</h3><div class="sub">' + (ads.length ? '' : 'No ads yet for ' + esc(b.name) + '.') + '</div>' + ads.map(function (x) { return '<div class="adrow">' + icon(x.net, 'sm', true) + '<div class="nm"><b>' + esc(x.name || 'Untitled ad') + '</b><br><small>' + esc(x.objective) + ' · ' + esc(x.budget) + ' ' + esc(x.currency) + '/day · ' + esc(x.start) + (x.end ? ' → ' + esc(x.end) : '') + (x.loc ? ' · ' + esc(x.loc) : '') + '</small></div><span class="pill" style="--pc:' + (x.status === 'approved' ? 'var(--spend)' : 'var(--st-draft)') + '">' + (x.status === 'approved' ? 'Approved' : 'Draft') + '</span><button class="ghost sm danger" data-act="addel" data-id="' + x.id + '">Delete</button></div>'; }).join('') + '</div></div>';
+    return h;
+  }
+  function saveAd(go) {
+    var b = biz(), v = function (id) { return $('#' + id).value.trim(); };
+    var ad = { id: uid(), biz: b.id, net: v('adNet'), name: v('adName'), objective: v('adObj'), budget: v('adBud'), currency: v('adCur'), start: v('adStart'), end: v('adEnd'), loc: v('adLoc'), ageMin: v('adA1'), ageMax: v('adA2'), interests: v('adInt'), link: v('adLink'), text: v('adTxt'), status: 'draft' };
+    if (go) {
+      if (!ad.budget || +ad.budget <= 0) return toast('Set a daily budget.');
+      if (ad.end && ad.end < ad.start) return toast('The end is before the start.');
+      if (!b.payer) return toast('Choose who pays for ' + b.name + ' first.');
+      ad.status = 'approved';
+      try { navigator.clipboard.writeText([ad.name, ad.objective, ad.budget + ' ' + ad.currency + '/day', ad.start + (ad.end ? ' → ' + ad.end : ''), ad.loc, 'Age ' + ad.ageMin + '–' + ad.ageMax, ad.interests, ad.link, ad.text].filter(Boolean).join('\n')); } catch (e) {}
+      global.open(ADNETS[ad.net].manager, '_blank', 'noopener');
+    }
+    S.adsList.push(ad); save(); toast(go ? 'Approved. Details copied — paste them in ' + ADNETS[ad.net].name + ' (opened in a new tab).' : 'Ad saved as draft.'); render();
+  }
+
+  /* modals */
+  function modal(html, wide) { modalEl.innerHTML = '<div class="mbox ' + (wide ? 'wide' : '') + '" role="dialog">' + html + '</div>'; modalEl.classList.add('open'); }
+  function closeModal() { modalEl.classList.remove('open'); modalEl.innerHTML = ''; }
+  function bizModal(id) {
+    var b = id ? bizById(id) : { name: '', color: SWATCHES[(S.businesses.length + 3) % SWATCHES.length], website: 'https://', tags: [], goal: 5 };
+    ui.editColor = b.color;
+    modal('<div class="mhd"><h3>' + (id ? 'Edit business' : 'New business') + '</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Name</label><input class="in" id="bName" value="' + esc(b.name) + '" placeholder="My business"></div><div class="field"><label>Website</label><input class="in" id="bWeb" value="' + esc(b.website) + '"><span class="hint">Counted links and CRM tracking follow this address.</span></div>' +
+      '<div class="field"><label>Color</label><div class="swatches">' + SWATCHES.map(function (c) { return '<button class="sw ' + (c.toLowerCase() === b.color.toLowerCase() ? 'on' : '') + '" style="background:' + c + '" data-act="sw" data-c="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '<input type="color" id="bColor" value="' + b.color + '"></div></div>' +
+      '<div class="field"><label>Tags (comma between)</label><input class="in" id="bTags" value="' + esc((b.tags || []).join(', ')) + '"></div><div class="field"><label>Posts per week goal</label><input class="in" id="bGoal" type="number" min="1" value="' + (b.goal || 5) + '" style="width:110px"></div>' +
+      (id ? '<div class="field"><label>Visit tracker for this site</label><input class="in" readonly value="' + esc('<script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="' + id + '"></script>') + '"><span class="hint">Paste once on the site. Visits from posts then show in Results and the CRM.</span></div>' : '') + '</div>' +
+      '<div class="mft">' + (id && S.businesses.length > 1 ? '<button class="ghost danger" data-act="delbiz" data-id="' + id + '" style="margin-right:auto">Delete business</button>' : '') + '<button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savebiz" data-id="' + (id || '') + '">' + (id ? 'Save' : 'Add business') + '</button></div>');
+    $('#bColor').addEventListener('input', function (e) { ui.editColor = e.target.value; $$('.sw').forEach(function (s) { s.classList.remove('on'); }); });
+    setTimeout(function () { $('#bName').focus(); }, 30);
+  }
+  function saveBiz(id) {
+    var name = $('#bName').value.trim(); if (!name) return toast('Give the business a name.');
+    var web = $('#bWeb').value.trim(); if (web && !/^https?:\/\//.test(web)) web = 'https://' + web;
+    var data = { name: name, website: web, color: ui.editColor, tags: $('#bTags').value.split(',').map(function (t) { return t.trim().replace(/^#/, ''); }).filter(Boolean), goal: Math.max(1, +$('#bGoal').value || 5) };
+    if (id) Object.assign(bizById(id), data);
+    else { var nid = slug(name); if (bizById(nid)) nid += uid().slice(0, 3); var b = Object.assign({ id: nid, payer: '', accounts: ['facebook', 'instagram', 'tiktok', 'x'].map(slot), ads: {} }, data); S.businesses.push(b); ui.biz = b.id; ui.view = 'week'; }
+    save(); closeModal(); render(); toast(id ? 'Saved.' : name + ' added.');
+  }
+  function netModal() {
+    var b = biz(), have = b.accounts.map(function (a) { return a.net; });
+    modal('<div class="mhd"><h3>Add a network to ' + esc(b.name) + '</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="netgrid">' +
+      Object.keys(NETS).map(function (k) { return '<button class="netpick" data-act="pickNet" data-k="' + k + '">' + icon(k) + '<span>' + NETS[k].name + (have.indexOf(k) >= 0 ? ' <small>+1</small>' : '') + '<small class="d">' + (NETS[k].direct ? 'Posts directly' : 'Copy and open') + '</small></span></button>'; }).join('') +
+      S.customs.map(function (c) { return '<button class="netpick" data-act="pickNet" data-k="custom:' + c.id + '">' + icon('custom:' + c.id) + '<span>' + esc(c.name) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="secttl">Any other site</div><div class="form2"><div class="field"><label>Site name</label><input class="in" id="cName" placeholder="e.g. Skool"></div><div class="field"><label>Login address</label><input class="in" id="cLogin" placeholder="https://"></div><div class="field"><label>API address</label><input class="in" id="cApi" placeholder="https://api…"></div><div class="field"><label>API key</label><input class="in" id="cKey" type="password" autocomplete="off"></div></div><p class="hint">The key stays in this browser only. It is never saved on the website.</p></div>' +
+      '<div class="mft"><button class="ghost" data-act="mclose">Close</button><button class="primary" data-act="addcustom">Add this site</button></div>', true);
+  }
+  function settingsModal() {
+    modal('<div class="mhd"><h3>Settings</h3><button class="x" data-act="mclose">×</button></div><div class="mbd">' +
+      '<div class="field"><label>AI draft key (Anthropic)</label><input class="in" id="sAi" type="password" autocomplete="off" value="' + esc(K._ai || '') + '" placeholder="sk-ant-…"><span class="hint">Stays in this browser. Empty = the built-in quick draft.</span></div>' +
+      '<div class="field"><label>Google client ID (YouTube)</label><input class="in" id="sG" value="' + esc(S.gclient || '') + '" placeholder="…apps.googleusercontent.com"></div>' +
+      '<div class="secttl">Your data</div><div class="row"><button class="ghost sm" data-act="export">Download backup</button><label class="ghost sm" style="cursor:pointer">Restore backup<input type="file" id="imp" accept=".json" hidden></label></div><p class="hint">Backups never contain sign-in tokens or keys.</p></div>' +
+      '<div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savesettings">Save</button></div>');
+    $('#imp').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; f.text().then(function (t) { try { var d = JSON.parse(t); if (!d.businesses) throw 0; S = d; save(); ui.biz = S.businesses[0].id; ui.view = 'week'; closeModal(); render(); toast('Backup restored.'); } catch (x) { toast('That file is not a Social+ backup.'); } }); });
+  }
+  function payModal() {
+    ui.pm = 'Card';
+    modal('<div class="mhd"><h3>Add a way to pay</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Name</label><input class="in" id="pName" placeholder="e.g. Trading company card"></div><div class="field"><label>Method</label><div class="radio" id="pM">' + ['Google Pay', 'Apple Pay', 'Card'].map(function (m, i) { return '<button class="' + (i === 2 ? 'on' : '') + '" data-act="pm" data-v="' + m + '">' + m + '</button>'; }).join('') + '</div></div><div class="field"><label>Last 4 digits (optional)</label><input class="in" id="pL4" inputmode="numeric" maxlength="4" style="width:110px"></div><p class="hint">The full card is added on each ad network\'s own billing page. This desk never stores it and never charges it.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary billbtn" data-act="savepay">Add</button></div>');
+  }
+
+  /* AI draft */
+  function aiDraft() {
+    var d = ui.draft, b = bizById(d.biz) || biz(), nets = [];
+    d.targets.forEach(function (id) { var f = findAcc(id); if (f.a && nets.indexOf(netOf(f.a.net).name) < 0) nets.push(netOf(f.a.net).name); });
+    var brief = (d.perAccount ? d.texts[ui.tab] : d.text) || '';
+    var put = function (t) { if (d.perAccount && ui.tab) d.texts[ui.tab] = t; else d.text = t; d.ai = true; renderMain(); toast('Draft written. Read it, edit it, then approve.'); };
+    if (K._ai) {
+      toast('Writing…');
+      var minLim = Math.min.apply(null, d.targets.map(function (id) { return netOf(findAcc(id).a.net).limit; }).concat([2200]));
+      return fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': K._ai, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 700, messages: [{ role: 'user', content: 'Write one social media post for the business "' + b.name + '" (' + b.website + '). Networks: ' + (nets.join(', ') || 'social media') + '. Keep it under ' + Math.max(120, minLim - 80) + ' characters. Simple words, short punchy lines, a clear hook in the first line, one call to action. No hashtags and no link (they are added later). Brief: ' + (brief.trim() || 'what ' + b.name + ' offers this week') + '. Reply with the post text only.' }] }) })
+        .then(function (r) { return r.json(); }).then(function (j) { var t = j.content && j.content[0] && j.content[0].text; if (!t) throw new Error((j.error && j.error.message) || 'No text'); put(t.trim()); })
+        .catch(function (e) { toast('AI did not answer: ' + e.message); });
+    }
+    var topic = brief.trim() || 'what ' + b.name + ' has for you this week';
+    put(topic.charAt(0).toUpperCase() + topic.slice(1) + (/[.!?]$/.test(topic) ? '' : '.') + '\n\nHere is why it matters: it saves you time and gets you a better result.\n\nSee it now — link below.');
+  }
+
+  /* ---------- events ---------- */
+  function confirmDel(btn, msg) { if (btn.dataset.armed) return true; btn.dataset.armed = '1'; var o = btn.textContent; btn.textContent = 'Click again to confirm'; setTimeout(function () { if (btn.isConnected) { btn.textContent = o; delete btn.dataset.armed; } }, 3000); toast(msg); return false; }
+  function onClick(e) {
+    var t = e.target.closest('[data-act]'); if (!t || !root.contains(t) || t.tagName === 'SELECT') return;
+    var act = t.dataset.act, id = t.dataset.id, d = ui.draft, f, p;
+    switch (act) {
+      case 'biz': if (ui.biz !== id) { ui.biz = id; if (ui.view !== 'post') ui.view = 'week'; ui.acc = null; } else if (ui.view !== 'post') { ui.view = 'week'; ui.acc = null; } side.classList.remove('open'); render(); break;
+      case 'editbiz': e.stopPropagation(); bizModal(id); break;
+      case 'acc': if (t.dataset.biz) ui.biz = t.dataset.biz; ui.acc = id; ui.view = 'account'; ui.mode = 'organic'; side.classList.remove('open'); render(); break;
+      case 'addnet': netModal(); break;
+      case 'pickNet': var a = slot(t.dataset.k); biz().accounts.push(a); save(); closeModal(); ui.acc = a.id; ui.view = 'account'; ui.mode = 'organic'; render(); break;
+      case 'addcustom': var cn = $('#cName').value.trim(), cl = $('#cLogin').value.trim(); if (!cn || !cl) return toast('Give the site a name and a login address.');
+        var c = { id: uid(), name: cn, loginUrl: /^https?:/.test(cl) ? cl : 'https://' + cl, apiUrl: $('#cApi').value.trim() }; S.customs.push(c); if ($('#cKey').value) { K['custom:' + c.id] = { key: $('#cKey').value }; saveKeys(); }
+        var ca = slot('custom:' + c.id); biz().accounts.push(ca); save(); closeModal(); ui.view = 'account'; ui.acc = ca.id; render(); toast(cn + ' added. Now add the page.'); break;
+      case 'newbiz': bizModal(); break;
+      case 'savebiz': saveBiz(id); break;
+      case 'delbiz': if (confirmDel(t, 'Delete this business and its pages?')) { S.businesses = S.businesses.filter(function (b) { return b.id !== id; }); ui.biz = S.businesses[0].id; ui.view = 'week'; save(); closeModal(); render(); } break;
+      case 'sw': ui.editColor = t.dataset.c; $$('.sw').forEach(function (s) { s.classList.toggle('on', s === t); }); $('#bColor').value = t.dataset.c; break;
+      case 'settings': settingsModal(); break;
+      case 'savesettings': K._ai = $('#sAi').value.trim(); S.gclient = $('#sG').value.trim(); saveKeys(); save(); closeModal(); toast('Settings saved.'); break;
+      case 'savegcl': S.gclient = $('#gcl').value.trim(); if (!S.gclient) return toast('Paste the client ID.'); save(); closeModal(); connectNet(false); break;
+      case 'export': var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }); var ln = document.createElement('a'); ln.href = URL.createObjectURL(blob); ln.download = 'social-plus-backup-' + new Date().toISOString().slice(0, 10) + '.json'; ln.click(); break;
+      case 'mclose': closeModal(); break;
+      case 'mode': ui.mode = t.dataset.v; if (ui.mode === 'ads' && ui.view !== 'post') ui.view = 'week'; render(); break;
+      case 'week': ui.view = 'week'; ui.mode = 'organic'; ui.acc = null; render(); break;
+      case 'results': ui.view = 'results'; ui.mode = 'organic'; ui.acc = null; render(); break;
+      case 'refreshall': toast('Refreshing…'); Promise.all(S.posts.filter(function (x) { return x.status === 'sent'; }).map(refreshStats)).then(function () { renderMain(); toast('Numbers updated.'); }); break;
+      case 'wk': ui.week = t.dataset.v === '0' ? 0 : ui.week + (+t.dataset.v); render(); break;
+      case 'newpost': delete FILES._draft; ui.draft = newDraft(t.dataset.day); if (t.dataset.only) ui.draft.targets = [t.dataset.only]; ui.view = 'post'; render(); break;
+      case 'open': p = S.posts.find(function (x) { return x.id === id; }); if (!p) break;
+        if (p.status === 'sent' || (p.status === 'scheduled' && p.results && p.targets.some(function (k) { return (p.results[k] || {}).state === 'manual'; }))) { openSend(p.id); break; }
+        ui.draft = Object.assign(JSON.parse(JSON.stringify(p)), { whenMode: p.when ? 'later' : 'now', when: p.when ? toLocalInput(new Date(p.when)) : '' }); ui.tab = p.targets[0]; ui.view = 'post'; render(); break;
+      case 'close': ui.view = 'week'; ui.draft = null; render(); break;
+      case 'tgl': d.targets = d.targets.indexOf(id) >= 0 ? d.targets.filter(function (x) { return x !== id; }) : d.targets.concat([id]); if (d.perAccount && d.texts[id] == null) d.texts[id] = d.text; renderMain(); break;
+      case 'tab': ui.tab = id; renderMain(); break;
+      case 'when': d.whenMode = t.dataset.v; if (t.dataset.v === 'later' && !d.when) { var nx = new Date(Date.now() + 3600e3); nx.setMinutes(0); d.when = toLocalInput(nx); } renderMain(); break;
+      case 'rmtag': d.tags.splice(+t.dataset.i, 1); renderTags(); liveUpdate(); break;
+      case 'ai': aiDraft(); break;
+      case 'savedraft': if (!(d.text.trim() || Object.keys(d.texts).some(function (k) { return (d.texts[k] || '').trim(); }))) return toast('Write something first.'); commitDraft(d.ai ? 'waiting' : 'draft'); toast(d.ai ? 'Saved. It waits for your approval.' : 'Draft saved.'); ui.view = 'week'; ui.draft = null; render(); break;
+      case 'approve': approve(); break;
+      case 'delpost': if (confirmDel(t, 'Delete this post here? (Already-published posts stay on the networks.)')) { S.posts = S.posts.filter(function (x) { return x.id !== d.id; }); save(); ui.view = 'week'; ui.draft = null; render(); toast('Post deleted.'); } break;
+      case 'send': openSend(id); break;
+      case 'copyopen': p = S.posts.find(function (x) { return x.id === t.dataset.p; }); f = findAcc(t.dataset.t); var txt = finalText(p, t.dataset.t);
+        try { navigator.clipboard.writeText(txt); } catch (x) {} global.open(netOf(f.a.net).compose(txt, countedLink(p.link, f.b, f.a.net, p.id)), '_blank', 'noopener'); toast('Text copied. Paste it, post it, then tick Sent.'); break;
+      case 'senddone': p = S.posts.find(function (x) { return x.id === t.dataset.p; });
+        p.targets.forEach(function (k) { if (p.sentTo.indexOf(k) >= 0) { p.results = p.results || {}; if (!p.results[k] || p.results[k].state === 'manual' || p.results[k].state === 'error') p.results[k] = { state: 'sent', at: Date.now() }; } });
+        if (p.results) settle(p); save(); closeModal(); render(); break;
+      case 'connect': closeModal(); connectNet(t.dataset.fresh === '1'); break;
+      case 'manual': closeModal(); manualPage(); break;
+      case 'savemanual': var nm = $('#mpName').value.trim(); if (!nm) return toast('Give the page a name.'); var url = $('#mpUrl').value.trim(); if (url && !/^https?:/.test(url)) url = 'https://' + url;
+        f = findAcc(ui.acc); Object.assign(f.a, { page: nm, url: url, manual: true, pageId: 'manual-' + uid(), login: null, expired: false }); save(); closeModal(); render(); toast(nm + ' added.'); break;
+      case 'assign': assignPages(); break;
+      case 'bskygo': var hd = $('#bsH').value.trim().replace(/^@/, ''), pw = $('#bsP').value.trim(); if (!hd || !pw) return toast('Fill in both.');
+        fetch('https://bsky.social/xrpc/com.atproto.server.createSession', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifier: hd, password: pw }) }).then(function (r) { return r.json(); }).then(function (s) {
+          if (!s.accessJwt) throw new Error(s.message || 'Bluesky said no.'); f = findAcc(ui.acc); K[f.a.id] = { did: s.did, handle: s.handle, access: s.accessJwt, refresh: s.refreshJwt, token: 'bsky' }; saveKeys();
+          Object.assign(f.a, { page: '@' + s.handle, pageId: s.did, url: 'https://bsky.app/profile/' + s.handle, login: { id: s.did, name: s.handle }, manual: false, expired: false }); save(); closeModal(); render(); toast('Bluesky connected.');
+        }).catch(function (x) { toast(x.message); }); break;
+      case 'tggo': var tk = $('#tgT').value.trim(), ch = $('#tgC').value.trim(); if (!tk || !ch) return toast('Fill in both.');
+        fetch('https://api.telegram.org/bot' + tk + '/getChat?chat_id=' + E(ch)).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) throw new Error(j.description || 'Telegram said no.'); f = findAcc(ui.acc); K[f.a.id] = { token: tk, chat: ch }; saveKeys();
+          Object.assign(f.a, { page: j.result.title || ch, pageId: String(j.result.id), url: j.result.username ? 'https://t.me/' + j.result.username : 'https://web.telegram.org/', login: { id: 'bot', name: 'bot' }, manual: false, expired: false }); save(); closeModal(); render(); toast('Telegram connected.');
+        }).catch(function (x) { toast(x.message); }); break;
+      case 'dcgo': var hk = $('#dcW').value.trim(); if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(hk)) return toast('That is not a Discord webhook link.');
+        fetch(hk).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.id) throw new Error(j.message || 'Discord said no.'); f = findAcc(ui.acc); K[f.a.id] = { hook: hk, token: 'hook' }; saveKeys();
+          Object.assign(f.a, { page: '#' + (j.name || 'channel'), pageId: j.channel_id, url: 'https://discord.com/channels/' + j.guild_id + '/' + j.channel_id, login: { id: j.id, name: j.name }, manual: false, expired: false }); save(); closeModal(); render(); toast('Discord connected.');
+        }).catch(function (x) { toast(x.message); }); break;
+      case 'disconnect': if (confirmDel(t, 'Disconnect this page from the business?')) { f = findAcc(ui.acc); Object.assign(f.a, { page: '', pageId: '', url: '', avatar: '', login: null, manual: false, expired: false }); delete K[f.a.id]; saveKeys(); save(); render(); toast('Disconnected.'); } break;
+      case 'saveauto': f = findAcc(ui.acc); var on = $('#autoOn').checked, tx = $('#autoTxt').value.trim(); if (on && !tx) return toast('Write the reply first.');
+        f.a.auto = { on: on, text: tx, since: on ? (f.a.auto.on ? f.a.auto.since : Date.now()) : 0 }; save(); toast(on ? 'Automatic reply is on for new comments.' : 'Reply saved.'); break;
+      case 'reply': var cid = t.dataset.c, inp = root.querySelector('[data-rin="' + CSS.escape(cid) + '"]'), rt = inp && inp.value.trim(); if (!rt) return toast('Write the reply first.');
+        t.disabled = true; replyTo(ui.acc, cid, rt).then(function () { S.replied.push(cid); save(); toast('Reply posted.'); loadAccountLive(); }).catch(function (x) { t.disabled = false; toast(x.message); }); break;
+      case 'adsave': saveAd(t.dataset.v === 'go'); break;
+      case 'addel': S.adsList = S.adsList.filter(function (x) { return x.id !== id; }); save(); render(); break;
+      case 'adconnect': modal('<div class="mhd">' + icon(t.dataset.k, '', true) + '<h3>Add ' + ADNETS[t.dataset.k].name + '</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><div class="field"><label>Ad account name</label><input class="in" id="adAccName" placeholder="' + esc(biz().name) + ' ads"></div></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary spendbtn" data-act="adacc" data-k="' + t.dataset.k + '">Add</button></div>'); break;
+      case 'adacc': biz().ads[t.dataset.k] = { name: $('#adAccName').value.trim() || biz().name + ' ads' }; save(); closeModal(); render(); break;
+      case 'adoff': delete biz().ads[t.dataset.k]; save(); render(); break;
+      case 'addpay': payModal(); break;
+      case 'pm': ui.pm = t.dataset.v; $$('#pM button').forEach(function (b) { b.classList.toggle('on', b === t); }); break;
+      case 'savepay': var pn = $('#pName').value.trim(), l4 = $('#pL4').value.replace(/\D/g, '').slice(-4); if (!pn) return toast('Give it a name.');
+        var py = { id: uid(), name: pn, method: ui.pm, last4: l4 }; S.payers.push(py); biz().payer = py.id; save(); closeModal(); render(); toast(pn + ' now pays for ' + biz().name + '.'); break;
+      case 'openside': side.classList.add('open'); break;
+      case 'closeside': side.classList.remove('open'); break;
+    }
+  }
+
+  /* ---------- styles ---------- */
+  var CSS_TEXT = [
+    ':root{--paper:#F4F1EA;--page:#FFFFFF;--ink:#1C1B18;--ink2:#5E5A52;--ink3:#8F8B81;--line:#E5E0D5;--line2:#EFEBE3;--hover:#ECE8DF;--shadow:0 1px 2px rgba(28,27,24,.06),0 4px 16px rgba(28,27,24,.05);--spend:#6D4AFF;--bill:#0F8A6C;--bad:#C2362B;--st-draft:#8A867D;--st-waiting:#C27A0E;--st-scheduled:#2F6FDE;--st-sent:#1E9A5A;--r:12px;font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}',
+    '[data-theme=dark]{--paper:#121110;--page:#1A1917;--ink:#EEEBE4;--ink2:#B4AFA4;--ink3:#86817A;--line:#2D2B27;--line2:#24221F;--hover:#24221E;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}',
+    '*{box-sizing:border-box}',
+    'h1,h2,h3,h4{font-family:inherit;text-transform:none;letter-spacing:normal;color:var(--ink)}',
+    'button,input,select,textarea{font:inherit;color:inherit;letter-spacing:normal;text-transform:none}',
+    'button{cursor:pointer;border:0;background:none;padding:0}',
+    'a{color:inherit}',
+    '.app{display:grid;grid-template-columns:288px minmax(0,1fr);height:100vh}',
+    '.side{background:var(--page);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}',
+    '.brand{display:flex;align-items:center;gap:10px;padding:20px 20px 14px;font-weight:700;font-size:19px;letter-spacing:-.01em}',
+    '.brand .logo{width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--page);display:grid;place-items:center;font-size:13px;font-weight:800}',
+    '.brand .menu-x{margin-left:auto;display:none;font-size:18px;color:var(--ink2)}',
+    '.label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:8px 20px 6px}',
+    '.bizlist{flex:1;overflow:auto;padding:0 10px 10px}',
+    '.bizwrap{border-radius:var(--r);margin-bottom:2px}',
+    '.bizwrap.on{background:var(--hover)}',
+    '.biz{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border-radius:var(--r);position:relative}',
+    '.biz:hover{background:var(--hover)}',
+    '.biz .dot{width:12px;height:12px;border-radius:4px;background:var(--c);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}',
+    '.bt{display:flex;flex-direction:column;min-width:0;flex:1}',
+    '.bt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.bt small{color:var(--ink3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.bizwrap.on>.biz::before{content:"";position:absolute;left:-10px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--c)}',
+    '.edit{font-size:12px;color:var(--ink2);padding:3px 8px;border-radius:6px;border:1px solid var(--line)}',
+    '.accs{padding:2px 6px 10px}',
+    '.acc{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:7px 8px;border-radius:10px;position:relative}',
+    '.acc:hover{background:var(--page)}',
+    '.acc.on{background:color-mix(in srgb,var(--c) 16%,var(--page));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}',
+    '.acc .live{position:absolute;right:10px;top:50%;width:7px;height:7px;border-radius:50%;background:var(--st-sent);transform:translateY(-50%)}',
+    '.at{display:flex;flex-direction:column;min-width:0}',
+    '.at b{font-weight:600;font-size:14px}',
+    '.at small{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}',
+    '.at small.signin{color:var(--ink3)}.at small.warn{color:var(--st-waiting);font-weight:600}',
+    '.addnet{font-size:13px;color:var(--ink2);padding:8px;border-radius:8px;width:100%;text-align:left}',
+    '.addnet:hover{background:var(--page)}',
+    '.sidefoot{border-top:1px solid var(--line);padding:12px}',
+    '.newbiz{width:100%;padding:11px 12px;border-radius:10px;border:1px dashed var(--line);font-weight:600;text-align:left}',
+    '.newbiz:hover{background:var(--hover)}',
+    '.footrow{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:0 4px}',
+    '.ic{width:30px;height:30px;border-radius:8px;background:#fff;border:1px solid var(--line);display:inline-grid;place-items:center;flex:none;overflow:hidden;vertical-align:middle}',
+    '.ic img{width:18px;height:18px;display:block}',
+    '.ic .lt{width:100%;height:100%;display:grid;place-items:center;font-weight:700;font-size:13px}',
+    '.ic.sm{width:22px;height:22px;border-radius:6px}.ic.sm img{width:14px;height:14px}.ic.sm .lt{font-size:10px}',
+    '.ic.xs{width:16px;height:16px;border-radius:4px}.ic.xs img{width:11px;height:11px}.ic.xs .lt{font-size:8px}',
+    '.ic.lg{width:52px;height:52px;border-radius:14px}.ic.lg img{width:30px;height:30px}.ic.lg .lt{font-size:22px}',
+    '.av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}.av.sm{width:22px;height:22px}.av.lg{width:52px;height:52px}',
+    '.switch{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--ink2)}.switch.small{font-size:13px}',
+    '.switch input{display:none}',
+    '.switch .tr{width:34px;height:20px;border-radius:20px;background:var(--line);position:relative;transition:.2s;flex:none}',
+    '.switch .tr::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}',
+    '.switch input:checked+.tr{background:var(--ink)}',
+    '.switch input:checked+.tr::after{left:16px;background:var(--page)}',
+    '.main{overflow:auto;min-width:0}',
+    '.mh{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px;padding:16px 28px;border-bottom:1px solid var(--line)}',
+    '.mh .menu{display:none;font-size:20px;padding:4px 8px}',
+    '.mt{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}',
+    '.mt .dot{width:14px;height:14px;border-radius:5px;background:var(--c);flex:none}',
+    '.mt h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-family:inherit;text-transform:none;color:var(--ink)}',
+    '.mt a{font-size:13px;color:var(--ink3);text-decoration:none}',
+    '.seg{display:flex;background:var(--line2);border:1px solid var(--line);border-radius:10px;padding:3px}',
+    '.seg button{padding:6px 14px;border-radius:7px;font-size:14px;font-weight:600;color:var(--ink2)}',
+    '.seg button.on{background:var(--page);color:var(--ink);box-shadow:var(--shadow)}',
+    '.seg button.on.ads{color:var(--spend)}',
+    '.primary{padding:9px 16px;border-radius:10px;font-weight:650;background:var(--ink);color:var(--page);white-space:nowrap}',
+    '.primary:hover{filter:brightness(1.06)}.primary:disabled{opacity:.5;cursor:wait}',
+    '.ghost{padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--page);font-weight:550;font-size:14px;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}',
+    '.ghost:hover{background:var(--hover)}.ghost.cur{border-color:var(--ink2)}',
+    '.ghost.sm{padding:5px 10px;font-size:13px}',
+    '.link{color:var(--ink2);font-size:13px;text-decoration:underline;text-underline-offset:3px}',
+    '.wrap{padding:22px 28px 60px;max-width:1500px}',
+    '.weekbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}',
+    '.weekbar h2{font-size:17px;margin:0 8px 0 4px;font-weight:650;font-family:inherit;text-transform:none;color:var(--ink);letter-spacing:0}',
+    '.nav{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--page);font-size:16px}',
+    '.chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;align-items:center}',
+    '.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--page);border:1px solid var(--line);font-size:13px;color:var(--ink2)}',
+    '.chip b{color:var(--ink);font-weight:700}',
+    '.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}',
+    '.goal .bar{width:90px;height:6px;border-radius:6px;background:var(--line);overflow:hidden}',
+    '.goal .bar span{display:block;height:100%;background:var(--c)}',
+    '.scope{width:auto}',
+    '.weekgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}',
+    '.days{background:var(--page);border:1px solid var(--line);border-radius:16px;overflow:hidden}',
+    '.day{display:grid;grid-template-columns:118px minmax(0,1fr);border-top:1px solid var(--line2)}',
+    '.day:first-child{border-top:0}',
+    '.dh{padding:16px 0 16px 18px;color:var(--ink2);font-size:13px;white-space:nowrap}',
+    '.dh b{display:block;font-size:15px;color:var(--ink);font-weight:650}',
+    '.day.today .dh::after{content:"Today";display:block;width:fit-content;margin-top:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--ink);color:var(--page)}',
+    '.dposts{padding:12px 16px 12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;align-content:start}',
+    '.day.quiet .dh{padding:10px 0 10px 18px}',
+    '.day.quiet .dh b{display:inline;font-size:14px;font-weight:550;color:var(--ink2)}',
+    '.day.quiet .dposts{padding:10px 16px 10px 0;display:flex;align-items:center}',
+    '.none{color:var(--ink3);font-size:13px}',
+    '.addday{opacity:0;margin-left:10px;font-size:12px}',
+    '.day.quiet:hover .addday{opacity:1}',
+    '.card{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 16px;text-align:left;position:relative;cursor:pointer;transition:box-shadow .15s,transform .15s;display:block;width:100%}',
+    '.card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}',
+    '.card:hover{box-shadow:var(--shadow);transform:translateY(-1px)}',
+    '.ct{display:flex;align-items:center;gap:8px;margin-bottom:7px}',
+    '.ct .time{font-weight:700;font-size:13px}',
+    '.nets{display:flex;gap:3px;flex-wrap:wrap}',
+    '.pill{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,transparent);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}',
+    '.card p{margin:0;font-size:14px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}',
+    '.cb{margin-top:8px;font-size:12px;color:var(--ink3)}.hand{color:var(--st-waiting)}.bad{color:var(--bad)}',
+    '.waiting{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:16px;position:sticky;top:90px}',
+    '.waiting h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}',
+    '.waiting .n{font-size:12px;background:var(--line2);border-radius:6px;padding:1px 7px;color:var(--ink2)}',
+    '.sub{font-size:13px;color:var(--ink3);margin-bottom:12px}',
+    '.list{display:flex;flex-direction:column;gap:10px}',
+    '.empty{color:var(--ink3);font-size:14px;padding:14px 4px}',
+    '.banner{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--st-waiting) 12%,var(--page));border:1px solid color-mix(in srgb,var(--st-waiting) 35%,transparent);padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:14px}',
+    '.banner .primary{margin-left:auto}',
+    '.composer{display:flex;flex-direction:column;min-height:100vh}',
+    '.ctop{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--page);position:sticky;top:0;z-index:5}',
+    '.ctop h2{font-size:16px;margin:0;font-weight:650;font-family:inherit;text-transform:none;color:var(--ink);letter-spacing:0}',
+    '.cbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px}',
+    '.write{padding:26px 40px 30px;max-width:900px;width:100%;margin:0 auto}',
+    '.to{margin-bottom:18px}',
+    '.lab,.secttl,.opt h4{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:0 0 8px}',
+    '.secttl{margin-top:18px}',
+    '.tgroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}',
+    '.gn{font-size:12.5px;font-weight:650;color:var(--ink2);display:flex;align-items:center;gap:6px;min-width:96px}',
+    '.gn i{width:9px;height:9px;border-radius:3px;background:var(--c)}',
+    '.tchip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--page);font-size:13px;color:var(--ink2)}',
+    '.tchip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--page));color:var(--ink);font-weight:600}',
+    '.tchip .ic{border-radius:50%}',
+    '.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}',
+    '.tab{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:9px;font-size:13px;color:var(--ink2);border:1px solid transparent}',
+    '.tab.on{background:var(--page);border-color:var(--line);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}',
+    '.big{width:100%;min-height:320px;resize:vertical;border:0;outline:0;background:transparent;font-size:21px;line-height:1.55;padding:6px 0;color:var(--ink)}',
+    '.big::placeholder{color:var(--ink3)}',
+    '.wsep{height:1px;background:var(--line);margin:8px 0 14px}',
+    '.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+    '.counts{display:flex;gap:10px;margin-left:auto;font-size:12.5px;color:var(--ink3);flex-wrap:wrap}',
+    '.counts .over{color:var(--bad);font-weight:700}',
+    '.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px}',
+    '.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 10px;border-radius:8px;background:var(--line2);font-size:13px}',
+    '.tag button{width:18px;height:18px;border-radius:5px;color:var(--ink3);font-size:14px;line-height:1}',
+    '.tagin{border:1px dashed var(--line);border-radius:8px;padding:4px 10px;font-size:13px;width:120px;background:transparent;outline:0}',
+    '.opts{border-left:1px solid var(--line);background:var(--page);padding:22px 22px 30px}',
+    '.opt{margin-bottom:22px}',
+    '.radio{display:flex;gap:6px}',
+    '.radio button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--line);font-size:14px;font-weight:550}',
+    '.radio button.on{border-color:var(--ink);background:var(--ink);color:var(--page)}',
+    '.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}',
+    '.field label{font-size:13px;color:var(--ink2);font-weight:550}',
+    '.in{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--page);outline:0;font-size:14px;color:var(--ink)}',
+    '.in:focus{border-color:var(--ink2)}',
+    '.dual{display:flex;gap:6px}.dual .in:last-child{width:96px;flex:none}.dual .in[type=number]{flex:1;width:auto}',
+    '.drop{display:flex;align-items:center;justify-content:center;min-height:64px;border:1.5px dashed var(--line);border-radius:10px;font-size:13px;color:var(--ink2);cursor:pointer;text-align:center;padding:10px}',
+    '.drop.over,.drop:hover{border-color:var(--ink2);background:var(--hover)}',
+    '.trow{display:flex;align-items:center;gap:8px;margin-bottom:7px}',
+    '.trow .in{padding:6px 8px;font-size:13px}',
+    '.trow .tn{font-size:13px;min-width:74px}',
+    '.mini{font-size:12px;color:var(--ink3);word-break:break-all}',
+    '.preview{border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;background:var(--paper)}',
+    '.ph{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:650}',
+    '.ph small{display:block;font-weight:400;color:var(--ink3);font-size:11.5px}',
+    '.preview p{margin:0;white-space:pre-wrap;color:var(--ink2);max-height:180px;overflow:auto}',
+    '.cfoot{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:14px 28px;border-top:1px solid var(--line);background:var(--page);z-index:5}',
+    '.cfoot .note{font-size:13px;color:var(--ink3);margin-right:auto}',
+    '.danger{color:var(--bad)}',
+    '.acchead{display:flex;align-items:center;gap:16px;margin-bottom:22px}',
+    '.acchead h2{margin:0;font-size:24px;letter-spacing:-.01em;font-family:inherit;text-transform:none;color:var(--ink)}',
+    '.acchead .sub{color:var(--ink2);font-size:14px;margin:0}',
+    '.bchip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--c,#888) 14%,var(--page));border:1px solid color-mix(in srgb,var(--c,#888) 40%,transparent)}',
+    '.bchip.ok{--c:var(--st-sent)}',
+    '.bchip i{width:8px;height:8px;border-radius:3px;background:var(--c)}',
+    '.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}',
+    '.box{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0}',
+    '.box.wide{grid-column:span 2}',
+    '.box h3{margin:0 0 4px;font-size:15px;font-family:inherit;text-transform:none;color:var(--ink);letter-spacing:0}',
+    '.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+    '.connect{max-width:560px;background:var(--page);border:1px solid var(--line);border-radius:18px;padding:30px;text-align:center}',
+    '.connect h3{margin:14px 0 6px;font-size:20px;font-family:inherit;text-transform:none;color:var(--ink)}',
+    '.connect p{color:var(--ink2);margin:0 0 20px}',
+    '.netbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:12px;font-weight:650;font-size:15px}',
+    '.alts{display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:center}',
+    '.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}',
+    '.stat{background:var(--paper);border-radius:10px;padding:10px 12px}',
+    '.stat small{display:block;color:var(--ink3);font-size:12px}',
+    '.stat b{font-size:20px}',
+    '.plist{display:flex;flex-direction:column;gap:8px}',
+    '.togrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
+    '.cmt{border-top:1px solid var(--line2);padding:10px 0}.cmt:first-child{border-top:0}',
+    '.ch{display:flex;align-items:baseline;gap:8px;font-size:13px}.ch small{color:var(--ink3)}.ch .link{margin-left:auto}',
+    '.cmt p{margin:4px 0 8px;font-size:14px}',
+    '.rrow{display:flex;gap:6px}.rrow .in{padding:6px 10px;font-size:13px}',
+    '.rt{width:100%;border-collapse:collapse;font-size:14px}.rt th{text-align:left;font-size:12px;color:var(--ink3);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}.rt td{padding:10px 6px;border-bottom:1px solid var(--line2);vertical-align:middle}.rt .r{text-align:right}.rt small{color:var(--ink3)}',
+    '.rdot{display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--c);margin-right:8px}',
+    '.hint{font-size:13px;color:var(--ink3);margin:6px 0 0}',
+    '.adsgrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}',
+    '.adsband{border-left:4px solid var(--spend)}',
+    '.adacc,.adrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line2);font-size:14px}',
+    '.adacc .nm,.adrow .nm{flex:1;min-width:0}',
+    '.adacc .nm b{display:block;font-size:14px}',
+    '.adacc small,.adrow small{color:var(--ink3);font-size:12px}',
+    '.spendbtn{background:var(--spend);color:#fff}',
+    '.billbox{border-left:4px solid var(--bill)}',
+    '.billbtn{background:var(--bill);color:#fff}',
+    '.form2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}',
+    '.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,19,17,.42);z-index:50;padding:20px}',
+    '.modal.open{display:grid}',
+    '.mbox{background:var(--page);color:var(--ink);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:min(560px,100%);max-height:90vh;overflow:auto}',
+    '.mbox.wide{width:min(760px,100%)}',
+    '.mhd{display:flex;align-items:center;gap:12px;padding:20px 22px 6px}',
+    '.mhd h3{margin:0;font-size:18px;font-family:inherit;text-transform:none;color:var(--ink);letter-spacing:0}',
+    '.mhd .x{margin-left:auto;font-size:20px;color:var(--ink3);width:32px;height:32px;border-radius:8px}',
+    '.mbd{padding:10px 22px 8px}',
+    '.mft{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px 20px}',
+    '.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+    '.sw{width:28px;height:28px;border-radius:8px;border:2px solid transparent}',
+    '.sw.on{border-color:var(--ink)}',
+    '#bColor{width:40px;height:30px;border:0;background:none;padding:0}',
+    '.netgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}',
+    '.netpick{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--line);text-align:left;font-weight:600;font-size:14px}',
+    '.netpick small{color:var(--ink3);font-weight:400}.netpick .d{display:block;font-size:11.5px}',
+    '.netpick:hover{background:var(--hover)}',
+    '.prow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line2)}',
+    '.prow:first-child{border-top:0}',
+    '.prow .nm{flex:1;min-width:0}',
+    '.prow .nm b{display:block}',
+    '.prow .nm small{color:var(--ink3);display:flex;align-items:center;gap:5px}',
+    '.prow select{width:170px}',
+    '.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--page);padding:11px 18px;border-radius:12px;font-size:14px;font-weight:550;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw}',
+    '.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}',
+    '@media (max-width:1100px){.weekgrid,.adsgrid{grid-template-columns:minmax(0,1fr)}.waiting{position:static}.cbody{grid-template-columns:minmax(0,1fr)}.opts{border-left:0;border-top:1px solid var(--line)}.box.wide{grid-column:auto}}',
+    '@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 auto 0 0;width:300px;z-index:40;transform:translateX(-102%);transition:.25s;box-shadow:var(--shadow)}.side.open{transform:none}.brand .menu-x,.mh .menu{display:block}.mh{padding:12px 14px;flex-wrap:wrap}.wrap{padding:16px 14px 60px}.write{padding:18px 16px}.day{grid-template-columns:100px minmax(0,1fr)}.dh{padding-left:12px!important}.big{font-size:18px}.form2{grid-template-columns:1fr}.rt th:nth-child(3),.rt td:nth-child(3),.rt th:nth-child(5),.rt td:nth-child(5){display:none}}'
+  ].join('\n');
+  function scopeCss(css) {
+    return css.replace(/(^|[{}])\s*([^{}@]+)\{/g, function (m, close, sel) {
+      return close + sel.split(',').map(function (s) {
+        s = s.trim(); if (!s || /^(from|to|\d+%)$/.test(s)) return s;
+        if (s === ':root') return '.spx';
+        if (s.indexOf('[data-theme=dark]') === 0) return '.spx' + s;
+        return '.spx ' + s;
+      }).join(',') + '{';
+    });
+  }
+
+  /* ---------- mount ---------- */
+  function mount(el) {
+    if (!el || el.dataset.mmmSocial) return; el.dataset.mmmSocial = '1';
+    var st = document.createElement('style'); st.textContent = scopeCss(CSS_TEXT); document.head.appendChild(st);
+    var fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'; document.head.appendChild(fl);
+    el.hidden = false;
+    el.innerHTML = '<div class="spx"><div class="app"><aside class="side"></aside><main class="main"></main></div><div class="modal"></div><div class="toast"></div></div>';
+    root = el.firstChild; side = root.querySelector('.side'); main = root.querySelector('.main'); modalEl = root.querySelector('.modal'); toastEl = root.querySelector('.toast');
+    root.addEventListener('click', onClick);
+    root.addEventListener('error', function (e) { var t = e.target; if (t.tagName === 'IMG' && t.dataset.fb) t.parentNode.innerHTML = t.dataset.fb; }, true);
+    root.addEventListener('change', function (e) {
+      if (e.target.id === 'darkSw') { theme = e.target.checked ? 'dark' : 'light'; root.dataset.theme = theme; try { localStorage.setItem(TKEY, theme); } catch (x) {} }
+      if (e.target.dataset.act === 'scope') { ui.scope = e.target.value; renderMain(); }
+      if (e.target.dataset.act === 'payer') { biz().payer = e.target.value; save(); renderMain(); }
+    });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.rin) { var b = e.target.nextElementSibling; if (b) b.click(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (modalEl.classList.contains('open')) closeModal(); else if (ui.view === 'post') { ui.view = 'week'; ui.draft = null; render(); } } });
+    /* expire Meta/Google tokens */
+    Object.keys(K).forEach(function (k) { if (K[k] && K[k].exp && K[k].exp < Date.now()) { var f = findAcc(k); if (f.a && !f.a.expired) f.a.expired = true; } });
+    render(); publishCrm();
+    try { var back = JSON.parse(sessionStorage.getItem('mmm.oauth.back') || 'null'); if (back) { sessionStorage.removeItem('mmm.oauth.back'); ui.pending = JSON.parse(sessionStorage.getItem('mmm.oauth.pending') || 'null'); if (ui.pending) { ui.biz = ui.pending.biz; ui.acc = ui.pending.accId; ui.view = 'account'; render(); } onToken(back); } } catch (e) {}
+    setInterval(tick, 30000); setTimeout(tick, 2000);
+    setInterval(autoReplyRun, 180000); setTimeout(autoReplyRun, 8000);
+    setInterval(function () { if (ui.view === 'week' && !modalEl.classList.contains('open')) renderMain(); }, 60000);
+  }
   global.MMMSocialDesk = { mount: mount };
 })(window);
