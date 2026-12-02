@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-01T15:45:00Z",
-  "updated_label": "1 Dec 2026, 15:45 London",
+  "updated": "2026-12-02T06:40:58Z",
+  "updated_label": "2 Dec 2026, 06:40 London",
   "offers": [
     {
       "firm": "Apex Trader Funding",
@@ -29,35 +29,35 @@
       "plans": [],
       "code": null,
       "pct": 80,
-      "text": "Flash sale: 80% off everything",
-      "ends": null,
+      "text": "80% off everything, all December",
+      "ends": "2026-12-31",
       "src": "https://www.iqcapital.io/",
       "via": "site",
-      "checked": "2026-11-30"
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Phidias Propfirm",
+      "plans": [
+        "phidias-e2l"
+      ],
+      "code": "LOCKIN80",
+      "pct": 80,
+      "text": "Lock In sale: up to 80% off one-time-payment accounts and up to 60% off evaluations with code LOCKIN80",
+      "ends": "2026-12-10",
+      "src": "https://phidiaspropfirm.com/accounts",
+      "via": "site",
+      "checked": "2026-12-02"
     },
     {
       "firm": "FundedHero Futures",
       "plans": [],
-      "code": "TURKEY",
-      "pct": 72,
-      "text": "Flash sale: 72% off every challenge with code TURKEY",
+      "code": "HOLIDAYHERO",
+      "pct": 65,
+      "text": "Holiday sale: 65% off every challenge with code HOLIDAYHERO",
       "ends": null,
       "src": "https://fundedherofutures.com",
       "via": "site",
-      "checked": "2026-11-30"
-    },
-    {
-      "firm": "Top One Futures",
-      "plans": [
-        "topone-elite-daily"
-      ],
-      "code": "BLACKFRIDAY",
-      "pct": 70,
-      "text": "Black November: 70% off Ignite when you bundle 5+ accounts, 55% off Elite Dailies, Elite Access buy 1 get 1 free with code BOGO, 25% off activation fees",
-      "ends": null,
-      "src": "https://x.com/TopOneFutures/status/2126394341002195422",
-      "via": "site",
-      "checked": "2026-11-28"
+      "checked": "2026-12-02"
     },
     {
       "firm": "Blueberry Futures",
@@ -68,7 +68,7 @@
       "ends": null,
       "src": "https://blueberryfutures.com/",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-12-02"
     },
     {
       "firm": "PropEd Capital",
@@ -95,15 +95,17 @@
     {
       "firm": "Funded Family One",
       "plans": [
-        "ffone-s2f"
+        "ffone-s2f",
+        "ffone-prime",
+        "ffone-premier-eod"
       ],
       "code": "FFONE",
       "pct": 55,
-      "text": "S2F on TruTik (no evaluation): 55% off your first 5 accounts, then 40% off, with code FFONE (25K $148.05 one time)",
+      "text": "December sale on TruTik: 55% off Prime, Premier+ and S2F with code FFONE (90% off Velocity)",
       "ends": null,
       "src": "https://fundedfamilyone.com",
       "via": "site",
-      "checked": "2026-11-27"
+      "checked": "2026-12-02"
     },
     {
       "firm": "TX3 Futures",
@@ -114,7 +116,20 @@
       "ends": null,
       "src": "https://www.tx3futures.com/en/tx3-core",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Funded Futures Network",
+      "plans": [
+        "ffn-max"
+      ],
+      "code": null,
+      "pct": 50,
+      "text": "50% off + buy 1 get 1 free on MAX accounts (Nexus: 70% off with code NEXUS)",
+      "ends": null,
+      "src": "https://fundedfuturesnetwork.com/",
+      "via": "site",
+      "checked": "2026-12-02"
     },
     {
       "firm": "FundedNext Futures",
@@ -127,7 +142,7 @@
       "ends": null,
       "src": "https://helpfutures.fundednext.com/en/articles/17434118-fundednext-futures-direct-account-40-discount-offer",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-12-02"
     },
     {
       "firm": "FundedNext Futures",
@@ -138,7 +153,45 @@
       "ends": null,
       "src": "https://fundednext.com/futures",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Top One Futures",
+      "plans": [
+        "topone-elite-daily"
+      ],
+      "code": "XMAS",
+      "pct": 45,
+      "text": "Christmas sale (code XMAS): 45% off Elite Daily, 50% off Ignite (up to 55% when you bundle 5+), up to 40% off Instant Sim Funding, plus buy 1 get 1 free",
+      "ends": null,
+      "src": "https://toponefutures.com/",
+      "via": "site",
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Futureify (FXIFY Futures)",
+      "plans": [],
+      "code": "CM45",
+      "pct": 45,
+      "text": "Cyber Monday sale still on: 45% off all plans with code CM45",
+      "ends": null,
+      "src": "https://futureify.com/",
+      "via": "site",
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Shark Futures",
+      "plans": [
+        "shark-flash",
+        "shark-pace"
+      ],
+      "code": "BOOST",
+      "pct": 45,
+      "text": "Christmas: 45% off your first order with code BOOST (40% after), $0 activation on PACE, FLASH and Instant Pro",
+      "ends": null,
+      "src": "https://sharkfutures.com/",
+      "via": "site",
+      "checked": "2026-12-02"
     },
     {
       "firm": "MyFundedFutures",
@@ -149,31 +202,7 @@
       "ends": null,
       "src": "https://myfundedfutures.com/",
       "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "The Trading Pit",
-      "plans": [
-        "tradingpit-instant"
-      ],
-      "code": "BF40",
-      "pct": 40,
-      "text": "Black Friday: 40% off all Instant Accounts and Swing Challenges of $10K and up with code BF40",
-      "ends": null,
-      "src": "https://www.thetradingpit.com/",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "FuturesElite",
-      "plans": [],
-      "code": null,
-      "pct": 40,
-      "text": "Black Friday: 40% off, add a 2nd account for 43% off (shown at checkout, no code)",
-      "ends": null,
-      "src": "https://app.futureselite.com/website/choose-plan?transparent=true&version=v2",
-      "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-12-02"
     },
     {
       "firm": "Phoenix Trader Funding",
@@ -189,26 +218,37 @@
       "checked": "2026-11-29"
     },
     {
-      "firm": "Futureify (FXIFY Futures)",
+      "firm": "UProfit",
       "plans": [],
-      "code": "BLACK35",
-      "pct": 35,
-      "text": "Black Friday: 35% off all programs with code BLACK35 (not Instant Funding Lite)",
-      "ends": "2026-12-09",
-      "src": "https://x.com/fxifycom/status/2122646043820978386",
-      "via": "x",
-      "checked": "2026-11-18"
+      "code": null,
+      "pct": 40,
+      "text": "DAY 2.0: 40% off applied automatically, $0 activation fee",
+      "ends": null,
+      "src": "https://uprofit.com/",
+      "via": "site",
+      "checked": "2026-12-02"
     },
     {
-      "firm": "Blue Guardian Futures",
+      "firm": "Aqua Futures (AquaFunded)",
       "plans": [],
-      "code": "BLACK",
+      "code": "CYBER",
       "pct": 35,
-      "text": "Black Friday: 35% off all accounts with code BLACK (bundle discount too)",
+      "text": "Cyber Monday sale still on: 35% off every account with code CYBER (extra off for more accounts)",
       "ends": null,
-      "src": "https://blueguardian.com/futures",
+      "src": "https://www.aquafunded.com/futures",
       "via": "site",
-      "checked": "2026-11-30"
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "FuturesElite",
+      "plans": [],
+      "code": null,
+      "pct": 30,
+      "text": "30% off, add a 2nd account for 37% off (shown at checkout, no code)",
+      "ends": null,
+      "src": "https://app.futureselite.com/website/choose-plan?transparent=true&version=v2",
+      "via": "site",
+      "checked": "2026-12-02"
     },
     {
       "firm": "Tradeify",
@@ -259,7 +299,29 @@
       "ends": null,
       "src": "https://ftmo.com/en/futures/",
       "via": "site",
-      "checked": "2026-11-28"
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Tradeify",
+      "plans": [],
+      "code": "DEC",
+      "pct": 30,
+      "text": "30% off with code DEC",
+      "ends": null,
+      "src": "https://tradeify.co/",
+      "via": "site",
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "Bizi Futures",
+      "plans": [],
+      "code": "START30",
+      "pct": 30,
+      "text": "30% off with code START30",
+      "ends": null,
+      "src": "https://www.bizifutures.com/",
+      "via": "site",
+      "checked": "2026-12-02"
     },
     {
       "firm": "E8 Futures",
@@ -270,7 +332,7 @@
       "ends": null,
       "src": "https://e8futures.com/",
       "via": "site",
-      "checked": "2026-11-25"
+      "checked": "2026-12-02"
     },
     {
       "firm": "Topstep",
@@ -284,40 +346,26 @@
       "checked": "2026-11-30"
     },
     {
-      "firm": "UProfit",
+      "firm": "Blue Guardian Futures",
       "plans": [],
-      "code": "UPTBLACK",
+      "code": "BG25",
+      "pct": 25,
+      "text": "25% off with code BG25",
+      "ends": null,
+      "src": "https://blueguardian.com/futures",
+      "via": "site",
+      "checked": "2026-12-02"
+    },
+    {
+      "firm": "The Trading Pit",
+      "plans": [],
+      "code": "NEWTOTTP20",
       "pct": 20,
-      "text": "Thanksgiving: extra 20% off on top of the 40% already applied, with code UPTBLACK",
+      "text": "20% off with code NEWTOTTP20",
       "ends": null,
-      "src": "https://x.com/uprofittrader/status/2126319839761375531",
-      "via": "x",
-      "checked": "2026-11-28"
-    },
-    {
-      "firm": "Bizi Futures",
-      "plans": [],
-      "code": null,
-      "pct": null,
-      "text": "Black Friday: buy 1 BiziDirect or BiziSelect, get 1 of the same size free for the first month (START30 still takes 30% off the paid account). Ends 1 Dec 2026, 23:59 ET (2 Dec, 05:59 Amsterdam)",
-      "ends": "2026-12-02",
-      "src": "https://www.bizifutures.com/black-friday",
-      "via": "site",
-      "checked": "2026-11-25"
-    },
-    {
-      "firm": "Shark Futures",
-      "plans": [
-        "shark-flash",
-        "shark-pace"
-      ],
-      "code": null,
-      "pct": null,
-      "text": "Black Friday: $0 activation fee on PACE, FLASH and Instant Pro",
-      "ends": null,
-      "src": "https://www.sharkfutures.com/",
-      "via": "site",
-      "checked": "2026-11-25"
+      "src": "https://www.youtube.com/watch?v=4Pht-yzsLk8",
+      "via": "youtube",
+      "checked": "2026-12-02"
     }
   ],
   "inboxDone": [
@@ -338,6 +386,7 @@
     "grok:2026-11-11.md"
   ],
   "log": [
+    "2026-12-02: 31 live · new: Tradeify DEC 30%, Top One XMAS 45%, Futureify CM45 45%, Aqua CYBER 35%, Blue Guardian BG25 25%, FundedHero HOLIDAYHERO 65%, Shark BOOST 45%, Phidias LOCKIN80 80%, FFN MAX 50%+BOGO, Bizi START30, Trading Pit NEWTOTTP20 (own YouTube), UProfit 40% auto · ended: Bizi BOGO, Top One BLACKFRIDAY, Futureify BLACK35, Blue Guardian BLACK, FundedHero TURKEY, UProfit UPTBLACK, Trading Pit BF40 · updated: FFO FFONE (Prime/Premier+/S2F), FuturesElite 30%, IQ ends 31 Dec · +1 direct link (FFO Prime 50K) · Grok files 1-2 Dec missing, inbox empty, web fetch blocked",
     "2026-12-01 (afternoon): removed expired Alpha Futures ALPHA50 and ALPHA40 (official validity ended 30 Nov 2026; codes confirmed not working at checkout). No new Alpha code verified on official promotions page.",
     "2026-12-01: 29 live · ended (Black Friday/Cyber Monday over): Tradeify NOV, FFN NEXUS, Shark BOGO+BFCM, Alpha BOGO40/50+EARLYBOGO, Elite GOBBLE90, Funded Family One FFO+TruTik L3, The5ers 10% · replaced: Futureify BF50, Aqua THANKSGIVING, FundedHero HERO 60% to TURKEY 72%, IQ 85% to 80% · added: Blue Guardian BLACK 35% (back on site), Topstep 2BILLION25 25% · no link changes · site scan old (30 Nov 17:22 UTC), Grok file 1 Dec missing, web fetch blocked, inbox empty · skipped Cyber Monday codes (Futureify CM45, Aqua CYBER, Shark CYBER, The5ers 20%) and affiliate YouTube codes",
     "2026-11-26: 36 live · changed: Phidias PHIDIAS 60% to BLACK90 up to 90% (85% on Express to Live, ends 27 Nov) · nothing expired · no new direct links · site scan old (25 Nov 15:59 UTC), Grok files missing 23-26 Nov, inbox empty · skipped affiliate YouTube codes (E8 NEWYORK/KENMACRO, Tradeify FXLIVE, IQ TRADEMANIA)",
