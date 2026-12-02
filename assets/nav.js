@@ -6,7 +6,10 @@ window.MMM_NAV = [
   ['Indicators', '/indicators/'],
   ['Strategies', [
     ['Strategy Book', '/strategies/', 'Every MMM strategy, tested and ranked'],
-    ['Backtests', '/backtests/', 'Full backtest results, market by market']
+    ['Backtests', '/backtests/', 'Full backtest results, market by market'],
+    ['Game Plan Builder', '/tools/game-plan/', 'Free - 3 questions, one plan'],
+    ['Safe Risk Calculator', '/tools/safe-size/', 'Free - the size your account survives'],
+    ['Prop Scale Planner', '/tools/prop-scale/', 'Free - one account into many']
   ]],
   ['Prop Firms', '/prop-firms/'],
   // a group = [title, [[title, link, one-line description], ...]] -> a dropdown on desktop, a sub-list on mobile

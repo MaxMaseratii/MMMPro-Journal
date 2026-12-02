@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MMM Game Plan Builder · free prop account plan for ES and NQ</title>
+<meta name="description" content="Three questions and you get the exact setups, size and TradingView steps for your prop account. Built on one uniform backtest of the MMM strategies.">
+<link rel="canonical" href="https://www.maxmaserati.com/tools/game-plan/">
+<meta property="og:title" content="MMM Game Plan Builder · free prop account plan for ES and NQ">
+<meta property="og:description" content="Three questions and you get the exact setups, size and TradingView steps for your prop account. Built on one uniform backtest of the MMM strategies.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.maxmaserati.com/tools/game-plan/">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/tw.css?v=20261108">
+<script src="/assets/nav.js"></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div id="mmm-header"></div>
+<style>
+/* MMM Game Plan Builder · 3 questions, one plan. Same terminal look as the Strategy Book and the Journal. */
+:root{
+  --bg:#07080a; --panel:#0f1114; --panel2:#0b0d10; --row:#14171b; --line:#252a31; --line2:#323942;
+  --fg:#d9dde3; --mute:#8f97a1; --faint:#5f6873; --gold:#e1b31a; --gold2:#f2cf5b; --teal:#4fd1c5;
+  --up:#3ddc97; --dn:#ff5c6c; --mix:#f2c94c; --g:#0d2c20; --y:#2b2610; --r:#2f1216;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 56px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.desk{max-width:1320px;margin:0 auto;display:grid;gap:20px}
+header{display:grid;gap:8px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.kicker{font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.6vw,48px);line-height:1;margin:0}
+header p{margin:0;color:var(--mute);max-width:78ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font:500 11.5px var(--mono);color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:3px 9px}
+.grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.rail{display:grid;gap:18px;position:sticky;top:12px}
+@media (max-width:980px){.rail{position:static}}
+.q{display:grid;gap:9px}
+.q h2{font:700 15px var(--display);letter-spacing:.08em;text-transform:uppercase;margin:0;color:var(--gold2);display:flex;gap:8px;align-items:center}
+.q h2 i{font-style:normal;font:600 11px var(--mono);color:var(--bg);background:var(--gold);border-radius:4px;padding:1px 6px}
+.cap{display:block;font:600 11px var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin-bottom:5px}
+select,input[type=number]{width:100%;font:500 14px var(--body);color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:9px 10px}
+input[type=number]{font-family:var(--mono)}
+.opt{display:grid;gap:6px}
+.opt button{text-align:left;font:600 13.5px var(--body);color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;cursor:pointer;line-height:1.25}
+.opt button small{display:block;font:500 11.5px var(--mono);color:var(--mute);margin-top:2px}
+.opt button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#111}
+.opt button[aria-pressed=true] small{color:#3a3000}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12.5px;color:var(--mute)}
+main{display:grid;gap:18px;min-width:0}
+.verdict{display:grid;gap:6px;border-radius:10px;padding:18px 20px;border:1px solid var(--line);background:var(--g)}
+.verdict h3{margin:0;font:700 24px var(--display);letter-spacing:.02em}
+.verdict p{margin:0;opacity:.88}
+.verdict .pill{justify-self:start;font:700 13px var(--mono);letter-spacing:.06em;padding:4px 10px;border-radius:6px;color:#111;background:var(--up)}
+.sec h3{margin:0 0 4px;font:700 20px var(--display);letter-spacing:.03em;text-transform:uppercase}
+.sec > p.sub{margin:0 0 14px;color:var(--mute);font-size:13.5px;max-width:84ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:2px;min-width:0}
+.tile .k{font:600 10.5px var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.tile .v{font:600 22px var(--mono);line-height:1.15;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--mute)}
+.tile.gold{border-color:#5a4a10}.tile.gold .v{color:var(--gold2)}
+.tile.green .v{color:var(--up)}.tile.red .v{color:var(--dn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 10.5px var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+tr.on{background:#161307}
+tbody tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto}
+.set{display:grid;gap:10px;counter-reset:s}
+.set li{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start}
+.set li::before{counter-increment:s;content:counter(s);font:700 12px var(--mono);color:#111;background:var(--gold);border-radius:5px;padding:2px 7px;margin-top:2px}
+.set b{color:var(--gold2)}
+code{font:500 12.5px var(--mono);background:var(--row);border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
+.note{font-size:12.5px;color:var(--mute);border-left:2px solid var(--line2);padding-left:11px;margin-top:12px}
+.warn{background:var(--y);border:1px solid #5a4a10;border-radius:8px;padding:12px 14px;font-size:13px}
+footer{color:var(--faint);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+<div class="desk">
+<header>
+  <div class="kicker">MMM V.I.P · Game Plan Builder</div>
+  <h1>Three questions. One plan.</h1>
+  <p>Answer three things and this page tells you exactly which indicator to load, which setups to tick, how many contracts to trade, and what to expect. Every number comes from one test on real NQ 1-minute candles with your own day rules switched on.</p>
+  <div class="chips"><span id="cTest"></span><span>1 trade at a time</span><span>Max 3 trades a day</span><span>Stop at 2 wins or 2 losses</span><span>1 pt cost a trade</span></div>
+</header>
+
+<div class="grid">
+  <aside class="panel rail">
+    <div class="q">
+      <h2><i>1</i>Your account</h2>
+      <div>
+        <span class="cap">Prop firm account</span>
+        <select id="firm"></select>
+      </div>
+      <div class="row2">
+        <div><span class="cap">Max drawdown ($)</span><input type="number" id="dd" min="100" step="100"></div>
+        <div><span class="cap">Market</span><select id="mkt"><option value="MNQ">MNQ</option><option value="NQ">NQ</option><option value="MES">MES</option><option value="ES">ES</option></select></div>
+      </div>
+      <p class="hint">Drawdown is the money you are allowed to lose before the account dies. It is the only number that sets your size.</p>
+    </div>
+
+    <div class="q">
+      <h2><i>2</i>When can you watch?</h2>
+      <div class="opt" id="qTime">
+        <button data-v="am" aria-pressed="false">Morning only<small>9:00AM – 12:30PM New York</small></button>
+        <button data-v="ampm" aria-pressed="false">Morning and afternoon<small>9:00AM – 4:00PM New York</small></button>
+        <button data-v="all" aria-pressed="true">All day, night too<small>6:00PM – 4:00PM New York</small></button>
+      </div>
+    </div>
+
+    <div class="q">
+      <h2><i>3</i>What matters most?</h2>
+      <div class="opt" id="qGoal">
+        <button data-v="safe" aria-pressed="true">Keep me safe<small>Smallest drawdown</small></button>
+        <button data-v="bal" aria-pressed="false">Best all round<small>Strongest proof per trade</small></button>
+        <button data-v="days" aria-pressed="false">Trade most days<small>Fastest pass</small></button>
+      </div>
+      <div class="opt" style="margin-top:4px">
+        <span class="cap">Risk each trade</span>
+        <div class="row2">
+          <button data-r="0.075" id="r75" aria-pressed="true">7.5%<small>of drawdown</small></button>
+          <button data-r="0.10" id="r10" aria-pressed="false">10%<small>faster, riskier</small></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="q">
+      <h2><i>+</i>Add MMM Pro Edge?</h2>
+      <div class="opt" id="qEdge">
+        <button data-v="0" aria-pressed="true">No, MMM ONE alone<small>One indicator</small></button>
+        <button data-v="1" aria-pressed="false">Yes, both on one chart<small>Uses the Referee bridge</small></button>
+      </div>
+      <p class="hint">Both indicators on the same chart, talking to each other. More trade days and a higher pass rate. Setup steps appear on the right.</p>
+    </div>
+  </aside>
+
+  <main>
+    <div class="verdict" id="verdict">
+      <span class="pill" id="vPill">PLAN</span>
+      <h3 id="vTitle"></h3>
+      <p id="vLine"></p>
+    </div>
+
+    <section class="panel sec">
+      <h3>Your size</h3>
+      <p class="sub">Worked out from your drawdown and the stop each setup uses. Never risk more than this on one trade.</p>
+      <div class="tiles" id="tSize"></div>
+    </section>
+
+    <section class="panel sec">
+      <h3>Turn these on</h3>
+      <p class="sub">Copy this into the indicator settings. Nothing else needs changing.</p>
+      <div class="tw"><table id="tOn"></table></div>
+    </section>
+
+    <section class="panel sec">
+      <h3>Set up TradingView</h3>
+      <p class="sub" id="setSub"></p>
+      <ol class="set" id="tSteps"></ol>
+      <div class="note" id="setNote"></div>
+    </section>
+
+    <section class="panel sec">
+      <h3>What to expect</h3>
+      <p class="sub">Out of 100 evaluation accounts started on 100 different trade days, this is how they ended.</p>
+      <div class="tiles" id="tExp"></div>
+      <div class="tw" style="margin-top:14px"><table id="tYears"></table></div>
+    </section>
+
+    <section class="panel sec">
+      <h3>Every plan, side by side</h3>
+      <p class="sub">Your plan is the highlighted row. All on the same test, so you can compare them straight across.</p>
+      <div class="tw"><table id="tAll"></table></div>
+      <div class="note">WR = win rate. avg RR = average reward for every 1 risked. PF = profit factor, money won divided by money lost. t-score = how sure we are the edge is real, over 2 is good, over 3 is strong. Worst drawdown is in R, where 1R is one full stop. Pass / fail / weekdays reads as accounts passed, accounts blown, and the middle number of weekdays it took.</div>
+    </section>
+
+    <section class="panel sec">
+      <h3>Read this before you trade it</h3>
+      <div class="warn" id="honest"></div>
+    </section>
+
+    <footer>
+      MMM Game Plan Builder · Max Maserati Trading University. Every figure on this page comes from one backtest on the window shown at the top, with one trade at a time and the MMM Charter day rules on. A backtest is not a promise. Trade small until you have your own numbers. Research and education only, not financial advice.
+    </footer>
+  </main>
+</div>
+</div>
+<script>
+(function(){
+'use strict';
+var D = {"plans":{"am_safe":{"mix":"M4","n":275,"days":36,"WR":44.4,"avgRR":0.374,"PF":1.68,"t":3.85,"maxDD":9.9,"totR":102.8,"p75":[93,0,127],"p10":[93,0,92],"yr":[33.9,34.1,34.8]},"am_bal":{"mix":"M4","n":275,"days":36,"WR":44.4,"avgRR":0.374,"PF":1.68,"t":3.85,"maxDD":9.9,"totR":102.8,"p75":[93,0,127],"p10":[93,0,92],"yr":[33.9,34.1,34.8]},"am_days":{"mix":"M4","n":275,"days":36,"WR":44.4,"avgRR":0.374,"PF":1.68,"t":3.85,"maxDD":9.9,"totR":102.8,"p75":[93,0,127],"p10":[93,0,92],"yr":[33.9,34.1,34.8]},"ampm_safe":{"mix":"M4+M5","n":401,"days":46,"WR":50.6,"avgRR":0.342,"PF":1.71,"t":4.79,"maxDD":8.9,"totR":137.0,"p75":[95,0,94],"p10":[96,0,74],"yr":[41.8,51.1,44.1]},"ampm_bal":{"mix":"M2+M4+M5","n":471,"days":54,"WR":49.7,"avgRR":0.311,"PF":1.68,"t":4.82,"maxDD":10.7,"totR":146.4,"p75":[95,0,88],"p10":[91,6,69],"yr":[43.9,50.3,52.2]},"ampm_days":{"mix":"M2+M3+M4+M5","n":624,"days":68,"WR":48.2,"avgRR":0.253,"PF":1.53,"t":4.67,"maxDD":13.2,"totR":158.1,"p75":[96,0,86],"p10":[70,28,50],"yr":[39.3,60.1,58.6]},"all_safe":{"mix":"M1+M4+M5","n":637,"days":64,"WR":55.7,"avgRR":0.244,"PF":1.69,"t":5.3,"maxDD":7.7,"totR":155.5,"p75":[94,0,88],"p10":[95,0,71],"yr":[50.1,54.9,50.6]},"all_bal":{"mix":"M1+M4+M5+M7","n":719,"days":68,"WR":54.7,"avgRR":0.26,"PF":1.69,"t":5.77,"maxDD":10.6,"totR":186.7,"p75":[94,0,77],"p10":[88,7,51],"yr":[63.8,68.4,54.5]},"all_days":{"mix":"M1+M2+M4+M5+M6+M7","n":875,"days":78,"WR":51.8,"avgRR":0.222,"PF":1.56,"t":5.4,"maxDD":11.3,"totR":194.5,"p75":[94,0,65],"p10":[92,2,44],"yr":[55.4,72.2,66.9]}},"edge":{"ampm + Edge":{"n":531,"days":54,"WR":45.6,"avgRR":0.305,"PF":1.56,"t":4.52,"maxDD":12.8,"totR":162.0,"p75":[95,0,89.0],"p10":[92,6,63.0],"yr":[48.9,57.0,56.0],"sets":["MMM.4","MMM.5","C.M8"]},"3 best + C.M8":{"n":753,"days":70,"WR":51.4,"avgRR":0.234,"PF":1.56,"t":4.89,"maxDD":12.2,"totR":176.5,"p75":[95,0,78.0],"p10":[77,20,47.0],"yr":[54.6,57.9,64.0],"sets":["MMM.1","MMM.4","MMM.5","C.M8"]},"3 best + C.M8 + X.M3":{"n":1142,"days":87,"WR":49.4,"avgRR":0.204,"PF":1.49,"t":5.51,"maxDD":12.0,"totR":233.3,"p75":[96,0,63.5],"p10":[85,13,40.0],"yr":[64.2,74.4,94.7],"sets":["MMM.1","MMM.4","MMM.5","C.M8","X.M3"]},"best 7 mix":{"n":1251,"days":91,"WR":47.3,"avgRR":0.207,"PF":1.47,"t":5.39,"maxDD":14.0,"totR":258.5,"p75":[98,0,55.0],"p10":[79,19,32.0],"yr":[69.4,84.3,104.8],"sets":["MMM.1","MMM.2","MMM.4","MMM.5","C.M8","X.M3","C.M6"]},"6-mix + C.M8":{"n":949,"days":81,"WR":49.0,"avgRR":0.212,"PF":1.48,"t":4.94,"maxDD":17.6,"totR":200.8,"p75":[88,7,60.0],"p10":[77,19,38.0],"yr":[52.1,78.8,69.9],"sets":["MMM.1","MMM.2","MMM.4","MMM.5","MMM.6","MMM.7","C.M8"]},"6-mix + C.M8 + X.M3":{"n":1268,"days":91,"WR":48.7,"avgRR":0.204,"PF":1.47,"t":5.72,"maxDD":16.6,"totR":258.7,"p75":[89,6,50.0],"p10":[80,16,31.0],"yr":[52.2,94.9,111.6],"sets":["MMM.1","MMM.2","MMM.4","MMM.5","MMM.6","MMM.7","C.M8","X.M3"]}},"edgeplan":{"safe":"3 best + C.M8","bal":"3 best + C.M8 + X.M3","days":"best 7 mix"},"setinfo":{"M1":["2:00AM - 6:00AM","M5","75","+30 pts","pH4-10PM points your way, 2AM open picks the side, first M5 wick through the pH4 50 that closes back"],"M2":["10:00AM - 2:00PM","M30","structure","runner","pH4-6AM points your way, pullback to the pH4 50, enter the first M30 break away, stop past the break candle"],"M3":["10:00AM - 2:00PM","M5","50","+100 pts","pH4-6AM closed weak, first side to move 30 pts from the 10AM open, first M5 momentum close past it"],"M4":["10:30AM - 12:00PM","M5","40","+100 pts","London high taken 8:30-10AM and London low not taken, then first M5 close past the 10:00-10:30 range"],"M5":["1:30PM - 3:00PM","M2","30","+30 pts","longs only, first M2 close above the high of the day set between 6PM and 1:30PM"],"M6":["10:00AM - 10:30AM","M5","50","+100 pts","the 9-10AM hour closes strong and past the 8-9AM hour, then the first strong M5 close its way"],"M7":["2:00AM - 8:00AM","H1 limit","40","+80 pts","London takes one Asia side only, first H1 closes back inside Asia, limit at the 50% of that H1"]},"edgeset":{"C.M8":["9:30AM - 9:45AM","15m","50","1:3","the 09:30 15-minute candle closes above the 09:15 high and above the pre-open high"],"X.M3":["session","1m / 5m","zone","runner","block birth buy out of a fresh zone (MMM Pro Edge runs this one)"],"C.M6":["session","1m","level","1:2","max bounce off one of the nine tracked levels (MMM Pro Edge runs this one)"]},"window":"NQ 1-minute \u00b7 Jan 2023 \u2013 Nov 2025","mkt":{"MNQ":{"pv":2,"cost":1.0,"s50":50},"NQ":{"pv":20,"cost":1.0,"s50":50},"MES":{"pv":5,"cost":0.5,"s50":20},"ES":{"pv":50,"cost":0.5,"s50":20}},"dds":[2000,2500,3000,4000,5000,6000,10000,12500,25000,50000,100000]};
+var S = { dd:3000, mkt:'MNQ', time:'all', goal:'safe', risk:0.075, edge:0 };
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); };
+var money = function(n){ return '$' + Math.round(n).toLocaleString('en-US'); };
+
+/* ---------- which plan do these answers point at? ---------- */
+function pick(){
+  if (S.edge){
+    if (S.time === 'all')  return { p:D.edge[D.edgeplan[S.goal]], src:'edge', name:D.edgeplan[S.goal] };
+    if (S.time === 'ampm') return { p:D.edge['ampm + Edge'], src:'edge', name:'ampm + Edge' };
+  }
+  return { p:D.plans[S.time + '_' + S.goal], src:'mmm', name:S.time + '_' + S.goal };
+}
+function codes(x){
+  if (x.src === 'edge') return x.p.sets.map(function(s){ return s.replace('MMM.','M'); });
+  return x.p.mix.split('+');
+}
+function isEdge(c){ return c.indexOf('.') > 0; }
+function info(c){ return isEdge(c) ? D.edgeset[c] : D.setinfo[c]; }
+function stopPts(c){
+  var i = info(c); if (!i) return null;
+  var raw = i[2];
+  if (raw === 'structure' || raw === 'zone' || raw === 'level') return null;
+  var n = parseFloat(raw);
+  return D.mkt[S.mkt].s50 === 20 ? Math.round(n * 0.4 * 4) / 4 : n;   /* ES family trades 20 pts where NQ trades 50 */
+}
+function qty(stop){
+  var m = D.mkt[S.mkt];
+  var risk$ = S.dd * S.risk;
+  return Math.max(0, Math.floor(risk$ / ((stop + m.cost) * m.pv)));
+}
+
+/* ---------- render ---------- */
+function render(){
+  var x = pick(), p = x.p, cs = codes(x), m = D.mkt[S.mkt];
+  var pr = S.risk === 0.10 ? p.p10 : p.p75;
+  var risk$ = S.dd * S.risk;
+
+  $('cTest').textContent = D.window;
+
+  /* verdict */
+  var goalWord = { safe:'Keep me safe', bal:'Best all round', days:'Trade most days' }[S.goal];
+  var names = cs.map(function(c){ return isEdge(c) ? c : 'MMM.' + c.slice(1); });
+  $('vTitle').textContent = names.join('  +  ');
+  $('vPill').textContent = pr[1] === 0 ? 'NO BLOWN ACCOUNTS' : pr[1] + '% BLEW UP';
+  $('vPill').style.background = pr[1] === 0 ? 'var(--up)' : pr[1] <= 10 ? 'var(--mix)' : 'var(--dn)';
+  $('verdict').style.background = pr[1] === 0 ? 'var(--g)' : pr[1] <= 10 ? 'var(--y)' : 'var(--r)';
+  $('vLine').textContent = goalWord + ', ' + ({ am:'mornings only', ampm:'morning and afternoon', all:'all day' }[S.time]) +
+    '. ' + pr[0] + ' of 100 accounts passed, ' + pr[1] + ' blew up, and the middle one took ' + pr[2] + ' weekdays. ' +
+    'It traded on ' + p.days + '% of days.' +
+    (S.time === 'am' ? ' Mornings only leaves MMM.4 as the one setup that passes on its own, so all three goals give the same answer here. Add the afternoon and the plans open up.' : '') +
+    (S.edge && S.time === 'am' ? ' No tested Edge mix fits a morning-only window either, so this is MMM ONE alone.' : '');
+
+  /* size tiles */
+  var t = '<div class="tile gold"><div class="k">Risk each trade</div><div class="v">' + money(risk$) +
+          '</div><div class="s">' + (S.risk * 100).toFixed(1).replace('.0','') + '% of ' + money(S.dd) + '</div></div>' +
+          '<div class="tile"><div class="k">Account dies at</div><div class="v">' + money(S.dd) +
+          '</div><div class="s">about ' + Math.round(1 / S.risk) + ' losses in a row</div></div>' +
+          '<div class="tile"><div class="k">Profit target</div><div class="v">' + money(S.dd * 1.5) +
+          '</div><div class="s">1.5 x the drawdown</div></div>';
+  cs.forEach(function(c){
+    var i = info(c), sp = stopPts(c);
+    var label = isEdge(c) ? c : 'MMM.' + c.slice(1);
+    if (sp === null){
+      t += '<div class="tile"><div class="k">' + label + '</div><div class="v" style="font-size:15px">sized live</div>' +
+           '<div class="s">stop follows structure, the indicator sizes it</div></div>';
+    } else {
+      var q = qty(sp);
+      t += '<div class="tile' + (q < 1 ? ' red' : '') + '"><div class="k">' + label + '</div><div class="v">' +
+           (q < 1 ? '0' : q) + ' ' + S.mkt + '</div><div class="s">stop ' + sp + ' pts = ' +
+           money((sp + m.cost) * m.pv * Math.max(q,1)) + (q < 1 ? ' for 1, too big' : '') + '</div></div>';
+    }
+  });
+  $('tSize').innerHTML = t;
+
+  /* turn these on */
+  var rows = '<thead><tr><th>Setup</th><th>Indicator</th><th>Window (New York)</th><th>Chart</th><th class="n">Stop</th><th>Target</th><th>What it waits for</th></tr></thead><tbody>';
+  cs.forEach(function(c){
+    var i = info(c); if (!i) return;
+    var label = isEdge(c) ? c : 'MMM.' + c.slice(1);
+    var sp = stopPts(c);
+    rows += '<tr class="on"><td><b>' + label + '</b></td><td>' + (isEdge(c) ? 'MMM Pro Edge' : 'MMM ONE') + '</td><td>' +
+      esc(i[0]) + '</td><td>' + esc(i[1]) + '</td><td class="n">' + (sp === null ? i[2] : sp + ' pts') + '</td><td>' +
+      esc(i[3]) + '</td><td>' + esc(i[4]) + '</td></tr>';
+  });
+  if (!isAll(cs)) {
+    Object.keys(D.setinfo).forEach(function(c){
+      if (cs.indexOf(c) >= 0) return;
+      var i = D.setinfo[c];
+      rows += '<tr><td style="color:var(--faint)">MMM.' + c.slice(1) + '</td><td colspan="6" style="color:var(--faint)">leave OFF for this plan</td></tr>';
+    });
+  }
+  rows += '</tbody>';
+  $('tOn').innerHTML = rows;
+
+  /* setup steps */
+  var anyEdge = cs.some(isEdge);
+  $('setSub').textContent = anyEdge
+    ? 'Two indicators on one chart, talking to each other. Do it once and it stays.'
+    : 'One indicator. Two minutes.';
+  var st = '';
+  st += '<li>Open a <b>' + S.mkt + '</b> chart on the <b>1-minute</b> timeframe. MMM.5 needs 1-minute, so do not use anything slower.</li>';
+  st += '<li>Add <b>MMM ONE</b> from your Invite-only scripts.</li>';
+  if (anyEdge) st += '<li>Add <b>MMM Pro Edge</b> to the <b>same chart</b>. Both must be on one chart or they cannot talk.</li>';
+  st += '<li>In <b>MMM ONE</b> settings, group <b>1. Account &amp; Risk</b>: type your drawdown <code>' + money(S.dd) + '</code> and set risk to <code>' + (S.risk * 100).toFixed(1).replace('.0','') + '%</code>.</li>';
+  var goalOpt = { safe:'Safest · M1 + M4 + M5', bal:'Balanced · M1 + M4 + M5 + M7', days:'Most Days · 6 on (no M3)' }[S.goal];
+  var exact = cs.filter(function(c){ return !isEdge(c); }).map(function(c){ return 'MMM.' + c.slice(1); }).join(', ');
+  var presetMatches = (S.time === 'all');
+  st += presetMatches
+    ? '<li>Group <b>4. Plan · Pick by Goal</b>: choose <code>' + goalOpt + '</code>. That ticks the right setups for you.</li>'
+    : '<li>Group <b>4. Plan · Pick by Goal</b>: choose <code>Custom · My Ticks</code>, then tick only <b>' + exact + '</b> and untick the rest. Your working hours do not fit a ready-made plan, so this one is hand-picked for you.</li>';
+  if (anyEdge){
+    st += '<li>Group <b>15. Referee · Talk to MMM Pro Edge</b>: set <b>Edge Referee</b> to <code>Confirm Only · Edge must agree</code>.</li>';
+    st += '<li>Still in group 15, click <b>Edge Signal</b> and pick <code>MMM Pro Edge: Edge Signal</code> from the list. Do the same for <b>Edge Stop Pts</b> and <b>Edge Target Pts</b>.</li>';
+    st += '<li>Check the guide box on your chart. Line <b>0b</b> must say <b>LINKED</b>. If it says NOT LINKED, step 7 did not take.</li>';
+  }
+  st += '<li>Right-click the chart, <b>Add alert</b>, condition <b>MMM ONE</b>, <code>Any alert() function call</code>. Leave the message empty.</li>';
+  st += '<li>Trade the ENTRY tag exactly: that price, that stop, that size. Stop for the day after 2 wins or 2 losses.</li>';
+  $('tSteps').innerHTML = st;
+  $('setNote').innerHTML = anyEdge
+    ? 'The Edge sends only on closed candles, so nothing moves after the fact. If you ever remove MMM Pro Edge from the chart, set Edge Referee back to <code>Off</code> or MMM ONE will keep waiting for a signal that never comes.'
+    : 'When you are ready for more trade days, come back and answer question 4 with yes. The Edge adds setups that MMM ONE cannot see on its own.';
+
+  /* what to expect */
+  $('tExp').innerHTML =
+    '<div class="tile green"><div class="k">Accounts passed</div><div class="v">' + pr[0] + '%</div><div class="s">out of 100</div></div>' +
+    '<div class="tile' + (pr[1] ? ' red' : ' green') + '"><div class="k">Accounts blown</div><div class="v">' + pr[1] + '%</div><div class="s">hit the drawdown</div></div>' +
+    '<div class="tile gold"><div class="k">Weekdays to pass</div><div class="v">' + pr[2] + '</div><div class="s">middle account</div></div>' +
+    '<div class="tile"><div class="k">Days you trade</div><div class="v">' + p.days + '%</div><div class="s">of all weekdays</div></div>' +
+    '<div class="tile"><div class="k">WR = win rate</div><div class="v">' + p.WR + '%</div><div class="s">' + p.n + ' trades tested</div></div>' +
+    '<div class="tile"><div class="k">avg RR</div><div class="v">' + (p.avgRR > 0 ? '+' : '') + p.avgRR.toFixed(3) + '</div><div class="s">per 1 risked</div></div>' +
+    '<div class="tile"><div class="k">PF = profit factor</div><div class="v">' + p.PF.toFixed(2) + '</div><div class="s">won / lost</div></div>' +
+    '<div class="tile"><div class="k">t-score</div><div class="v">' + p.t.toFixed(2) + '</div><div class="s">over 3 is strong</div></div>' +
+    '<div class="tile"><div class="k">Worst drawdown</div><div class="v">' + p.maxDD.toFixed(1) + 'R</div><div class="s">= ' + money(p.maxDD * risk$) + ' at your size</div></div>';
+
+  var yr = p.yr;
+  $('tYears').innerHTML = '<thead><tr><th>Year</th><th class="n">2023</th><th class="n">2024</th><th class="n">2025</th><th class="n">Total</th></tr></thead><tbody><tr><td>Result in R</td>' +
+    yr.map(function(v){ return '<td class="n" style="color:' + (v > 0 ? 'var(--up)' : 'var(--dn)') + '">' + (v > 0 ? '+' : '') + v.toFixed(1) + '</td>'; }).join('') +
+    '<td class="n"><b>' + (p.totR > 0 ? '+' : '') + p.totR.toFixed(1) + '</b></td></tr></tbody>';
+
+  /* compare everything */
+  var all = [];
+  Object.keys(D.plans).forEach(function(k){
+    var q = D.plans[k], parts = k.split('_');
+    all.push({ key:'mmm|' + k, who:'MMM ONE', mix:q.mix.replace(/M/g,'MMM.'), when:{am:'Morning',ampm:'Morning + PM',all:'All day'}[parts[0]], p:q,
+               me:(!S.edge && k === S.time + '_' + S.goal) });
+  });
+  Object.keys(D.edge).forEach(function(k){
+    var q = D.edge[k];
+    all.push({ key:'edge|' + k, who:'ONE + Edge', mix:q.sets.join(' '), when:'All day', p:q, me:(S.edge && k === pick().name) });
+  });
+  var h = '<thead><tr><th>Indicators</th><th>Setups</th><th>When</th><th class="n">Trades</th><th class="n">Days</th><th class="n">WR</th><th class="n">avg RR</th><th class="n">PF</th><th class="n">t-score</th><th class="n">Worst DD</th><th class="n">Pass 7.5%</th><th class="n">Fail</th><th class="n">Wkdays</th><th class="n">Pass 10%</th><th class="n">Fail</th><th class="n">Wkdays</th></tr></thead><tbody>';
+  all.forEach(function(r){
+    var q = r.p;
+    h += '<tr' + (r.me ? ' class="on"' : '') + '><td>' + (r.me ? '<b>' + r.who + '</b> ←' : r.who) + '</td><td>' + esc(r.mix) + '</td><td>' + r.when + '</td>' +
+      '<td class="n">' + q.n + '</td><td class="n">' + q.days + '%</td><td class="n">' + q.WR + '%</td><td class="n">' + (q.avgRR > 0 ? '+' : '') + q.avgRR.toFixed(3) + '</td>' +
+      '<td class="n">' + q.PF.toFixed(2) + '</td><td class="n">' + q.t.toFixed(2) + '</td><td class="n">' + q.maxDD.toFixed(1) + 'R</td>' +
+      '<td class="n">' + q.p75[0] + '%</td><td class="n" style="color:' + (q.p75[1] ? 'var(--dn)' : 'inherit') + '">' + q.p75[1] + '%</td><td class="n">' + q.p75[2] + '</td>' +
+      '<td class="n">' + q.p10[0] + '%</td><td class="n" style="color:' + (q.p10[1] ? 'var(--dn)' : 'inherit') + '">' + q.p10[1] + '%</td><td class="n">' + q.p10[2] + '</td></tr>';
+  });
+  $('tAll').innerHTML = h + '</tbody>';
+
+  /* honesty box */
+  $('honest').innerHTML =
+    '<b>One test, not a promise.</b> Every number here is from ' + D.window + '. Each plan was the best of 127 mixes on that same data, so expect less live than you see here.<br><br>' +
+    '<b>2026 is only partly checked.</b> The MMM ONE setups are verified to Nov 2025. On the MMM Pro Edge side there is data to Nov 2026: C.M4 and C.M8 held up, while C.M6, C.M7 and X.M3 made much less in 2026 than in 2023.<br><br>' +
+    '<b>Size is the whole game.</b> At ' + money(risk$) + ' a trade, the worst losing run in this test would have cost you ' + money(p.maxDD * risk$) + '. If that number scares you, drop to the 7.5% setting or a smaller plan.<br><br>' +
+    '<b>Trade it exactly.</b> One trade at a time, stop after 2 wins or 2 losses, 3 trades a day maximum. Break those and none of these numbers apply to you.';
+}
+function isAll(cs){ return cs.filter(function(c){ return !isEdge(c); }).length >= 7; }
+
+/* ---------- inputs ---------- */
+function group(id, key, cast){
+  var g = $(id); if (!g) return;
+  g.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-v]'); if (!b) return;
+    Array.prototype.forEach.call(g.querySelectorAll('button[data-v]'), function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+    S[key] = cast ? cast(b.getAttribute('data-v')) : b.getAttribute('data-v');
+    render();
+  });
+}
+group('qTime','time'); group('qGoal','goal'); group('qEdge','edge', Number);
+['r75','r10'].forEach(function(id){
+  $(id).addEventListener('click', function(){
+    S.risk = parseFloat($(id).getAttribute('data-r'));
+    $('r75').setAttribute('aria-pressed', String(S.risk === 0.075));
+    $('r10').setAttribute('aria-pressed', String(S.risk === 0.10));
+    render();
+  });
+});
+var firm = $('firm');
+D.dds.forEach(function(v){ var o = document.createElement('option'); o.value = v; o.textContent = money(v) + ' drawdown'; firm.appendChild(o); });
+var cu = document.createElement('option'); cu.value = 'x'; cu.textContent = 'Something else'; firm.appendChild(cu);
+firm.value = '3000';
+firm.addEventListener('change', function(){ if (firm.value !== 'x'){ S.dd = Number(firm.value); $('dd').value = S.dd; render(); } });
+$('dd').value = S.dd;
+$('dd').addEventListener('input', function(){
+  var v = Number($('dd').value);
+  if (v >= 100){ S.dd = v; firm.value = D.dds.indexOf(v) >= 0 ? String(v) : 'x'; render(); }
+});
+$('mkt').addEventListener('change', function(){ S.mkt = $('mkt').value; render(); });
+render();
+})();
+</script>
+
+<div id="mmm-footer"></div>
+</body>
+</html>
