@@ -41,6 +41,11 @@
     '#hx .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}#hx .kv span{color:var(--mute)}' +
     '#hx .kmed{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}#hx .kmed img,#hx .kmed video{width:100%;max-height:220px;object-fit:contain;background:#000;border-radius:4px;display:block}#hx .slot{font-size:12px;color:var(--faint)}' +
     '#hx .robot{border:1px solid var(--rule2);background:var(--sheet2);padding:8px 10px;margin:8px 0;font-size:13px}#hx .robot ul{list-style:none;padding:0;margin:6px 0}#hx .robot li{padding:2px 0}' +
+    '#hx .ideas{border:1px solid rgba(240,179,65,.45);background:rgba(240,179,65,.07)}#hx .ideas ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55}' +
+    '#hx .hb{display:grid;gap:5px}#hx .hb div{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:12.5px}#hx .hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}#hx .hb i{display:block;height:9px;border-radius:2px;background:var(--gold);min-width:2px}#hx .hb b{font:12px var(--mono)}' +
+    '#hx .fn{margin:6px 0}#hx .fn .l{display:flex;justify-content:space-between;font-size:13px}#hx .fn .t{height:10px;background:var(--sheet2);border-radius:3px;overflow:hidden;margin-top:3px}#hx .fn .t i{display:block;height:100%;background:var(--win)}' +
+    '#hx .ng{border-bottom:1px solid var(--rule);padding:12px 0}#hx .ng:last-child{border:0}#hx .ng .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}#hx .ng .n{font:700 22px var(--mono);color:var(--gold)}#hx .ng .s{margin:6px 0;font-size:12px;color:var(--mute)}' +
+    '#hx .hsub{color:var(--mute);font-size:12.5px;margin:-4px 0 10px}' +
     '#hx .warn{border:1px solid rgba(240,179,65,.5);background:rgba(240,179,65,.08);padding:10px 12px;font-size:13px}';
 
   var drawn = false, timer = null;
@@ -108,7 +113,10 @@
       '<a class="btn sm" href="https://dashboard.render.com" target="_blank" rel="noopener">Render</a>' +
       '<button class="btn sm" id="hpOut" type="button">Log out</button></span></div>' +
       '<div id="hpWarn"></div><div class="kpis" id="hpK"></div>' +
-      '<section class="panel"><div class="ph"><h2>Contract &amp; money on Arbitrum</h2><span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm gold" id="hpOwnTab" target="_blank" rel="noopener" href="#">Open Owner tools (new tab)</a><button class="btn sm" id="hpOwnShow" type="button">Show Owner tools here</button></span></div>' +
+      '<section class="panel ideas" id="hpIdeasP" style="display:none"><h2>💡 Ideas for your next ads</h2><div id="hpIdeas"></div></section>' +
+      '<section class="panel"><div class="ph"><h2>Insights · who uses Ayiti P2P</h2><small id="hpInsU"></small></div><div class="kpis" id="hpIK"></div><div id="hpIns"><p class="more">loading…</p></div></section>' +
+      '<section class="panel"><div class="ph"><h2>🔔 Nudge people</h2><small>One note in the app bell. Max one every 3 days per person.</small></div><div id="hpNudge"></div></section>' +
+      '<section class="panel"><div class="ph"><h2>Contract &amp; money on BNB Chain</h2><span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm gold" id="hpOwnTab" target="_blank" rel="noopener" href="#">Open Owner tools (new tab)</a><button class="btn sm" id="hpOwnShow" type="button">Show Owner tools here</button></span></div>' +
       '<div class="kv" id="hpChain"><span>Status</span><b class="dim">loading…</b></div>' +
       '<div id="hpOwnBox" style="display:none;margin-top:14px"><p class="more">Take out fees, pause, or decide a dispute. If your wallet does not open inside this box, use <b>Open Owner tools (new tab)</b>.</p><iframe id="hpOwnFrame" title="Owner tools" allow="clipboard-write" style="width:100%;height:1500px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff"></iframe></div></section>' +
       '<div class="g2"><section class="panel"><div class="ph"><h2>Completed trades · 30 days</h2><small id="hpCh2"></small></div><div class="chart" id="hpCh"></div><div class="ax" id="hpAx"></div></section>' +
@@ -330,7 +338,7 @@
       var short = function (a) { return a ? '<code>' + esc(a.slice(0, 6) + '…' + a.slice(-4)) + '</code>' : '—'; };
       var fees = Object.keys(c.fees_waiting || {}).map(function (k) { return n2(c.fees_waiting[k]) + ' ' + k; }).join(' · ');
       $('hpChain').innerHTML = [
-        ['Network', c.chain_id === 42161 ? '<span class="ok">Arbitrum One (REAL money)</span>' : '<span class="bad">Wrong network ' + esc(c.chain_id) + '</span>'],
+        ['Network', c.chain_id === 56 ? '<span class="ok">BNB Chain (REAL money)</span>' : '<span class="bad">Wrong network ' + esc(c.chain_id) + '</span>'],
         ['Contract', (c.explorer ? '<a href="' + esc(c.explorer) + '" target="_blank" rel="noopener">' : '') + short(c.contract) + (c.explorer ? ' ↗</a>' : '')],
         ['Contract state', c.paused ? '<span class="bad">PAUSED (no new locks)</span>' : '<span class="ok">Running</span>'],
         ['Fees waiting for you', '<span class="ok">' + esc(fees || '0') + '</span> <span class="dim">(take them out in Owner tools)</span>'],
@@ -340,8 +348,69 @@
     }).catch(function (e) { $('hpChain').innerHTML = '<span>Status</span><b><span class="bad">' + esc(e.message) + '</span></b>'; });
   }
 
+  // ---------- insights (what people do, where they get stuck) ----------
+  var PAGES = { home: 'Tablo (dashboard)', market: 'MarketPlace', send: 'Resevwa Goud', ads: 'Ads', orders: 'Orders', order: 'One order', profile: 'Profile', invite: 'Affiliate', deposit: 'Deposit', withdraw: 'Withdraw', receive: 'Payment accounts', welcome: 'Home page (public)', notes: 'Notifications', u: 'Public profile', ad: 'Shared ad', legal: 'Legal', safety: 'Safety', admin: 'Admin', staff: 'Staff', linked: 'Extra accounts', bw: 'Binance connect' };
+  function hbars(rows, color) {
+    rows = rows || []; if (!rows.length) return '<p class="more">No data yet.</p>';
+    var max = Math.max.apply(null, rows.map(function (r) { return +r.n || 0; }).concat([1]));
+    return '<div class="hb">' + rows.map(function (r) { return '<div><span title="' + esc(r.k) + '">' + esc(r.k) + '</span><i style="width:' + Math.max(1, 100 * (+r.n || 0) / max) + '%' + (color ? ';background:' + color : '') + '"></i><b>' + n0(r.n) + '</b></div>'; }).join('') + '</div>';
+  }
+  function vbars(rows, color) {
+    rows = rows || []; var max = Math.max.apply(null, rows.map(function (r) { return +r.n || 0; }).concat([1]));
+    return '<div class="chart">' + rows.map(function (r) { return '<i title="' + esc(r.k + ': ' + r.n) + '" style="height:' + Math.max(1, 100 * (+r.n || 0) / max) + '%' + (color ? ';background:' + color : '') + '"></i>'; }).join('') + '</div>' +
+      (rows.length ? '<div class="ax"><span>' + esc(rows[0].k) + '</span><span>' + esc(rows[rows.length - 1].k) + '</span></div>' : '');
+  }
+  function box(title, sub, body) { return '<section class="panel" style="margin:0"><h2>' + esc(title) + '</h2>' + (sub ? '<div class="hsub">' + esc(sub) + '</div>' : '') + body + '</section>'; }
+  function kp(v, l, s, tone) { return '<div class="kpi"><b class="' + (tone || '') + '">' + v + '</b><span>' + esc(l) + '<br><small>' + esc(s || '') + '</small></span></div>'; }
+  var NUDGE = {};
+  function loadInsights() {
+    return api('GET', '/admin/insights').then(function (d) {
+      var u = d.users, m = d.money, a = d.ads, f = d.funnel;
+      var tr = u.prev7 ? Math.round(100 * (u.last7 - u.prev7) / u.prev7) : null;
+      $('hpIdeasP').style.display = d.ideas.length ? '' : 'none';
+      $('hpIdeas').innerHTML = '<ul>' + d.ideas.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      $('hpInsU').textContent = 'Updated ' + new Date(d.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      $('hpIK').innerHTML = [
+        kp(n0(u.total), 'Users', n0(u.verified) + ' ID checked'),
+        kp(n0(u.d_today), 'New today', n0(u.d_week) + ' this week · ' + n0(u.d_month) + ' this month', 'ok'),
+        kp(n0(u.last7), 'New, last 7 days', tr == null ? '' : (tr >= 0 ? '▲ ' : '▼ ') + Math.abs(tr) + '% vs week before', tr != null && tr < 0 ? 'bad' : 'ok'),
+        kp(n0(u.online), 'Online now', n0(u.active_1d) + ' today · ' + n0(u.active_7d) + ' this week · ' + n0(u.active_30d) + ' this month'),
+        kp(n0(m.n_30d), 'Exchanges, 30 days', n0(m.n_today) + ' today · ' + n0(m.n_7d) + ' in 7 days'),
+        kp(n2(m.usd_30d), 'USDT volume, 30 days', n0(m.htg_30d) + ' HTG · avg ' + n2(m.avg_usd) + ' USDT'),
+        kp(n2(m.fees_30d), 'Fees earned, 30 days (USDT)', 'all time volume ' + n2(m.usd_all) + ' USDT', 'ok'),
+        kp(n0(a.sell) + ' / ' + n0(a.buy), 'Live ads (sell / buy)', (a.best_sell ? 'best sell ' + a.best_sell : 'no seller') + (a.best_buy ? ' · best buy ' + a.best_buy : '') + ' · ' + n0(a.new_7d) + ' new in 7 d', a.sell ? '' : 'bad'),
+        kp(n0(u.diaspora), 'Diaspora users', n0(u.entrepreneurs) + ' Entrepreneurs · ' + n0(u.agents) + ' agents'),
+        kp(n0(u.referred), 'Joined by an affiliate link', d.refTop[0] ? 'top: ' + d.refTop[0].who + ' (' + d.refTop[0].joined + ')' : '')
+      ].join('');
+      var steps = [['Signed up', f.signed], ['Answered "About you"', f.about], ['ID checked', f.id_ok], ['Payment account', f.pay], ['Wallet connected', f.wallet], ['Posted or ordered', f.started], ['Finished an exchange', f.done]];
+      var funnel = steps.map(function (x, i) { var pct = f.signed ? Math.round(100 * x[1] / f.signed) : 0; return '<div class="fn"><div class="l"><span>' + esc(x[0]) + '</span><b>' + n0(x[1]) + (i ? ' <span class="dim">· ' + pct + '%</span>' : '') + '</b></div><div class="t"><i style="width:' + pct + '%"></i></div></div>'; }).join('');
+      var pages = '<div class="tw"><table><thead><tr><th>Page</th><th>Views</th><th>People</th><th>Avg time</th><th>Total time</th></tr></thead><tbody>' +
+        (d.pages.length ? d.pages.map(function (p) { return '<tr><td><b>' + esc(PAGES[p.k] || p.k) + '</b></td><td class="num">' + n0(p.views) + '</td><td class="num">' + n0(p.people) + '</td><td class="num">' + (p.avg_s ? (p.avg_s >= 60 ? Math.floor(p.avg_s / 60) + ' min ' + (p.avg_s % 60) + ' s' : p.avg_s + ' s') : '—') + '</td><td class="num">' + (p.total_min ? n0(p.total_min) + ' min' : '—') + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="dim">Page data starts from the day this dashboard went live.</td></tr>') + '</tbody></table></div>';
+      var hours = []; for (var i = 0; i < 24; i++) hours.push({ k: i + 'h', n: ((d.hours || []).filter(function (x) { return x.h === i; })[0] || {}).n || 0 });
+      var sv = d.survey || {};
+      $('hpIns').innerHTML =
+        '<div class="g2">' + box('New users, last 30 days', n0(d.signups.reduce(function (x, r) { return x + r.n; }, 0)) + ' in all', vbars(d.signups.map(function (r) { return { k: r.day, n: r.n }; }))) +
+        box('People using the app each day', 'Visitors and members, last 30 days', vbars(d.activity.map(function (r) { return { k: r.day, n: r.n }; }), 'var(--win)')) + '</div>' +
+        '<div class="g2" style="margin-top:16px">' + box('Where people get stuck', 'From sign-up to a finished exchange. Help the biggest drop first.', funnel) + box('Where they spend time', 'Last 30 days', pages) + '</div>' +
+        '<div class="g2" style="margin-top:16px">' + box('Where they live', 'Country they gave', hbars(d.countries)) + box('Top cities', null, hbars(d.cities, '#9cb8ff')) + '</div>' +
+        '<div class="g2" style="margin-top:16px">' + box('What they look for', 'Amounts checked in the calculator, 30 days', hbars(d.calcs, '#ff8f8f')) + box('Busiest hours', 'Haiti time, page views over 30 days', vbars(hours, 'var(--win)')) + '</div>' +
+        '<div class="g2" style="margin-top:16px">' + box('How they sent money before', (sv.yes || 0) + ' yes · ' + (sv.no || 0) + ' no' + (sv.avg_fee ? ' · they paid about $' + sv.avg_fee + ' per $100' : ''), hbars(d.companies.map(function (c) { return { k: c.k + (c.fee ? ' · $' + c.fee : ''), n: c.n }; }), '#b9a2ff')) +
+        box('Where visitors come from', 'First visit, 30 days', hbars(d.sources)) + '</div>' +
+        '<div class="g2" style="margin-top:16px">' + box('Best affiliates', 'People who joined from their link', hbars(d.refTop.map(function (r) { return { k: r.who + ' · ' + r.clicks + ' clicks', n: r.joined }; }), 'var(--win)')) +
+        box('MarketPlace filters used', null, hbars(d.filters.map(function (r) { return { k: ({ ALL: 'All ads', SELL: 'Sellers', BUY: 'Buyers' })[r.k] || r.k, n: r.n }; }))) + '</div>';
+      NUDGE = {};
+      $('hpNudge').innerHTML = d.groups.map(function (g) {
+        NUDGE[g.id] = g;
+        return '<div class="ng"><div class="t"><div><b>' + esc(g.title) + '</b><div class="more">' + esc(g.hint) + '</div></div><span class="n">' + n0(g.n) + '</span></div>' +
+          (g.sample.length ? '<div class="s">' + g.sample.map(function (x) { return esc(x.who + (x.country ? ' · ' + x.country : '')); }).join(' · ') + '</div>' : '') +
+          (g.n ? '<textarea id="hpNm-' + esc(g.id) + '" maxlength="300">' + esc(g.msg) + '</textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap"><button class="btn sm grn" data-nudge="' + esc(g.id) + '" type="button"' + (g.ready ? '' : ' disabled') + '>Send to ' + n0(g.ready) + ' people</button>' +
+            (g.ready < g.n ? '<small class="dim">' + (g.n - g.ready) + ' got a reminder in the last 3 days</small>' : '') + '</div>' : '<p class="more">Nobody in this group. 👍</p>') + '</div>';
+      }).join('');
+    }).catch(function (e) { $('hpIns').innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; });
+  }
+
   function loadAll() {
-    return Promise.all([loadChain(), loadOverview(), loadBiz(), loadHelp(), loadRobot(), loadKyc(), loadDisputes(), loadOrders(), loadAds(), loadUsers(), loadLimits(), loadBlock()])
+    return Promise.all([loadChain(), loadOverview(), loadInsights(), loadBiz(), loadHelp(), loadRobot(), loadKyc(), loadDisputes(), loadOrders(), loadAds(), loadUsers(), loadLimits(), loadBlock()])
       .catch(function (e) { toast(e.message, true); });
   }
 
@@ -349,6 +418,7 @@
   function onClick(e) {
     var b = e.target.closest('button,a[data-file],a[data-kview]'); if (!b || !$('hx').contains(b)) return;
     var d = b.dataset;
+    if (d.nudge) { var nm = $('hpNm-' + d.nudge).value.trim(), ng = NUDGE[d.nudge] || {}; if (!nm) return toast('Write a message first.', true); if (!confirm('Send this note to ' + (ng.ready || 0) + ' people?')) return; run(b, function () { return api('POST', '/admin/nudge', { group: d.nudge, message: nm }).then(function (r) { toast('Sent to ' + r.sent + ' people.'); loadInsights(); }); }); return; }
     if (d.bok || d.bno) { var bid = d.bok || d.bno, why = $('hb-' + bid).querySelector('input').value; run(b, function () { return api('POST', '/admin/business/' + bid, { approve: !!d.bok, note: why }).then(function () { toast(d.bok ? 'Approved: badge is on.' : 'Answer sent.'); loadBiz(); }); }); }
     else if (d.hrep) { var ta = $('hh-' + d.hrep).querySelector('textarea'); run(b, function () { return api('POST', '/admin/help/' + d.hrep + '/reply', { reply: ta.value }).then(function (r) { toast(r.emailed ? 'Answer sent (app + email).' : 'Answer saved in the app.'); loadHelp(); }); }); }
     else if (d.hclose) run(b, function () { return api('POST', '/admin/help/' + d.hclose + '/close').then(loadHelp); });
