@@ -435,9 +435,9 @@ dl.gl dd{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
     <nav class="doors" aria-label="More research">
       <a href="/backtests/sheet/"><b>Full results sheet</b><span>Every strategy, session, hour, stop and exit we tested, with how to trade each row.</span></a>
       <a href="/backtests/pro-f/"><b>MMM PRO FVA lab</b><span>Retest odds, what happens before and after the touch, box types and entry areas.</span></a>
-      <a href="/backtests/mmcb/"><b>MM Candle Bias Study [MMCB]</b><span>8 working strategies, the candle zones, reclaims, the alignment chooser and the MMCB Edge 1 indicator.</span></a>
+      <a href="/backtests/mmcb/"><b>MM Candle Bias Study [MMCB]</b><span>The 8 candle bias strategies (CB.M1 to CB.M8 are now in the book below), the candle zones, reclaims, the alignment chooser and the MMCB Edge 1 indicator.</span></a>
       <a href="/backtests/pro-c/"><b>MMM Market Orderflow Study</b><span>MMM Pro C (PO4 Candle Orderflow) tested piece by piece: trend legs, P# / R#, levels, T-BRK, settings, alignment box, opening gaps and every entry.</span></a>
-      <a href="/mmm-personal/"><b>MMM Personal Strategy · members</b><span>The strategies Max trades himself: MMM ONE, MMCB Edge 1 and MMM Orderflow, every mix and curve. $10 to join, then $4.99 a month.</span></a>
+      <a href="/mmm-personal/"><b>MMM Personal Strategy · members</b><span>The strategies Max trades himself: the MMM ONE day plan, every setup and curve. $10 to join, then $4.99 a month.</span></a>
       <a href="/backtests/#verdicts"><b>Verdicts</b><span>The decision board: trade, filter, watch or don’t trade, with the reason for each.</span></a>
       <a href="/backtests/"><b>Research lab</b><span>How we tested, the full grids, the EDGE PRO lab and the 2026 retest.</span></a>
     </nav>
@@ -529,7 +529,7 @@ dl.gl dd{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
   function usd(v) { v = v * K(); return (v < 0 ? '−' : '+') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US'); }
   function id(c) { return 's-' + c.replace(/\./g, '-'); }
   var TEST = { pass: '✔ WORKS', fail: '✖ NO', unsure: '~ MAYBE' };
-  var FULL = { 'MMM PRO c': 'Candle OrderFlow', 'MMM PRO x': 'Expander Block OrderFlow', 'MMM PRO s': 'Swing OrderFlow', 'MMM PRO FVA': 'Fair Value Area OrderFlow', 'MMM PRO XCS (x + c + s)': 'all engines in one', 'MMPD Lite': 'Premium / discount oscillator', 'MMM Pro Edge 2': 'DC Take Over Ride · winner-line take overs with a 4h / 1h filter' };
+  var FULL = { 'MMM PRO c': 'Candle OrderFlow', 'MMM PRO x': 'Expander Block OrderFlow', 'MMM PRO s': 'Swing OrderFlow', 'MMM PRO FVA': 'Fair Value Area OrderFlow', 'MMM PRO XCS (x + c + s)': 'all engines in one', 'MMPD Lite': 'Premium / discount oscillator', 'MMM Pro Edge 2': 'DC Take Over Ride · winner-line take overs with a 4h / 1h filter', 'MMCB Edge 1': 'MM Candle Bias · 8 candle-bias strategies' };
   // one short line per tool, shown under the filters when a tool is picked
   var IND_DESC = { 'MMPD Lite': 'Premium / discount oscillator: ▲▼ arrows, red / green backgrounds and the colour of each MMPD candle.', 'MMM Pro Edge 2': 'Standalone indicator: winner line, DC / OC lines and take overs on 15m, filtered by the 4h and 1h winner lines. Built on the Aggressive Demand Urgency Flip engine.' };
   var YEARS = ['2023', '2024', '2025', '2026'];
@@ -616,6 +616,7 @@ dl.gl dd{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
   // picture state: a short-only strategy (or a pic spec with dir: 'short') opens on the short picture
   function picState(s) { return PIC[s.code] || (PIC[s.code] = { dir: (s.pic && s.pic.dir === 'short') || s.side === 'Short only' ? 'short' : 'long', filt: true }); }
   function picBlock(s) {
+    if (!s.pic) return ''; // no example picture yet (the CB cards)
     var st = picState(s), spec = Object.assign({ code: s.code }, s.pic || {});
     var hasF = window.MMMPics.hasFilter(spec), longOnly = s.side === 'Long only', shortOnly = s.side === 'Short only';
     if (longOnly) st.dir = 'long'; if (shortOnly) st.dir = 'short';

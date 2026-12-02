@@ -84,6 +84,9 @@ p{margin:0}
   <header>
     <h1>MMM Prop Safe Size</h1>
     <p>How many contracts a prop account can carry for any strategy. It sizes to the worst losing run, not to how sure you feel. Type your numbers, or start from one of the MMM strategies.</p>
+    <label for="book" style="display:block;margin-top:14px;max-width:560px">Pick a strategy from the MMM strategy book
+      <select id="book" aria-label="Strategy from the MMM strategy book"><option value="">Loading the book…</option></select></label>
+    <p class="hint" id="bookNote" style="max-width:70ch">It fills in win rate, stop, trades and worst drop from the book's own backtest. Avg loss is set to a full stop (the safest guess). The numbers are for 1 MNQ. Change anything you want.</p>
     <div class="presets" role="group" aria-label="Examples">
       <button class="chip main" type="button" data-p="h4">MMM H4 Plan · my strategy</button>
       <button class="chip" type="button" data-p="m2">Example: DOC.M2 · Three Lines</button>
@@ -292,6 +295,23 @@ p{margin:0}
     const edge=p*winR-(1-p)*lossR;
     $("mcNote").textContent="Each run plays "+num(n)+" trades in random order: win "+num(p*100,0)+"% at +"+num(winR,1)+"R, lose at −"+num(lossR,2)+"R. Edge = "+(edge>=0?"+":"")+num(edge,2)+"R a trade"+(edge<=0?" (no edge: every size fails in the end)":"")+". The drop is measured from the highest point, like a trailing drawdown.";
   }
+  let BOOK={};
+  fetch("/strategies/strategies.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
+    const L=(j.strategies||[]).filter(s=>s.status!=="weak"&&s.all&&s.all.n>=30&&s.all.risk>0);
+    L.sort((a,b)=>a.code.localeCompare(b.code,"en",{numeric:true}));
+    L.forEach(s=>{BOOK[s.code]=s});
+    $("book").innerHTML='<option value="">Choose a strategy…</option>'+L.map(s=>'<option value="'+s.code+'">'+s.code+" · "+s.name+" · "+(s.verdict==="WORKS"?"works":"maybe")+" · stop "+Math.round(s.all.risk)+" pts</option>").join("");
+  }).catch(()=>{$("book").innerHTML='<option value="">The book could not load. Type your numbers below.</option>'});
+  function fromBook(code){
+    const s=BOOK[code]; if(!s)return;
+    const a=s.all, p=Math.min(.99,Math.max(.01,a.wr));
+    const awin=Math.max(0.1,(a.av+(1-p))/p);   // avg win in R when every loss is a full stop
+    const o={inst:"MNQ:2",pv:2,mine:1,wr:Math.round(p*100),n:a.n,stop:Math.round(a.risk*100)/100,cost:1,stops:1,aloss:100,awin:Math.round(awin*100)/100,wdd:Math.round(a.dd/2)};
+    ids.forEach(i=>{if(o[i]!==undefined)$(i).value=o[i]});
+    $("bookNote").textContent=s.code+" · "+s.name+": "+a.n+" trades, win rate "+Math.round(p*100)+"%, avg stop "+Math.round(a.risk)+" pts, worst drop $"+a.dd.toLocaleString("en-US")+" on 1 MNQ ("+Math.round(a.dd/2)+" pts). "+(s.verdict==="WORKS"?"":"Verdict MAYBE: paper-trade first. ")+"Avg loss is set to a full stop (the safest guess); it is the book's own backtest, not a promise.";
+    calc();
+  }
+  $("book").addEventListener("change",e=>fromBook(e.target.value));
   function load(k){const o=P[k];if(!o)return;ids.forEach(i=>{if(o[i]!==undefined)$(i).value=o[i]});calc();}
   document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.p)));
   $("inst").addEventListener("change",()=>{const v=$("inst").value;if(v!=="custom")$("pv").value=parseFloat(v.split(":")[1]);calc();});
