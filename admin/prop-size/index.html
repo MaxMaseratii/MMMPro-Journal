@@ -296,7 +296,7 @@ p{margin:0}
     $("mcNote").textContent="Each run plays "+num(n)+" trades in random order: win "+num(p*100,0)+"% at +"+num(winR,1)+"R, lose at −"+num(lossR,2)+"R. Edge = "+(edge>=0?"+":"")+num(edge,2)+"R a trade"+(edge<=0?" (no edge: every size fails in the end)":"")+". The drop is measured from the highest point, like a trailing drawdown.";
   }
   let BOOK={};
-  fetch("/strategies/strategies.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
+  fetch((location.protocol==="blob:"||location.origin.indexOf("maxmaserati.com")<0?"https://www.maxmaserati.com":location.origin)+"/strategies/strategies.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
     const L=(j.strategies||[]).filter(s=>s.status!=="weak"&&s.all&&s.all.n>=30&&s.all.risk>0);
     L.sort((a,b)=>a.code.localeCompare(b.code,"en",{numeric:true}));
     L.forEach(s=>{BOOK[s.code]=s});
