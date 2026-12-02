@@ -1,69 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>MMM Prop Scale Planner | V.I.P | MMM Trading</title>
-<meta name="description" content="MMM V.I.P: the Prop Scale Planner for prop firm traders.">
-<meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-<link rel="apple-touch-icon" href="/logo-icon-180-opaque.png">
-<meta name="theme-color" content="#0a0a0a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<style>
-  html, body { background: #07080a; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  body { margin: 0; overflow: hidden; }
-  #wrap { position: relative; height: calc(100dvh - 68px); }
-  @supports not (height: 100dvh) { #wrap { height: calc(100vh - 68px); } }
-  #app { display: block; width: 100%; height: 100%; border: 0; background: #07080a; }
-  #state { position: absolute; inset: 0; z-index: 2; background: #07080a; display: grid; place-items: center; padding: 24px; text-align: center; color: #c9cdd3; }
-  #state .box { max-width: 420px; display: grid; gap: 14px; justify-items: center; }
-  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--mmm-gold, #f5c518); animation: s 0.9s linear infinite; }
-  @keyframes s { to { transform: rotate(360deg); } }
-  .btn-cta { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(90deg, var(--mmm-gold), var(--mmm-gold-light)); color: #000; font-weight: 800; border-radius: .75rem; padding: .8rem 1.2rem; }
-  [hidden] { display: none !important; }
-</style>
-<link rel="stylesheet" href="/assets/tw.css?v=20261108">
-<script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="trading"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moved · this tool is free now</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.maxmaserati.com/tools/prop-scale/">
+<meta http-equiv="refresh" content="0;url=/tools/prop-scale/">
+<style>body{background:#07080a;color:#d9dde3;font:500 15px Barlow,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:20px}
+a{color:#f2cf5b}</style>
 </head>
-<body class="text-white">
-
-<div id="mmm-header"></div>
-<div id="wrap">
-  <div id="state"><div class="box"><div class="spin" aria-hidden="true"></div><p id="stateMsg">Opening your Prop Scale Planner…</p></div></div>
-  <iframe id="app" title="MMM Prop Scale Planner" hidden></iframe>
+<body>
+<div>
+  <p style="font:700 22px 'Barlow Condensed',sans-serif;margin:0 0 8px">This tool is free now.</p>
+  <p style="color:#8f97a1;margin:0 0 14px">No code needed any more. Taking you there…</p>
+  <p><a href="/tools/prop-scale/">Open it here</a></p>
 </div>
-
-<script src="/assets/nav.js"></script>
-<script src="/assets/site.js"></script>
-<script src="/i18n.js"></script>
-<script src="/vip/vip.js?v=20261105b"></script>
-<script>
-(function () {
-  var state = document.getElementById('state'), frame = document.getElementById('app');
-  function fail(html) { state.innerHTML = '<div class="box">' + html + '</div>'; }
-  if (!window.MMMVip) return fail('<p>The V.I.P area could not load. Refresh the page.</p><a class="btn-cta" href="/vip/">Back to V.I.P</a>');
-  if (!MMMVip.supported()) return fail('<p>This browser is too old to open the V.I.P area. Please update Chrome, Safari, Edge or Firefox.</p>');
-  MMMVip.ready().then(function (has) { if (!has) return null; return MMMVip.recheck(); }).then(function (ok) { if (ok === null) return null; if (!ok) throw new Error('revoked'); return MMMVip.open('/vip/prop-scale/payload.json'); }).then(function (html) {
-    if (html == null) { location.replace('/vip/'); return; }
-    // links between the two V.I.P pages are written as /vip/... : point them at this site and open them in the main window
-    html = html.split('href="/vip/').join('target="_top" href="' + location.origin + '/vip/');
-    html = html.split("href='/vip/").join("target='_top' href='" + location.origin + "/vip/");
-    // the site's translations run inside the planner too (dictionary: /i18n/<lang>/planner.json + common.json)
-    var o = location.origin;
-    var doc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="mmm-page" content="planner"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + html +
-      '<scr' + 'ipt>window.MMM_I18N_BASE=' + JSON.stringify(o) + ';</scr' + 'ipt><scr' + 'ipt src="' + o + '/i18n.js"></scr' + 'ipt></body></html>';
-    frame.src = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
-    frame.onload = function () { state.hidden = true; frame.hidden = false; };
-    frame.hidden = false;
-  }).catch(function (e) {
-    if (e && e.message === 'revoked') { location.replace('/vip/'); return; }
-    fail('<p>This page could not load. Check your connection and refresh.</p><a class="btn-cta" href="/vip/">Back to V.I.P</a>');
-  });
-})();
-</script>
+<script>location.replace('/tools/prop-scale/');</script>
 </body>
 </html>

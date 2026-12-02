@@ -89,7 +89,9 @@
   }
   function lock() { [KEY_STORE, CODE_STORE, CHECK_STORE].forEach(del); }
   /* does this key open the V.I.P tools that are live now? (an old key from an earlier build does not) */
-  var PROBE = '/vip/game-plan/payload.json', okKeys = {};
+  /* A key from an older build must not unlock today's content. This tiny file is the canary:
+     it is encrypted with the CURRENT content key and nothing else. Rebuild it whenever the key changes. */
+  var PROBE = '/vip/probe.json', okKeys = {};
   async function keyWorks(k) {
     if (!k) return false; if (okKeys[k] !== undefined) return okKeys[k];
     var res = await fetch(PROBE, { cache: 'no-store' }); if (!res.ok) throw new Error('payload');
