@@ -28,6 +28,7 @@ After the first deploy, put the service address in `/assets/mmm-config.js` → `
 
 ## What it serves
 - `/api/*`: the Mail tab. Every call needs the admin's Firebase login (project `mmm-pro-journal`) and only answers maxmaserati.com.
+  Mail routes: `boot`, `sync`, `search` (with `before` for older pages), `read`, `act` (read, unread, star, unstar, archive, trash, spam, inbox), `send` (new, reply with quote, forward with their files, uploads up to 25 MB), `thread` (whole Gmail conversation), `attachment` (download), `unsubscribe`.
 - `/mcp/<HUB_TOKEN>`: Claude custom connector. Tools: list_accounts, list_folders, search_emails (Gmail search syntax), read_email (does not mark read), mark_read, archive_emails, trash_emails (recoverable), mark_spam, unsubscribe, send_email (only after approval; signature general / itl / none).
 - `/oauth/ms/callback`: Hotmail sign-in return.
 - `/healthz`. Everything else is 404. Logs never contain the token, logins or email text.

@@ -117,6 +117,12 @@ export function applyAction(account, folder, uids, action) {
       const gone = s.rows.filter((r) => set.has(r.uid));
       s.unread = Math.max(0, (s.unread || 0) - gone.filter((r) => r.unread).length);
       s.rows = s.rows.filter((r) => !set.has(r.uid));
+    } else if (action === 'star' || action === 'unstar' || action === 'answered') {
+      for (const r of s.rows) {
+        if (!set.has(r.uid)) continue;
+        if (action === 'answered') { r.answered = true; if (r.unread) s.unread = Math.max(0, (s.unread || 0) - 1); r.unread = false; }
+        else r.starred = action === 'star';
+      }
     } else if (action === 'read' || action === 'unread') {
       for (const r of s.rows) {
         if (!set.has(r.uid)) continue;
@@ -126,6 +132,6 @@ export function applyAction(account, folder, uids, action) {
       }
     }
   }
-  if (action === 'trash' || action === 'archive' || action === 'spam') for (const u of set) reads.delete(readKey(account, folder, u));
+  for (const u of set) reads.delete(readKey(account, folder, u)); // flags changed: re-open fresh next time
   setTimeout(() => syncAccount(acc, true), 1500);
 }

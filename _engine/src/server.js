@@ -48,7 +48,7 @@ app.use((req, res, next) => {
 });
 
 const notFound = (_req, res) => res.status(404).type('text/plain').send('Not found');
-app.get('/healthz', (_req, res) => res.type('text/plain').send('ok v7'));
+app.get('/healthz', (_req, res) => res.type('text/plain').send('ok v8'));
 
 // ---------- Claude connector (stateless Streamable HTTP) ----------
 const guard = (req, res, next) => (tokenMatches(req.params.token) ? next() : notFound(req, res));
@@ -140,7 +140,9 @@ api.use(async (req, res, next) => {
     res.status(401).json({ ok: false, code: 'auth', error: 'Login expired. Reload the page.' });
   }
 });
-api.use(express.json({ limit: '1mb' }));
+const smallJson = express.json({ limit: '1mb' });
+const bigJson = express.json({ limit: '35mb' }); // /send carries attachments
+api.use((req, res, next) => (req.path === '/send' ? bigJson : smallJson)(req, res, next));
 
 const run = (fn) => async (req, res) => {
   try {
@@ -192,7 +194,8 @@ api.get('/search', run(async (req) => {
       query: q.q || undefined,
       folder: q.folder || 'inbox',
       unread_only: q.unread === '1',
-      limit: Math.min(Number(q.limit) || 25, 50),
+      limit: Math.min(Number(q.limit) || 25, 100),
+      before: Number(q.before) || undefined,
     }),
   };
 }));
@@ -214,6 +217,9 @@ const ACTIONS = {
   spam: mail.markSpam,
   read: (a) => mail.markRead({ ...a, read: true }),
   unread: (a) => mail.markRead({ ...a, read: false }),
+  star: (a) => mail.starEmails({ ...a, on: true }),
+  unstar: (a) => mail.starEmails({ ...a, on: false }),
+  inbox: mail.toInbox,
 };
 api.post('/act', run(async (req) => {
   const { action, account, folder, uids } = req.body || {};
@@ -231,6 +237,33 @@ api.get('/whop/overview', run(async (req) => {
 api.post('/whop/product', run(async (req) => ({ product: await whop.updateProduct(req.body?.id, req.body?.fields || {}) })));
 api.post('/whop/promo', run(async (req) => ({ promo: await whop.createPromo(req.body || {}) })));
 api.post('/whop/promo/state', run(async (req) => ({ promo: await whop.setPromo(req.body?.id, Boolean(req.body?.on)) })));
+
+// Reply, reply all, forward and new emails. Sent through the account's own Gmail, so it lands in its Sent folder.
+api.post('/send', run(async (req) => {
+  const b = req.body || {};
+  const result = await mail.sendEmail({
+    account: b.account, to: b.to, cc: b.cc, bcc: b.bcc, subject: b.subject, body: b.body,
+    signature: b.signature || 'general', reply_to: b.reply_to, forward_of: b.forward_of,
+    quote: b.quote !== false, attachments: b.attachments || [],
+  });
+  if (b.reply_to) cache.applyAction(b.account, b.reply_to.folder, [b.reply_to.uid], 'answered');
+  return { result };
+}));
+
+// Whole Gmail conversation, oldest first.
+api.get('/thread', run(async (req) => mail.getThread({ account: req.query.account, thread: req.query.thread })));
+
+// One attachment as a file download.
+api.get('/attachment', async (req, res) => {
+  try {
+    const a = await mail.getAttachment({ account: req.query.account, folder: req.query.folder, uid: Number(req.query.uid), index: Number(req.query.i) });
+    res.setHeader('Content-Type', a.type);
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.name)}`);
+    res.send(a.content);
+  } catch (e) {
+    res.status(400).json({ ok: false, error: mail.cleanError(e) });
+  }
+});
 
 api.post('/unsubscribe', run(async (req) => ({ result: await mail.unsubscribe(req.body || {}) })));
 

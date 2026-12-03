@@ -171,7 +171,7 @@ function hasAttachment(node) {
 const addr = (list) => (list || []).map((a) => (a.name ? `${a.name} <${a.address}>` : a.address)).join(', ');
 
 export async function searchOne(acc, opts) {
-  const limit = Math.min(Math.max(opts.limit || 20, 1), 50);
+  const limit = Math.min(Math.max(opts.limit || 20, 1), 100);
   return withImap(acc, async (client) => {
     const path = await resolveFolder(client, acc, opts.folder);
     const lock = await client.getMailboxLock(path, { readOnly: true });
@@ -193,10 +193,10 @@ export async function searchOne(acc, opts) {
         if (!Object.keys(criteria).length) criteria.all = true;
       }
       const uids = (await client.search(criteria, { uid: true })) || [];
-      const pick = uids.sort((a, b) => b - a).slice(0, limit);
+      const pick = uids.sort((a, b) => b - a).filter((u) => !opts.before || u < opts.before).slice(0, limit);
       if (!pick.length) return { folder: path, total_matches: uids.length, messages: [] };
       const fields = { uid: true, envelope: true, flags: true, bodyStructure: true, internalDate: true, size: true };
-      if (acc.kind === 'gmail') fields.labels = true;
+      if (acc.kind === 'gmail') { fields.labels = true; fields.threadId = true; }
       const messages = [];
       for await (const m of client.fetch(pick, fields, { uid: true })) {
         messages.push({
@@ -208,6 +208,9 @@ export async function searchOne(acc, opts) {
           to: addr(m.envelope?.to),
           subject: m.envelope?.subject || '',
           unread: !m.flags?.has('\\Seen'),
+          starred: !!m.flags?.has('\\Flagged'),
+          answered: !!m.flags?.has('\\Answered'),
+          ...(m.threadId ? { thread: String(m.threadId) } : {}),
           has_attachments: hasAttachment(m.bodyStructure),
           size_kb: Math.round((m.size || 0) / 1024),
           ...(m.labels ? { labels: [...m.labels] } : {}),
@@ -301,7 +304,7 @@ function bestText(parsed) {
 }
 
 async function fetchMessage(client, uid) {
-  const meta = await client.fetchOne(uid, { uid: true, size: true, bodyStructure: true, flags: true }, { uid: true });
+  const meta = await client.fetchOne(uid, { uid: true, size: true, bodyStructure: true, flags: true, ...(client.capabilities.has('X-GM-EXT-1') ? { threadId: true } : {}) }, { uid: true });
   if (!meta) throw new Error(`No message with uid ${uid} in this folder`);
   if (meta.size <= FULL_PARSE_LIMIT) {
     const full = await client.fetchOne(uid, { source: true }, { uid: true });
@@ -312,8 +315,9 @@ async function fetchMessage(client, uid) {
       block,
       text: bestText(parsed),
       html: typeof parsed.html === 'string' ? parsed.html : null,
-      attachments: (parsed.attachments || []).map((a) => ({ name: a.filename || '(no name)', type: a.contentType, size_kb: Math.round(a.size / 1024) })),
+      attachments: (parsed.attachments || []).map((a, i) => ({ i, name: a.filename || '(no name)', type: a.contentType, size_kb: Math.round(a.size / 1024), inline: a.contentDisposition === 'inline' && !!a.cid })),
       flags: meta.flags,
+      thread: meta.threadId,
     };
   }
   // Large message: headers + first text part only.
@@ -329,7 +333,7 @@ async function fetchMessage(client, uid) {
     const body = await streamToString(dl.content);
     text = plain ? body : htmlToText(body);
   }
-  return { parsed, block, text, attachments: [{ name: '(large message: attachments not listed)' }], flags: meta.flags };
+  return { parsed, block, text, attachments: [{ name: '(large message: attachments not listed)' }], flags: meta.flags, thread: meta.threadId };
 }
 
 export async function readEmail({ account, folder, uid, includeHtml = false }) {
@@ -353,7 +357,11 @@ export async function readEmail({ account, folder, uid, includeHtml = false }) {
         date: p.date?.toISOString?.() || null,
         subject: p.subject || '',
         message_id: p.messageId || null,
+        reply_to: p.replyTo?.text || '',
         unread: !m.flags?.has('\\Seen'),
+        starred: !!m.flags?.has('\\Flagged'),
+        answered: !!m.flags?.has('\\Answered'),
+        ...(m.thread ? { thread: String(m.thread) } : {}),
         body,
         attachments: m.attachments,
         ...(includeHtml && m.html && m.html.length < 600000 ? { html: m.html } : {}),
@@ -421,6 +429,83 @@ export const markSpam = ({ account, folder, uids }) =>
     return { done: `moved to ${dest}` };
   });
 
+export const starEmails = ({ account, folder, uids, on = true }) =>
+  changeMessages(account, folder, uids, async (client, _acc, _path, list) => {
+    if (on) await client.messageFlagsAdd(list, ['\\Flagged'], { uid: true });
+    else await client.messageFlagsRemove(list, ['\\Flagged'], { uid: true });
+    return { done: on ? 'starred' : 'star removed' };
+  });
+
+// Back to the Inbox: from Trash, Spam, Archive or Gmail All Mail.
+export const toInbox = ({ account, folder, uids }) =>
+  changeMessages(account, folder, uids, async (client, acc, path, list) => {
+    if (path === 'INBOX') return { done: 'already in Inbox' };
+    const all = acc.kind === 'gmail' ? await specialPath(client, '\\All').catch(() => null) : null;
+    if (all && path === all) {
+      await client.messageFlagsAdd(list, ['\\Inbox'], { uid: true, useLabels: true });
+      return { done: 'back in Inbox' };
+    }
+    await client.messageMove(list, 'INBOX', { uid: true });
+    return { done: 'moved to Inbox' };
+  });
+
+// ---------- conversations (Gmail threads) ----------
+
+export async function getThread({ account, thread }) {
+  const acc = getAccount(account);
+  if (acc.kind !== 'gmail') throw new Error('Conversations work on Gmail accounts only');
+  if (!/^\d+$/.test(String(thread || ''))) throw new Error('Bad thread id');
+  return withImap(acc, async (client) => {
+    const path = await specialPath(client, '\\All');
+    const lock = await client.getMailboxLock(path, { readOnly: true });
+    try {
+      const uids = ((await client.search({ threadId: String(thread) }, { uid: true })) || []).sort((a, b) => a - b).slice(-25);
+      const out = [];
+      for (const uid of uids) {
+        const m = await fetchMessage(client, uid);
+        const p = m.parsed;
+        out.push({
+          account: acc.id, folder: path, uid,
+          from: p.from?.text || '', to: p.to?.text || '', cc: p.cc?.text || '',
+          date: p.date?.toISOString?.() || null, subject: p.subject || '',
+          unread: !m.flags?.has('\\Seen'), starred: !!m.flags?.has('\\Flagged'),
+          body: (m.text || '').slice(0, BODY_LIMIT),
+          ...(m.html && m.html.length < 600000 ? { html: m.html } : {}),
+          attachments: m.attachments,
+        });
+      }
+      out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      return { account: acc.id, thread: String(thread), messages: out };
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+// ---------- attachments ----------
+
+async function loadSource(acc, folder, uid) {
+  return withImap(acc, async (client) => {
+    const path = await resolveFolder(client, acc, folder, 'inbox');
+    const lock = await client.getMailboxLock(path, { readOnly: true });
+    try {
+      const full = await client.fetchOne(Number(uid), { source: true }, { uid: true });
+      if (!full) throw new Error('Message not found (it may have moved)');
+      return simpleParser(full.source);
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+export async function getAttachment({ account, folder, uid, index }) {
+  const acc = getAccount(account);
+  const parsed = await loadSource(acc, folder, uid);
+  const a = (parsed.attachments || [])[Number(index)];
+  if (!a) throw new Error('Attachment not found');
+  return { name: a.filename || 'attachment', type: a.contentType || 'application/octet-stream', content: a.content };
+}
+
 // ---------- sending ----------
 
 async function transportFor(acc) {
@@ -447,32 +532,55 @@ function withSignature(body, sigName = 'general') {
 
 const asList = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(String).filter(Boolean);
 
-export async function sendEmail({ account, to, cc, bcc, subject, body, signature = 'general', reply_to }) {
+const quoteText = (t) => String(t || '').trimEnd().split('\n').map((l) => `> ${l}`).join('\n');
+const whenLine = (d) => (d ? new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '');
+
+// reply_to: { folder, uid } = answer that email (threading + optional quote).
+// forward_of: { folder, uid, include_attachments } = forward that email under the new text.
+// attachments: [{ filename, content (base64), contentType }] uploaded from the page.
+export async function sendEmail({ account, to, cc, bcc, subject, body, signature = 'general', reply_to, forward_of, quote = false, attachments = [] }) {
   const acc = getAccount(account);
   const toList = asList(to);
   if (!toList.length) throw new Error('At least one "to" address is needed');
   let inReplyTo;
   let references;
   let finalSubject = subject;
+  let orig = null;
+  let origRef = null;
   if (reply_to) {
-    const orig = await withImap(acc, async (client) => {
-      const path = await resolveFolder(client, acc, reply_to.folder, 'inbox');
-      const lock = await client.getMailboxLock(path, { readOnly: true });
-      try {
-        const head = await client.fetchOne(Number(reply_to.uid), { headers: true }, { uid: true });
-        if (!head) throw new Error('Original message not found for reply');
-        return simpleParser(head.headers);
-      } finally {
-        lock.release();
-      }
-    });
+    origRef = reply_to;
+    orig = await loadSource(acc, reply_to.folder, reply_to.uid);
     inReplyTo = orig.messageId;
     const refs = Array.isArray(orig.references) ? orig.references : orig.references ? [orig.references] : [];
     references = [...refs, orig.messageId].filter(Boolean);
     if (!finalSubject) finalSubject = /^re:/i.test(orig.subject || '') ? orig.subject : `Re: ${orig.subject || ''}`;
+  } else if (forward_of) {
+    orig = await loadSource(acc, forward_of.folder, forward_of.uid);
+    if (!finalSubject) finalSubject = /^fwd?:/i.test(orig.subject || '') ? orig.subject : `Fwd: ${orig.subject || ''}`;
   }
   if (!finalSubject) throw new Error('A subject is needed');
-  const { text, html } = withSignature(String(body || ''), signature);
+  let { text, html } = withSignature(String(body || ''), signature);
+  if (orig && (forward_of || quote)) {
+    const oText = bestText(orig);
+    const oHtml = typeof orig.html === 'string' ? orig.html.replace(/<\/?(html|head|body)[^>]*>/gi, '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, '') : `<div>${escapeHtml(oText).replace(/\n/g, '<br>')}</div>`;
+    if (forward_of) {
+      const headT = `---------- Forwarded message ---------\nFrom: ${orig.from?.text || ''}\nDate: ${whenLine(orig.date)}\nSubject: ${orig.subject || ''}\nTo: ${orig.to?.text || ''}${orig.cc?.text ? `\nCc: ${orig.cc.text}` : ''}`;
+      text += `\n\n${headT}\n\n${oText}`;
+      html += `<br><div class="gmail_quote">${escapeHtml(headT).replace(/\n/g, '<br>')}<br><br>${oHtml}</div>`;
+    } else {
+      const line = `On ${whenLine(orig.date)}, ${orig.from?.text || ''} wrote:`;
+      text += `\n\n${line}\n${quoteText(oText)}`;
+      html += `<br><div class="gmail_quote"><div>${escapeHtml(line)}</div><blockquote class="gmail_quote" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">${oHtml}</blockquote></div>`;
+    }
+  }
+  const files = (Array.isArray(attachments) ? attachments : []).slice(0, 20).map((a) => ({
+    filename: String(a.filename || 'file'),
+    content: Buffer.from(String(a.content || ''), 'base64'),
+    contentType: a.contentType || undefined,
+  }));
+  if (forward_of && forward_of.include_attachments !== false && orig) {
+    for (const a of orig.attachments || []) files.push({ filename: a.filename || 'attachment', content: a.content, contentType: a.contentType, ...(a.cid ? { cid: a.cid } : {}) });
+  }
   const transport = await transportFor(acc);
   const info = await transport.sendMail({
     from: { name: 'Bachelin Max Etienne', address: acc.email },
@@ -484,8 +592,17 @@ export async function sendEmail({ account, to, cc, bcc, subject, body, signature
     html,
     inReplyTo,
     references,
+    attachments: files,
   });
-  return { account: acc.id, sent: true, message_id: info.messageId, accepted: info.accepted, rejected: info.rejected };
+  if (origRef) {
+    // Mark the original as answered, like Gmail does.
+    withImap(acc, async (client) => {
+      const path = await resolveFolder(client, acc, origRef.folder, 'inbox');
+      const lock = await client.getMailboxLock(path);
+      try { await client.messageFlagsAdd([Number(origRef.uid)], ['\\Answered', '\\Seen'], { uid: true }); } finally { lock.release(); }
+    }).catch(() => {});
+  }
+  return { account: acc.id, sent: true, message_id: info.messageId, accepted: info.accepted, rejected: info.rejected, subject: finalSubject };
 }
 
 // ---------- unsubscribe ----------
