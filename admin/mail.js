@@ -73,6 +73,16 @@
     '#mail .nav .ic{width:16px;text-align:center;color:var(--jd);font-size:12px}#mail .nav[aria-pressed=true] .ic{color:var(--jc)}',
     '#mail .nav .n{margin-left:auto;font:600 11px var(--mono);color:var(--jd)}#mail .nav[aria-pressed=true] .n{color:var(--jc)}',
     '#mail .sep{margin:12px 9px 4px}',
+    '#mail .accs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}',
+    '#mail .pod{--pc:var(--jc);position:relative;overflow:hidden;text-align:left;cursor:pointer;color:var(--jt);background:var(--jp);border:1px solid var(--jl);border-radius:8px;padding:9px 12px;transition:border-color .12s,box-shadow .12s,transform .12s}',
+    '#mail .pod:hover{border-color:var(--jl2);transform:translateY(-1px)}',
+    '#mail .pod[aria-pressed=true]{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc) inset,0 0 22px -8px var(--pc);background:color-mix(in srgb,var(--pc) 10%,var(--jp))}',
+    '#mail .pod .nm{font:700 11px var(--mono);letter-spacing:.14em;color:var(--pc)}',
+    '#mail .pod .ad{font-size:11px;color:var(--jd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}',
+    '#mail .pod .n{font:700 20px/1.15 var(--mono);margin-top:4px;color:#f1fdff}#mail .pod .n small{font-size:9.5px;color:var(--jd);letter-spacing:.14em;margin-left:6px}',
+    '#mail .pod .st{position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--jok);box-shadow:0 0 8px var(--jok)}#mail .pod .st.bad{background:var(--jbad);box-shadow:0 0 8px var(--jbad)}',
+    '#mail .pod .bar2{position:absolute;left:0;bottom:0;height:2px;background:var(--pc);box-shadow:0 0 10px var(--pc)}',
+    '@media (max-width:560px){#mail .accs{grid-template-columns:1fr 1fr}#mail .pod .ad{display:none}}',
     '#mail .acc{--pc:var(--jc)}#mail .acc .ic{width:8px;height:8px;border-radius:50%;background:var(--pc);box-shadow:0 0 8px var(--pc);margin:0 4px}',
     '#mail .acc.bad .ic{background:var(--jbad);box-shadow:0 0 8px var(--jbad)}#mail .acc .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#mail .acc[aria-pressed=true]{background:color-mix(in srgb,var(--pc) 16%,transparent)}',
@@ -251,6 +261,7 @@
         '<button type="button" class="hb" id="mxSync" title="Shift+R"><kbd>⇧R</kbd>Sync</button>' +
         '<div class="stat" id="mxStat" style="width:100%"><span>BOOTING…</span></div>' +
       '</section>' +
+      '<nav class="accs" id="mxAccs" aria-label="Inboxes"></nav>' +
       '<div id="mxWarn"></div>' +
       '<div class="body">' +
         '<nav class="pnl side" id="mxSide"></nav>' +
@@ -271,6 +282,11 @@
     });
     $('mxQ').addEventListener('search', function () { if (!$('mxQ').value && QUERY) { QUERY = ''; drawSide(); load(); } });
     $('mxSync').onclick = function () { sync(); };
+    $('mxAccs').addEventListener('click', function (e) {
+      var a = e.target.closest('[data-acc]'); if (!a) return;
+      POD = a.dataset.acc === POD ? 'all' : a.dataset.acc;
+      SEL = {}; drawSide(); load();
+    });
     $('mxSide').addEventListener('click', function (e) {
       if (e.target.closest('#mxCompose')) return compose({ mode: 'new' });
       if (e.target.closest('#mxNotify')) return askNotify();
@@ -309,14 +325,19 @@
       var n = (v.id === 'all' || v.id === 'unread') && podUnread ? podUnread.toLocaleString('en-GB') : '';
       h += '<button type="button" class="nav" data-f="' + v.id + '" aria-pressed="' + (!QUERY && VIEW === v.id) + '"><span class="ic">' + v.icon + '</span>' + esc(v.label) + '<span class="n">' + n + '</span></button>';
     });
-    h += '<div class="lbl sep">Accounts</div>';
-    h += '<button type="button" class="nav acc" data-acc="all" aria-pressed="' + (POD === 'all') + '"><span class="ic" style="background:var(--jt);box-shadow:none"></span><span class="nm">All inboxes</span><span class="n">' + (total ? total.toLocaleString('en-GB') : '') + '</span></button>';
-    ACC.forEach(function (a) {
-      var bad = a.status !== 'ok';
-      h += '<button type="button" class="nav acc' + (bad ? ' bad' : '') + '" style="--pc:' + color(a.id) + '" data-acc="' + esc(a.id) + '" aria-pressed="' + (POD === a.id) + '" title="' + esc(a.address + (bad ? ' · ' + a.status : '')) + '"><span class="ic"></span><span class="nm">' + esc(accName(a.id)) + '</span><span class="n">' + (bad ? '!' : (a.inbox_unread || 0).toLocaleString('en-GB')) + '</span></button>';
-    });
     if ('Notification' in window && Notification.permission !== 'granted') h += '<button type="button" class="nav" id="mxNotify" style="margin-top:10px"><span class="ic">🔔</span>Alert me on new mail<span class="n"></span></button>';
     $('mxSide').innerHTML = h;
+    var max = Math.max.apply(null, ACC.map(function (a) { return a.inbox_unread || 0; }).concat([1]));
+    var pod = function (id, name, addr, n, pc, bad, w) {
+      return '<button type="button" class="pod" style="--pc:' + pc + '" data-acc="' + esc(id) + '" aria-pressed="' + (POD === id) + '" title="' + esc(addr) + '">' +
+        '<span class="st' + (bad ? ' bad' : '') + '"></span><div class="nm">' + esc(name) + '</div><div class="ad">' + esc(addr) + '</div>' +
+        '<div class="n">' + n + '<small>UNREAD</small></div><span class="bar2" style="width:' + w + '%"></span></button>';
+    };
+    $('mxAccs').innerHTML = pod('all', 'ALL INBOXES', ACC.length + ' accounts together', total.toLocaleString('en-GB'), '#d8f4fb', false, 100) +
+      ACC.map(function (a) {
+        var bad = a.status !== 'ok';
+        return pod(a.id, accName(a.id), a.address + (bad ? ' · ' + a.status : ''), bad ? '—' : (a.inbox_unread || 0).toLocaleString('en-GB'), color(a.id), bad, bad ? 0 : Math.max(4, Math.round(100 * (a.inbox_unread || 0) / max)));
+      }).join('');
     document.title = document.title.replace(/^\(\d[\d,]*\)\s*/, '');
     if (total) document.title = '(' + total.toLocaleString('en-GB') + ') ' + document.title;
   }
