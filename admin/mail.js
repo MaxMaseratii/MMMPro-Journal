@@ -47,6 +47,26 @@
     '#mail .lbl{font:600 10.5px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--jd)}',
     '#mail .pnl{position:relative;background:var(--jp);border:1px solid var(--jl);border-radius:8px}',
     '#mail button{font-family:inherit}',
+    '#mail .pnl:before,#mail .pnl:after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--jc);opacity:.75;pointer-events:none}',
+    '#mail .pnl:before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}',
+    '#mail .pnl:after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-radius:0 0 8px 0}',
+    '#mail .tag{position:absolute;top:-6px;left:18px;padding:0 6px;background:#04080c;z-index:1}',
+    '#mail .hud{display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;align-items:center;padding:18px}',
+    '#mail .core{position:relative;width:160px;height:160px}',
+    '#mail .core svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}',
+    '#mail .spin{transform-origin:80px 80px;animation:mxspin 24s linear infinite}#mail .spin2{transform-origin:80px 80px;animation:mxspin 60s linear infinite reverse}',
+    '@keyframes mxspin{to{transform:rotate(360deg)}}',
+    '#mail .core .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}',
+    '#mail .core .big{font:700 28px/1 var(--mono);color:var(--jc2);text-shadow:0 0 18px rgba(62,232,255,.55)}',
+    '#mail .core .sm{font:600 9.5px/1 var(--mono);letter-spacing:.22em;color:var(--jd);margin-top:6px}',
+    '#mail h2.ttl{margin:0;font:700 19px/1.1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#eafcff}#mail h2.ttl b{color:var(--jc)}',
+    '#mail .hud .stat{margin:8px 0 14px}',
+    '#mail .dot{animation:mxpulse 2s ease-in-out infinite}@keyframes mxpulse{50%{opacity:.35}}',
+    '#mail .cmd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 12px 12px}',
+    '#mail .scan{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--jc),transparent);opacity:0;pointer-events:none}',
+    '#mail .scan.go{animation:mxscan .8s ease-out}@keyframes mxscan{0%{opacity:.9;top:0}100%{opacity:0;top:100%}}',
+    '#mail .lhead{padding-top:14px}',
+    '@media (max-width:1050px){#mail .hud{grid-template-columns:1fr;justify-items:center;text-align:center}#mail .hud .stat{justify-content:center}#mail .hud>div:last-child{width:100%}}',
     /* top bar */
     '#mail .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px}',
     '#mail .brand{font:700 14px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#eafcff;white-space:nowrap}#mail .brand b{color:var(--jc)}',
@@ -65,7 +85,7 @@
     '#mail .hb:disabled{opacity:.5;cursor:wait}',
     /* body grid */
     '#mail .body{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1.35fr);gap:12px;align-items:start}',
-    '#mail .side{padding:10px;display:grid;gap:2px;position:sticky;top:10px}',
+    '#mail .side{padding:16px 10px 10px;display:grid;gap:2px;position:sticky;top:10px}',
     '#mail .compose{width:100%;margin-bottom:8px;padding:11px 12px;font-size:12px}',
     '#mail .nav{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;border-radius:5px;color:#a9c6cf;font-size:13px;padding:7px 9px;cursor:pointer}',
     '#mail .nav:hover{background:rgba(62,232,255,.06);color:#eafcff}',
@@ -112,7 +132,7 @@
     '#mail .empty{padding:34px 18px;text-align:center;color:var(--jd);font:12.5px var(--mono);letter-spacing:.06em}',
     '#mail .err{color:var(--jbad)}',
     /* reader */
-    '#mail .dec{padding:16px 18px;min-height:360px}',
+    '#mail .dec{padding:20px 18px 16px;min-height:360px}',
     '#mail .dec h3{margin:2px 0 10px;font:700 19px/1.3 var(--sans);color:#f3fdff;word-break:break-word}',
     '#mail .bar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--jl)}',
     '#mail .bar .grow{flex:1}',
@@ -255,22 +275,25 @@
   function shell() {
     var st = document.createElement('style'); st.textContent = STYLE; document.head.appendChild(st);
     $('mail').innerHTML =
-      '<section class="pnl top">' +
-        '<div class="brand">MiniMax <b>Mail</b></div>' +
-        '<label class="prompt"><span>›</span><input id="mxQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search all mail · from:whop · is:unread · has:attachment · older_than:7d"></label>' +
-        '<button type="button" class="hb" id="mxSync" title="Shift+R"><kbd>⇧R</kbd>Sync</button>' +
-        '<div class="stat" id="mxStat" style="width:100%"><span>BOOTING…</span></div>' +
+      '<section class="pnl hud"><span class="tag lbl">// mail core</span>' +
+        '<div class="core" id="mxCore"></div>' +
+        '<div style="min-width:0;width:100%"><h2 class="ttl">MiniMax OS <b>· Mail</b></h2>' +
+        '<div class="stat" id="mxStat"><span>BOOTING…</span></div>' +
+        '<nav class="accs" id="mxAccs" aria-label="Inboxes"></nav></div>' +
       '</section>' +
-      '<nav class="accs" id="mxAccs" aria-label="Inboxes"></nav>' +
+      '<section class="pnl cmd"><span class="tag lbl">// command</span>' +
+        '<label class="prompt"><span>›</span><input id="mxQ" type="search" autocomplete="off" spellcheck="false" placeholder="search all mail · from:whop · is:unread · has:attachment · older_than:7d"></label>' +
+        '<button type="button" class="hb" id="mxSync" title="Shift+R"><kbd>⇧R</kbd>Sync</button>' +
+      '</section>' +
       '<div id="mxWarn"></div>' +
       '<div class="body">' +
-        '<nav class="pnl side" id="mxSide"></nav>' +
-        '<section class="pnl lst"><div class="lhead"><input type="checkbox" id="mxAll" aria-label="Select all"><span class="ttl" id="mxTtl">Inbox</span><span class="sp"></span><span id="mxBulk" hidden style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl" id="mxCount"></span>' +
+        '<div class="pnl side"><span class="tag lbl">// folders</span><nav id="mxSide" style="display:contents"></nav></div>' +
+        '<section class="pnl lst"><span class="tag lbl">// inbox stream</span><div class="lhead"><input type="checkbox" id="mxAll" aria-label="Select all"><span class="ttl" id="mxTtl">Inbox</span><span class="sp"></span><span id="mxBulk" hidden style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl" id="mxCount"></span>' +
           '<button type="button" class="hb" data-bulk="read">Read</button><button type="button" class="hb" data-bulk="unread">Unread</button><button type="button" class="hb" data-bulk="star">★</button>' +
           '<button type="button" class="hb" data-bulk="archive">Archive</button><button type="button" class="hb" data-bulk="inbox" id="mxBulkIn">To inbox</button><button type="button" class="hb dg" data-bulk="trash">Trash</button><button type="button" class="hb dg" data-bulk="spam">Spam</button></span>' +
           '<button type="button" class="hb" id="mxReadAll" title="Mark everything in this list as read">✓ All read</button></div>' +
           '<div class="stream" id="mxList"></div></section>' +
-        '<section class="pnl dec" id="mxRead"></section>' +
+        '<section class="pnl dec"><span class="tag lbl">// decoder</span><div class="scan" id="mxScan"></div><div id="mxRead"></div></section>' +
       '</div>' +
       '<details class="pnl conn" id="mxConn"><summary><span class="lbl">// claude link</span> <span style="margin-left:8px;color:var(--jc);font-weight:700">Claude connector</span> <span style="color:var(--jd);font-size:12.5px">— lets Claude read, clean and answer every inbox</span></summary><div class="in" id="mxConnIn"></div></details>' +
       '<div class="keys"><kbd>C</kbd>new <kbd>R</kbd>reply <kbd>A</kbd>reply all <kbd>F</kbd>forward <kbd>/</kbd>search <kbd>J</kbd><kbd>K</kbd>move <kbd>Enter</kbd>open <kbd>X</kbd>select <kbd>S</kbd>star <kbd>E</kbd>archive <kbd>#</kbd>trash <kbd>U</kbd>unread <kbd>⇧R</kbd>sync <kbd>Esc</kbd>close <kbd>Ctrl</kbd>+<kbd>Enter</kbd>send</div>';
@@ -327,6 +350,7 @@
     });
     if ('Notification' in window && Notification.permission !== 'granted') h += '<button type="button" class="nav" id="mxNotify" style="margin-top:10px"><span class="ic">🔔</span>Alert me on new mail<span class="n"></span></button>';
     $('mxSide').innerHTML = h;
+    drawCore(total);
     var max = Math.max.apply(null, ACC.map(function (a) { return a.inbox_unread || 0; }).concat([1]));
     var pod = function (id, name, addr, n, pc, bad, w) {
       return '<button type="button" class="pod" style="--pc:' + pc + '" data-acc="' + esc(id) + '" aria-pressed="' + (POD === id) + '" title="' + esc(addr) + '">' +
@@ -340,6 +364,29 @@
       }).join('');
     document.title = document.title.replace(/^\(\d[\d,]*\)\s*/, '');
     if (total) document.title = '(' + total.toLocaleString('en-GB') + ') ' + document.title;
+  }
+
+  function drawCore(total) {
+    var ok = ACC.filter(function (a) { return a.status === 'ok'; });
+    var C = 2 * Math.PI * 62, off = 0, segs = '';
+    ok.forEach(function (a) {
+      var share = total ? (a.inbox_unread || 0) / total : 1 / Math.max(ok.length, 1);
+      var len = Math.max(share * C - 4, 2);
+      segs += '<circle cx="80" cy="80" r="62" fill="none" stroke="' + color(a.id) + '" stroke-width="7" stroke-dasharray="' + len.toFixed(1) + ' ' + (C - len).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 80 80)" style="filter:drop-shadow(0 0 5px ' + color(a.id) + ')"/>';
+      off += share * C;
+    });
+    var ticks = '';
+    for (var i = 0; i < 60; i++) {
+      var g = i * 6 * Math.PI / 180, r1 = 74, r2 = i % 5 ? 77 : 80;
+      ticks += '<line x1="' + (80 + r1 * Math.cos(g)).toFixed(1) + '" y1="' + (80 + r1 * Math.sin(g)).toFixed(1) + '" x2="' + (80 + r2 * Math.cos(g)).toFixed(1) + '" y2="' + (80 + r2 * Math.sin(g)).toFixed(1) + '" stroke="rgba(62,232,255,' + (i % 5 ? '.25' : '.6') + ')" stroke-width="1"/>';
+    }
+    $('mxCore').innerHTML =
+      '<svg viewBox="0 0 160 160" aria-hidden="true">' +
+        '<g class="spin2">' + ticks + '</g>' +
+        '<circle cx="80" cy="80" r="62" fill="none" stroke="rgba(62,232,255,.08)" stroke-width="7"/>' + segs +
+        '<g class="spin"><circle cx="80" cy="80" r="50" fill="none" stroke="rgba(62,232,255,.35)" stroke-width="1" stroke-dasharray="3 6"/></g>' +
+        '<circle cx="80" cy="80" r="42" fill="rgba(62,232,255,.05)" stroke="rgba(62,232,255,.25)"/>' +
+      '</svg><div class="ctr"><div class="big">' + (ok.length ? total.toLocaleString('en-GB') : '—') + '</div><div class="sm">UNREAD</div></div>';
   }
 
   function drawStat() {
@@ -570,7 +617,8 @@
     $('mail').classList.add('reading');
     var row = rowBy(k);
     drawList();
-    var box = $('mxRead');
+    var box = $('mxRead'), sc = $('mxScan');
+    sc.classList.remove('go'); void sc.offsetWidth; sc.classList.add('go');
     if (!READS[k]) box.innerHTML = (row ? '<h3>' + esc(row.subject || '(no subject)') + '</h3>' + meta(row, row.account) : '') + '<div class="sk" style="width:90%;margin-top:22px"></div><div class="sk" style="width:75%"></div><div class="sk" style="width:82%"></div>';
     prefetch(k).then(function (m) {
       if (OPEN !== k) return;
