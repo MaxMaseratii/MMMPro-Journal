@@ -8,7 +8,7 @@
   var LAZY = {
     crm: '/admin/crm.js?v=20261126k',
     haiti: '/admin/haiti.js?v=20261202a',
-    mail: '/admin/mail.js?v=20261203p',
+    mail: '/admin/mail.js?v=20261203t',
     strat: '/admin/strategy.js?v=20261203a',
     tv: '/admin/tv.js?v=20261203b',
     whop: '/admin/whop.js?v=' + V
