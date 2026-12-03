@@ -313,9 +313,9 @@ function render(){
     ? '<li>Group <b>4. Plan · Pick by Goal</b>: choose <code>' + goalOpt + '</code>. That ticks the right setups for you.</li>'
     : '<li>Group <b>4. Plan · Pick by Goal</b>: choose <code>Custom · My Ticks</code>, then tick only <b>' + exact + '</b> and untick the rest. Your working hours do not fit a ready-made plan, so this one is hand-picked for you.</li>';
   if (anyEdge){
-    st += '<li>Group <b>15. Referee · Talk to MMM Pro Edge</b>: set <b>Edge Referee</b> to <code>Confirm Only · Edge must agree</code>.</li>';
-    st += '<li>Still in group 15, click <b>Edge Signal</b> and pick <code>MMM Pro Edge: Edge Signal</code> from the list. Do the same for <b>Edge Stop Pts</b> and <b>Edge Target Pts</b>.</li>';
-    st += '<li>Check the guide box on your chart. Line <b>0b</b> must say <b>LINKED</b>. If it says NOT LINKED, step 7 did not take.</li>';
+    st += '<li>Group <b>15. Referee · Talk to MMM Pro Edge</b>: set <b>Edge Referee</b> to <code>Edge First · stand down when Edge fires</code>. This is the mode the numbers above were tested with.</li>';
+    st += '<li>Still in group 15, fill the 4 lines. <b>Edge · entry strategy</b>: pick <code>MMM Pro Edge: Log · entry strategy</code>. <b>Edge · entry side</b>: <code>Log · entry side</code>. <b>Edge · entry price</b>: <code>Log · entry price</code>. <b>Edge · stop</b>: <code>Log · stop</code>.</li>';
+    st += '<li>Check the guide box on your chart. Line <b>0b</b> must say <b>LINKED</b>. If it says NOT LINKED, one of the 4 lines still says close. Pick it again.</li>';
   }
   st += '<li>Right-click the chart, <b>Add alert</b>, condition <b>MMM ONE</b>, <code>Any alert() function call</code>. Leave the message empty.</li>';
   st += '<li>Trade the ENTRY tag exactly: that price, that stop, that size. Stop for the day after 2 wins or 2 losses.</li>';

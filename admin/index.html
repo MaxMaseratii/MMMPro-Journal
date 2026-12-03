@@ -273,7 +273,7 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
 <div id="mmm-footer"></div>
 <script src="/assets/mmm-config.js"></script>
 <script src="/assets/mmm-geo.js"></script>
-<script src="/admin/jarvis.js?v=20261203a"></script>
+<script src="/admin/jarvis.js?v=20261203b"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -669,7 +669,7 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
 /* admin tabs: Members · V.I.P · CRM (they show once the admin login is confirmed) */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var main = $('app'), tabs = $('atabs'), TABS = { members: ['Members', 'Everyone registered on the website and the journal.'], vip: ['V.I.P', 'Your master code, private sign-up links and member codes.'], whop: ['Whop', 'Live store control: edit products, run promo codes, catch failed renewals. Daily charts below.'], crm: ['CRM', 'Everything in one place: money, targets, content and what needs you.'], prop: ['Prop firms', 'Money and link clicks from /prop-firms/, then offers, direct links and the daily checks.'], haiti: ['Ayiti P2P', 'The USDT marketplace in Haiti: ID checks, disputes, orders, ads, users and limits.'], mail: ['Mail', 'Every inbox in one place. Read, clean and unsubscribe, and plug them all into Claude.'], strat: ['MMM Personal Strategy', 'MMM ONE on the paid members page (/mmm-personal/), now reached from the V.I.P area and gated on MMM Pro. CB moved to the free strategy book.'], terminal: ['Backtest Terminal', 'Every test, every strategy card and every published indicator in one research archive. Add new tests and export them.'], social: ['MMM SOCIAL+', 'Your own publisher. Write, approve, and post straight to Facebook, Instagram, YouTube, Bluesky, Telegram and Discord. Every business keeps its own pages.'] };
+  var main = $('app'), tabs = $('atabs'), TABS = { members: ['Members', 'Everyone registered on the website and the journal.'], vip: ['V.I.P', 'Your master code, private sign-up links and member codes.'], whop: ['Whop', 'Live store control: edit products, run promo codes, catch failed renewals. Daily charts below.'], crm: ['CRM', 'Everything in one place: money, targets, content and what needs you.'], prop: ['Prop firms', 'Money and link clicks from /prop-firms/, then offers, direct links and the daily checks.'], haiti: ['Ayiti P2P', 'The USDT marketplace in Haiti: ID checks, disputes, orders, ads, users and limits.'], mail: ['Mail', 'Every inbox in one place. Read, clean and unsubscribe, and plug them all into Claude.'], strat: ['MMM Personal Strategy', 'Two separate pages: your own private page, and the page paid members see. Members get new work only when you say push.'], terminal: ['Backtest Terminal', 'Every test, every strategy card and every published indicator in one research archive. Add new tests and export them.'], social: ['MMM SOCIAL+', 'Your own publisher. Write, approve, and post straight to Facebook, Instagram, YouTube, Bluesky, Telegram and Discord. Every business keeps its own pages.'] };
   var SUB = $('sub').textContent;
   function pick(t, push) {
     if (!TABS[t]) t = 'members';

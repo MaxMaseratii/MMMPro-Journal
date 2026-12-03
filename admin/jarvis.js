@@ -9,7 +9,7 @@
     crm: '/admin/crm.js?v=20261126k',
     haiti: '/admin/haiti.js?v=20261202a',
     mail: '/admin/mail.js?v=20261120a',
-    strat: '/admin/strategy.js?v=20261116b',
+    strat: '/admin/strategy.js?v=20261203a',
     whop: '/admin/whop.js?v=' + V
   };
   var loading = {};

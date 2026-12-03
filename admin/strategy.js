@@ -1,17 +1,23 @@
-/* Admin · MMM Personal Strategy tab (Nov 25 2026).
-   The page moved to maxmaserati.com/mmm-personal/: its content and pictures are stored ENCRYPTED and open only for the
-   admin login or a paying Whop member ("MMM Personal Strategy · Read Access": $10 first month then $4.99 / 30 days, or $100 lifetime).
-   This tab shows that page inside the admin. */
+/* Admin · MMM Personal Strategy tab (Dec 3 2026).
+   Two SEPARATE pages, no page inside a page:
+   1. /admin/personal/  = Max's own private page. New work lands here first.
+   2. /mmm-personal/    = what paying members see. It changes only after a "push" (tools/personal-draft.mjs push). */
 (function () {
   'use strict';
   var done = false;
   window.MMMStrategy = function () {
     if (done) return; done = true;
     var box = document.getElementById('stx'); if (!box) return;
-    box.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">' +
-      '<a class="btn" href="/mmm-personal/" target="_blank" rel="noopener">Open full screen</a>' +
-      '<span style="color:var(--mute);font-size:13.5px">Your own strategy page (MMM ONE). It opens with your admin login, no payment. Members see the same page after paying on Whop: <a href="https://whop.com/checkout/plan_FmSImcTSTpHtj" target="_blank" rel="noopener">monthly $10 → $4.99</a> · ' +
-      '<a href="https://whop.com/checkout/ch_gEVsCTqdcJjBXO6/" target="_blank" rel="noopener">lifetime $100</a> · the indicators come with <a href="https://whop.com/checkout/plan_YlacP2u8BmLXz" target="_blank" rel="noopener">MMM Pro $79.99</a></span></div>' +
-      '<iframe src="/mmm-personal/" title="MMM Personal Strategy" style="width:100%;height:85vh;border:1px solid var(--rule2);background:#0b0f12" loading="lazy"></iframe>';
+    var card = 'border:1px solid var(--rule2);border-radius:10px;padding:18px;display:grid;gap:10px;background:var(--sheet,transparent)';
+    box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">' +
+      '<div style="' + card + '"><b style="font-size:17px">1. My personal page · private</b>' +
+      '<span style="color:var(--mute);font-size:14px;line-height:1.5">Only your admin login opens it. New tests and new sections go here first. It opens in its own tab, so there is one header only.</span>' +
+      '<span style="color:var(--mute);font-size:13.5px"><b>Waiting here, not pushed yet:</b> MMM ONE + MMM Pro Edge on one chart (how to link them + the 6 mix results).</span>' +
+      '<a class="btn gold" href="/admin/personal/" target="_blank" rel="noopener">Open my page</a></div>' +
+      '<div style="' + card + '"><b style="font-size:17px">2. Members page · what paid users see</b>' +
+      '<span style="color:var(--mute);font-size:14px;line-height:1.5">MMM Pro members and page-plan members. It stays as it is until you tell Claude "push my personal page to members".</span>' +
+      '<span style="color:var(--mute);font-size:13.5px">Plans: <a href="https://whop.com/checkout/plan_YlacP2u8BmLXz" target="_blank" rel="noopener">MMM Pro $79.99</a> · ' +
+      '<a href="https://whop.com/checkout/plan_FmSImcTSTpHtj" target="_blank" rel="noopener">page monthly $10 → $4.99</a> · <a href="https://whop.com/checkout/ch_gEVsCTqdcJjBXO6/" target="_blank" rel="noopener">lifetime $100</a></span>' +
+      '<a class="btn" href="/mmm-personal/" target="_blank" rel="noopener">Open the members page</a></div></div>';
   };
 })();
