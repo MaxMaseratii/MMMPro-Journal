@@ -10,6 +10,7 @@
     haiti: '/admin/haiti.js?v=20261202a',
     mail: '/admin/mail.js?v=20261120a',
     strat: '/admin/strategy.js?v=20261203a',
+    tv: '/admin/tv.js?v=20261203a',
     whop: '/admin/whop.js?v=' + V
   };
   var loading = {};
