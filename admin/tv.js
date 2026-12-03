@@ -48,10 +48,32 @@
       var open = function (k) { return fetch('/admin/tv/vault.enc', { cache: 'no-store' }).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return gcmOpen(k, new Uint8Array(b)); }); };
       if (saved) return open(b64(saved)).catch(function () { return unwrap().then(function (k) { fsSave(btoa(String.fromCharCode.apply(null, k))); return open(k); }); });
       return unwrap().then(function (k) { fsSave(btoa(String.fromCharCode.apply(null, k))); return open(k); });
-    }).then(function (buf) { D = JSON.parse(new TextDecoder().decode(buf)); draw(); }).catch(function (e) {
+    }).then(function (buf) { D = JSON.parse(new TextDecoder().decode(buf)); return updates(); }).then(function () { draw(); }).catch(function (e) {
       say(e && e.message === 'notadmin' ? 'This hub opens only for the admin login.' : e && e.message === 'master'
         ? 'The hub key was locked with an older master code. Tell Claude: "re-lock the TradingView hub".' : 'Could not open the hub. Reload the page. If it stays, tell Claude: "the TradingView hub does not open".');
     });
+  }
+
+  /* ---------- daily updates written by the scheduled brain (locked with the public key, opened with the key inside the vault) ---------- */
+  function updates() {
+    if (!D.updKey) return Promise.resolve();
+    return fetch('/admin/tv/updates/index.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { files: [] }; }).then(function (ix) {
+      var files = (ix.files || []).slice(-90); if (!files.length) return;
+      return crypto.subtle.importKey('jwk', D.updKey, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']).then(function (pk) {
+        return files.reduce(function (p, f) {
+          return p.then(function () { return fetch('/admin/tv/updates/' + f, { cache: 'no-store' }).then(function (r) { return r.json(); }); }).then(function (j) {
+            return crypto.subtle.decrypt({ name: 'RSA-OAEP' }, pk, b64(j.k)).then(function (k) { return gcmOpen(new Uint8Array(k), b64(j.d)); });
+          }).then(function (buf) { merge(JSON.parse(new TextDecoder().decode(buf))); }).catch(function () {});
+        }, Promise.resolve());
+      });
+    }).catch(function () {});
+  }
+  function merge(u) {
+    var by = {}; D.scripts.forEach(function (s) { by[s.id] = s; });
+    (u.add || []).forEach(function (s) { if (s && s.id && !by[s.id]) { s.inbox = s.inbox || []; s.bugs = s.bugs || []; s.fix = s.fix || null; D.scripts.push(s); by[s.id] = s; } });
+    Object.keys(u.scripts || {}).forEach(function (id) { var s = by[id], n = u.scripts[id]; if (s && n) Object.keys(n).forEach(function (k) { s[k] = n[k]; }); });
+    if (u.totals) Object.keys(u.totals).forEach(function (k) { D.totals[k] = u.totals[k]; });
+    if (u.updated) D.updated = u.updated;
   }
 
   /* ---------- helpers ---------- */
