@@ -33,7 +33,8 @@
   /* ---------- networks ---------- */
   var E = encodeURIComponent;
   var GRAPH = 'https://graph.facebook.com/v21.0';
-  var FB_APP = '1107484722267711';
+  var FB_APP = '1651598680031745';   /* MMM SOCIAL PLUS (Business app: Pages + Instagram). Old login-only app was 1107484722267711 */
+  var G_CLIENT = '560374752573-3g9pc65kahk9eqo2774vs0qc3dkfrfvh.apps.googleusercontent.com';   /* MMM SOCIAL PLUS web (Google sign-in for YouTube). Public ID, no secret. */
   var META_SCOPES = 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,read_insights,business_management,instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_insights';
   var YT_SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/youtube.readonly';
 
@@ -648,6 +649,7 @@
     ui.pending = { accId: a.id, net: a.net, biz: b.id };
     if (n.direct === 'meta') return popup('https://www.facebook.com/v21.0/dialog/oauth?client_id=' + FB_APP + '&redirect_uri=' + E(REDIRECT) + '&response_type=token&display=popup&state=meta:' + uid() + '&scope=' + META_SCOPES + (fresh ? '&auth_type=reauthenticate' : ''));
     if (n.direct === 'google') {
+      if (!S.gclient) S.gclient = G_CLIENT;
       if (!S.gclient) return modal('<div class="mhd">' + icon('youtube') + '<h3>One-time YouTube setup</h3><button class="x" data-act="mclose">×</button></div><div class="mbd"><p style="margin-top:0">YouTube sign-in needs the MMM SOCIAL+ Google client ID once. After that, connecting is one click for every channel.</p><div class="field"><label>Google client ID</label><input class="in" id="gcl" placeholder="123…apps.googleusercontent.com"></div><p class="hint">Google Cloud → APIs &amp; Services → Credentials → OAuth client (Web). Allowed redirect: ' + REDIRECT + '. Turn on YouTube Data API v3.</p></div><div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savegcl">Save and continue</button></div>');
       return popup('https://accounts.google.com/o/oauth2/v2/auth?client_id=' + E(S.gclient) + '&redirect_uri=' + E(REDIRECT) + '&response_type=token&include_granted_scopes=true&state=google:' + uid() + '&scope=' + E(YT_SCOPES) + (fresh ? '&prompt=select_account%20consent' : ''));
     }
@@ -781,7 +783,7 @@
   function settingsModal() {
     modal('<div class="mhd"><h3>Settings</h3><button class="x" data-act="mclose">×</button></div><div class="mbd">' +
       '<div class="field"><label>AI draft key (Anthropic)</label><input class="in" id="sAi" type="password" autocomplete="off" value="' + esc(K._ai || '') + '" placeholder="sk-ant-…"><span class="hint">Stays in this browser. Empty = the built-in quick draft.</span></div>' +
-      '<div class="field"><label>Google client ID (YouTube)</label><input class="in" id="sG" value="' + esc(S.gclient || '') + '" placeholder="…apps.googleusercontent.com"></div>' +
+      '<div class="field"><label>Google client ID (YouTube)</label><input class="in" id="sG" value="' + esc(S.gclient || G_CLIENT) + '" placeholder="…apps.googleusercontent.com"></div>' +
       '<div class="secttl">Your data</div><div class="row"><button class="ghost sm" data-act="export">Download backup</button><label class="ghost sm" style="cursor:pointer">Restore backup<input type="file" id="imp" accept=".json" hidden></label></div><p class="hint">Backups never contain sign-in tokens or keys.</p></div>' +
       '<div class="mft"><button class="ghost" data-act="mclose">Cancel</button><button class="primary" data-act="savesettings">Save</button></div>');
     $('#imp').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; f.text().then(function (t) { try { var d = JSON.parse(t); if (!d.businesses) throw 0; S = d; save(); ui.biz = S.businesses[0].id; ui.view = 'week'; closeModal(); render(); toast('Backup restored.'); } catch (x) { toast('That file is not a Social+ backup.'); } }); });
