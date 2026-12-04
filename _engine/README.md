@@ -32,3 +32,14 @@ After the first deploy, put the service address in `/assets/mmm-config.js` → `
 - `/mcp/<HUB_TOKEN>`: Claude custom connector. Tools: list_accounts, list_folders, search_emails (Gmail search syntax), read_email (does not mark read), mark_read, archive_emails, trash_emails (recoverable), mark_spam, unsubscribe, send_email (only after approval; signature general / itl / none).
 - `/oauth/ms/callback`: Hotmail sign-in return.
 - `/healthz`. Everything else is 404. Logs never contain the token, logins or email text.
+
+## Money tab (admin → Money)
+Routes: `/api/fin/boot`, `/api/fin/sync`, `/api/fin/banks`, `/api/fin/bank/start|finish|remove`, `/api/fin/plan`, `/api/fin/import`, `/api/fin/import/remove`.
+Optional environment values (each one turns on a source):
+- `EB_APP_ID`, `EB_PRIVATE_KEY` — Enable Banking app (UK open banking, read only). Redirect URL: `https://www.maxmaserati.com/admin/` (or set `EB_REDIRECT_URL`).
+- `WISE_API_TOKEN` — Wise read-only personal token.
+- `MERCURY_API_TOKEN` — Mercury read-only token (US bank).
+- `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET` — PayPal live REST app with Transaction search.
+- `WHOP_API_KEY` — already used; also reads Whop card transactions, balance and sales.
+Data is saved in Firestore at `users/{uid}/finance/*` with the admin's own login. Rule needed:
+`match /users/{uid}/finance/{doc} { allow read, write: if request.auth != null && request.auth.uid == uid; }`

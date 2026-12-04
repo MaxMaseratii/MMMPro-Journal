@@ -12,6 +12,7 @@ import * as ms from './ms.js';
 import * as cache from './cache.js';
 import * as whop from './whop.js';
 import * as personal from './personal.js';
+import * as fin from './finance.js';
 import { messagePage } from './admin.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -48,7 +49,7 @@ app.use((req, res, next) => {
 });
 
 const notFound = (_req, res) => res.status(404).type('text/plain').send('Not found');
-app.get('/healthz', (_req, res) => res.type('text/plain').send('ok v8'));
+app.get('/healthz', (_req, res) => res.type('text/plain').send('ok v9'));
 
 // ---------- Claude connector (stateless Streamable HTTP) ----------
 const guard = (req, res, next) => (tokenMatches(req.params.token) ? next() : notFound(req, res));
@@ -135,6 +136,7 @@ api.use(async (req, res, next) => {
     if (!ADMIN_EMAILS.includes(email)) return res.status(403).json({ ok: false, code: 'notadmin', email });
     if (!payload.email_verified) return res.status(403).json({ ok: false, code: 'unverified', email });
     req.admin = email;
+    req.fin = { uid: String(payload.user_id || payload.sub), token: m[1] };
     next();
   } catch {
     res.status(401).json({ ok: false, code: 'auth', error: 'Login expired. Reload the page.' });
@@ -142,7 +144,7 @@ api.use(async (req, res, next) => {
 });
 const smallJson = express.json({ limit: '1mb' });
 const bigJson = express.json({ limit: '35mb' }); // /send carries attachments
-api.use((req, res, next) => (req.path === '/send' ? bigJson : smallJson)(req, res, next));
+api.use((req, res, next) => (req.path === '/send' || req.path === '/fin/import' ? bigJson : smallJson)(req, res, next));
 
 const run = (fn) => async (req, res) => {
   try {
@@ -271,6 +273,27 @@ api.get('/ms/connect', run(async () => {
   if (!ms.msConfigured()) throw new Error('Add MS_CLIENT_ID and MS_CLIENT_SECRET first.');
   return { url: ms.authUrl(ACCOUNTS.find((a) => a.kind === 'outlook')?.email) };
 }));
+
+// ---------- Money Center (Finance tab) ----------
+const psuOf = (req) => ({ ip: req.ip, ua: req.headers['user-agent'] || '' });
+api.get('/fin/boot', run(async (req) => ({ ...(await fin.assemble(req.fin)), syncing: fin.syncing(req.fin) })));
+api.post('/fin/sync', run(async (req) => {
+  const job = fin.sync(req.fin, { force: Boolean(req.body?.force), psu: psuOf(req), only: req.body?.only });
+  // Answer within ~25 s; if banks are slow, the page asks again and gets the rest.
+  await Promise.race([job, new Promise((r) => setTimeout(r, 25000))]);
+  return { ...(await fin.assemble(req.fin)), syncing: fin.syncing(req.fin) };
+}));
+api.get('/fin/banks', run(async (req) => ({ banks: await fin.bankList(req.query.country || 'GB') })));
+api.post('/fin/bank/start', run(async (req) => fin.bankStart(req.fin, req.body || {})));
+api.post('/fin/bank/finish', run(async (req) => {
+  const r = await fin.bankFinish(req.fin, req.body || {}, psuOf(req));
+  await Promise.race([fin.sync(req.fin, { psu: psuOf(req), only: r.id }), new Promise((x) => setTimeout(x, 25000))]);
+  return { connected: r, ...(await fin.assemble(req.fin)) };
+}));
+api.post('/fin/bank/remove', run(async (req) => fin.bankRemove(req.fin, req.body?.id)));
+api.post('/fin/plan', run(async (req) => ({ plan: await fin.editPlan(req.fin, req.body || {}) })));
+api.post('/fin/import', run(async (req) => fin.importRows(req.fin, req.body || {})));
+api.post('/fin/import/remove', run(async (req) => fin.removeImport(req.fin, req.body?.id)));
 
 app.use('/api', api);
 
