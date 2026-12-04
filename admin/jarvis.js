@@ -4,12 +4,12 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var V = '20261204p';
+  var V = '20261204r';
   var LAZY = {
     crm: '/admin/crm.js?v=20261126k',
     haiti: '/admin/haiti.js?v=20261202a',
     mail: '/admin/mail.js?v=20261204h',
-    finance: '/admin/finance.js?v=20261204q',
+    finance: '/admin/finance.js?v=20261204r',
     strat: '/admin/strategy.js?v=20261203a',
     tv: '/admin/tv.js?v=20261203b',
     whop: '/admin/whop.js?v=' + V

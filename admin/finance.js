@@ -164,7 +164,7 @@
       '<div class="wp top"><div><div class="lb">MiniMax OS · <b>Money Center</b></div><h2>Every pound, one screen</h2></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="finSt">Loading…</span><button class="btn pri" id="finSync" type="button">Sync now</button></div></div>' +
       '<div class="ks" id="finK"></div>' +
-      '<div class="tabs" role="tablist" id="finTabs">' + [['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tabs" role="tablist" id="finTabs">' + [['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="finBody"><div class="wp"><p class="note">Loading your money…</p></div></div></div>';
     $('finTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
     $('finSync').addEventListener('click', function () { sync(true); });
@@ -252,8 +252,15 @@
     else if (VIEW === 'connect') body.innerHTML = viewConnect();
     else if (VIEW === 'reports') body.innerHTML = viewReports();
     else if (VIEW === 'plan') body.innerHTML = viewPlan();
+    else if (VIEW === 'prop') body.innerHTML = viewProp();
     else body.innerHTML = viewOverview();
-    [].forEach.call(document.querySelectorAll('#fin .hscroll'), function (el) { el.scrollLeft = el.scrollWidth; }); // newest months in view first
+    [].forEach.call(document.querySelectorAll('#fin .hscroll'), function (el) {
+      el.scrollLeft = el.scrollWidth; // newest months in view first
+      el.style.cursor = 'grab'; var sx = null, sl = 0;
+      el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') return; sx = e.clientX; sl = el.scrollLeft; el.style.cursor = 'grabbing'; });
+      window.addEventListener('pointermove', function (e) { if (sx !== null) el.scrollLeft = sl - (e.clientX - sx); });
+      window.addEventListener('pointerup', function () { sx = null; el.style.cursor = 'grab'; });
+    });
   }
   function k(v, l, sub, cls) { return '<div class="k ' + cls + '"><b>' + v + '</b><span>' + esc(l) + '</span><i>' + esc(sub) + '</i></div>'; }
 
@@ -285,6 +292,75 @@
       '<div class="wp"><div class="lb"><b>6 months</b> · money in vs money out</div>' + chart() + '</div></div>';
   }
 
+
+  /* ---------- Prop firms: every pound in and out, by firm, year and month ---------- */
+  var FIRMS = [[/topstep|patak/i, 'Topstep'], [/fast ?track|\bftt\b/i, 'Fast Track Trading (FTT)'], [/apex/i, 'Apex Trader Funding'], [/phidias/i, 'Phidias'], [/my ?funded|mffu/i, 'MyFundedFutures'], [/tradeify/i, 'Tradeify'], [/tradeday/i, 'TradeDay'], [/take ?profit/i, 'Take Profit Trader'], [/funding ?ticks/i, 'FundingTicks'], [/lucid/i, 'Lucid Trading'], [/alpha ?futures/i, 'Alpha Futures'], [/bulenox/i, 'Bulenox'], [/earn2trade/i, 'Earn2Trade'], [/funded ?next/i, 'FundedNext'], [/top ?one/i, 'Top One Futures'], [/goat/i, 'GOAT Funded'], [/rise/i, 'Rise (payout)']];
+  function firmOf(r) { var t = r.n + ' ' + (r.x || ''); for (var i = 0; i < FIRMS.length; i++) if (FIRMS[i][0].test(t)) return FIRMS[i][1]; return r.n; }
+  var PF = { firm: '' };
+  function propRows() { return D.rows.filter(function (r) { return !r.hidden && (r.cat === 'Prop firms' || (r.cat === 'Income' && r.it === 'Prop firm payouts')); }); }
+  function viewProp() {
+    var rows = propRows();
+    var spent = 0, paid = 0, nBuy = 0, nPay = 0, firms = {}, years = {}, months = {};
+    rows.forEach(function (r) {
+      var f = firmOf(r), y = r.d.slice(0, 4), m = r.d.slice(0, 7), isPay = r.cat === 'Income', v = Math.abs(r.gbp);
+      var F = firms[f] || (firms[f] = { f: f, spent: 0, paid: 0, nb: 0, np: 0, first: r.d, last: r.d });
+      var Y = years[y] || (years[y] = { spent: 0, paid: 0 }); var M = months[m] || (months[m] = { spent: 0, paid: 0, firms: {} });
+      if (isPay) { paid += v; nPay++; F.paid += v; F.np++; Y.paid += v; M.paid += v; }
+      else { var sp = -r.gbp; spent += sp; if (sp > 0) { nBuy++; F.nb++; } F.spent += sp; Y.spent += sp; M.spent += sp; }
+      M.firms[f] = 1; if (r.d < F.first) F.first = r.d; if (r.d > F.last) F.last = r.d;
+    });
+    var net = paid - spent;
+    var since25 = rows.filter(function (r) { return r.d >= '2025-01-01'; }).reduce(function (s2, r) { return s2 + (r.cat === 'Income' ? Math.abs(r.gbp) : r.gbp); }, 0);
+    var mk = Object.keys(months).sort();
+    // every month from the first to now, so the chart has no gaps
+    var all = []; if (mk.length) { var x = mk[0], end = monthKey(new Date()); while (x <= end && all.length < 200) { all.push(x); x = addMonths(x, 1); } }
+    var run = 0, cum = all.map(function (m) { var M = months[m] || { spent: 0, paid: 0 }; run += M.paid - M.spent; return run; });
+    // chart: monthly bars (payouts up, costs down) + running total line, every month fits the width
+    var W = 1000, H = 300, padL = 54, padB = 26, top = 14, n = Math.max(1, all.length), bw = (W - padL - 6) / n;
+    var maxBar = Math.max.apply(null, [10].concat(all.map(function (m) { var M = months[m] || {}; return Math.max(M.paid || 0, M.spent || 0); })));
+    var cMax = Math.max.apply(null, [10].concat(cum.map(Math.abs)));
+    var mid = top + (H - top - padB) / 2, half = (H - top - padB) / 2;
+    var yB = function (v) { return mid - v / maxBar * half; }, yC = function (v) { return mid - v / cMax * half; };
+    var bars = all.map(function (m, i) {
+      var M = months[m] || { spent: 0, paid: 0 }, x0 = padL + i * bw;
+      var t = monthName(m) + ' · costs ' + gbp0(M.spent) + ' · payouts ' + gbp0(M.paid) + ' · running ' + gbp0(cum[i]);
+      return '<g class="pm" data-pm="' + m + '"><rect x="' + x0 + '" y="' + top + '" width="' + bw + '" height="' + (H - top - padB) + '" fill="transparent"><title>' + t + '</title></rect>' +
+        (M.paid ? '<rect x="' + (x0 + bw * 0.15) + '" y="' + yB(M.paid) + '" width="' + bw * 0.7 + '" height="' + (mid - yB(M.paid)) + '" fill="#36f1a1"><title>' + t + '</title></rect>' : '') +
+        (M.spent > 0 ? '<rect x="' + (x0 + bw * 0.15) + '" y="' + mid + '" width="' + bw * 0.7 + '" height="' + (yB(-M.spent) - mid) + '" fill="#ff7a86"><title>' + t + '</title></rect>' : '') +
+        (m.slice(5) === '01' || i === 0 ? '<line x1="' + x0 + '" x2="' + x0 + '" y1="' + top + '" y2="' + (H - padB) + '" stroke="rgba(62,232,255,.15)"/><text x="' + (x0 + 3) + '" y="' + (H - 8) + '">' + m.slice(0, 4) + '</text>' : '') + '</g>';
+    }).join('');
+    var line = cum.map(function (v, i) { return (i ? 'L' : 'M') + (padL + i * bw + bw / 2).toFixed(1) + ' ' + yC(v).toFixed(1); }).join(' ');
+    var axis = '<line x1="' + padL + '" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="rgba(239,252,255,.35)"/>' +
+      '<text x="2" y="' + (yB(maxBar) + 4) + '">+' + gbp0(maxBar) + '</text><text x="2" y="' + (mid + 4) + '">£0</text><text x="2" y="' + (yB(-maxBar) + 4) + '">−' + gbp0(maxBar) + '</text>';
+    var chart = '<div class="legend"><span><i style="background:#36f1a1"></i>Payouts (month)</span><span><i style="background:#ff7a86"></i>Costs: accounts, resets, fees (month)</span><span><i style="background:#ffd27a"></i>Running total (all months so far)</span></div>' +
+      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" style="height:auto;aspect-ratio:' + W + '/' + H + '">' + axis + bars + '<path d="' + line + '" fill="none" stroke="#ffd27a" stroke-width="2.5"/>' +
+      '<text x="' + (W - 4) + '" y="' + (yC(run) - 6) + '" text-anchor="end" style="fill:#ffd27a;font-weight:700">' + gbp0(run) + '</text></svg>' +
+      '<p class="note">Tap or hover any month to see its numbers. Every month since your first prop firm payment fits on the screen.</p><div id="pmPick" class="note"></div>';
+    var fl = Object.keys(firms).map(function (k) { return firms[k]; }).sort(function (a, b) { return (b.spent + b.paid) - (a.spent + a.paid); });
+    var firmT = '<div class="tw"><table><thead><tr><th>Firm</th><th class="n">Bought</th><th class="n">Spent</th><th class="n">Payouts</th><th class="n">Paid you</th><th class="n">Net</th><th class="n">Back per £1</th><th>First → last</th></tr></thead><tbody>' +
+      fl.map(function (F) { var nt = F.paid - F.spent; return '<tr data-pf="' + esc(F.f) + '" style="cursor:pointer"><td><b>' + esc(F.f) + '</b></td><td class="n">' + F.nb + '</td><td class="n">' + gbp(F.spent) + '</td><td class="n">' + F.np + '</td><td class="n pos">' + gbp(F.paid) + '</td><td class="n ' + (nt >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(nt, true) + '</b></td><td class="n">' + (F.spent > 0 ? '£' + (F.paid / F.spent).toFixed(2) : '—') + '</td><td class="dim">' + day(F.first) + ' ' + F.first.slice(2, 4) + ' → ' + day(F.last) + ' ' + F.last.slice(2, 4) + '</td></tr>'; }).join('') +
+      '<tr><td><b>Total</b></td><td class="n"><b>' + nBuy + '</b></td><td class="n"><b>' + gbp(spent) + '</b></td><td class="n"><b>' + nPay + '</b></td><td class="n pos"><b>' + gbp(paid) + '</b></td><td class="n ' + (net >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(net, true) + '</b></td><td class="n">' + (spent > 0 ? '£' + (paid / spent).toFixed(2) : '') + '</td><td></td></tr></tbody></table></div>';
+    var yc = 0;
+    var yearT = '<div class="tw"><table><thead><tr><th>Year</th><th class="n">Spent</th><th class="n">Paid you</th><th class="n">Net</th><th class="n">Running total</th></tr></thead><tbody>' +
+      Object.keys(years).sort().map(function (y) { var Y = years[y], nt = Y.paid - Y.spent; yc += nt; return '<tr><td><b>' + y + '</b></td><td class="n">' + gbp(Y.spent) + '</td><td class="n pos">' + gbp(Y.paid) + '</td><td class="n ' + (nt >= 0 ? 'ok' : 'bad') + '">' + gbp(nt, true) + '</td><td class="n ' + (yc >= 0 ? 'ok' : 'bad') + '">' + gbp(yc, true) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    var rc = 0, mRows = mk.map(function (m) { var M = months[m]; rc += M.paid - M.spent; return { m: m, M: M, rc: rc }; }).reverse();
+    var monthT = '<div class="tw" style="max-height:520px;overflow:auto"><table><thead><tr><th>Month</th><th class="n">Spent</th><th class="n">Paid you</th><th class="n">Net</th><th class="n">Running total</th><th>Firms</th></tr></thead><tbody>' +
+      mRows.map(function (o) { var nt = o.M.paid - o.M.spent; return '<tr id="pm-' + o.m + '"><td><b>' + monthName(o.m) + '</b></td><td class="n">' + (o.M.spent ? gbp(o.M.spent) : '') + '</td><td class="n pos">' + (o.M.paid ? gbp(o.M.paid) : '') + '</td><td class="n ' + (nt >= 0 ? 'ok' : 'bad') + '">' + gbp(nt, true) + '</td><td class="n ' + (o.rc >= 0 ? 'ok' : 'bad') + '">' + gbp(o.rc, true) + '</td><td class="dim">' + Object.keys(o.M.firms).map(esc).join(', ') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    var list = rows.filter(function (r) { return !PF.firm || firmOf(r) === PF.firm; });
+    var listT = '<div class="fl2" style="margin-bottom:8px"><select class="in" id="pfF"><option value="">All firms</option>' + fl.map(function (F) { return '<option' + (F.f === PF.firm ? ' selected' : '') + '>' + esc(F.f) + '</option>'; }).join('') + '</select><span class="st">' + list.length + ' payments</span></div>' +
+      '<div class="tw" style="max-height:520px;overflow:auto"><table><thead><tr><th>Date</th><th>Firm</th><th>What</th><th>Account</th><th class="n">£</th></tr></thead><tbody>' +
+      list.map(function (r) { var isPay = r.cat === 'Income'; return '<tr><td style="white-space:nowrap">' + day(r.d) + ' ' + r.d.slice(0, 4) + '</td><td>' + esc(firmOf(r)) + '</td><td>' + (isPay ? '<span class="tag repeat">payout</span> ' : r.gbp > 0 ? '<span class="tag upcoming">refund</span> ' : '') + esc(r.n) + (r.x ? '<span class="sub">' + esc(r.x) + '</span>' : '') + '</td><td class="dim">' + esc(r.a) + '</td><td class="n ' + (isPay || r.gbp > 0 ? 'pos' : 'neg') + '">' + gbp(isPay ? Math.abs(r.gbp) : r.gbp, true) + (r.c !== 'GBP' ? '<span class="sub">' + money(r.amt, r.c) + '</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return '<div class="wp"><div class="lb"><b>Prop firms</b> · every pound you paid them and every payout they paid you</div>' +
+      '<div class="sum"><div><span>Paid to prop firms</span><b class="bad">' + gbp0(spent) + '</b><span>' + nBuy + ' purchases, resets and fees</span></div>' +
+      '<div><span>Payouts received</span><b class="ok">' + gbp0(paid) + '</b><span>' + nPay + ' payouts</span></div>' +
+      '<div><span>Net, all time</span><b class="' + (net >= 0 ? 'ok' : 'bad') + '">' + gbp0(net) + '</b><span>£' + (spent ? (paid / spent).toFixed(2) : '0') + ' back for every £1</span></div>' +
+      '<div><span>Net since Jan 2025</span><b class="' + (since25 >= 0 ? 'ok' : 'bad') + '">' + gbp0(since25) + '</b><span>the recent trend</span></div></div>' +
+      '<p class="note">Only payments the Money tab can see are counted: Wise, PayPal, Whop card, Monzo, Rise and the Amex file (May 2026 onward). Older Amex, Starling, Revolut and other cards are missing until you import them.</p></div>' +
+      '<div class="wp"><div class="lb"><b>Month by month</b> · costs down, payouts up, running total</div>' + chart + '</div>' +
+      '<div class="wp"><div class="lb"><b>By firm</b> · tap a firm to see its payments</div>' + firmT + '</div>' +
+      '<div class="g2"><div class="wp"><div class="lb"><b>By year</b></div>' + yearT + '</div><div class="wp"><div class="lb"><b>By month</b> · newest first</div>' + monthT + '</div></div>' +
+      '<div class="wp" id="pfList"><div class="lb"><b>Every payment</b></div>' + listT + '</div>';
+  }
   /* ---------- My plan: one page that joins income, bills, debts, cancellations and the daily target ---------- */
   var CANCELABLE = ['Subscriptions', 'AI tools', 'Websites & tools', 'Trading tools', 'Prop firms', 'Health & fitness', 'Shopping', 'Food & drink', 'Other'];
   function usdRate() { return (D.fx && +D.fx.USD) || 1.27; }
@@ -616,7 +692,7 @@
       }).join('');
       var grid = [0.5, 1].map(function (f) { var y = H - 20 - f * (H - 36); return '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="rgba(62,232,255,.1)"/><text x="0" y="' + (y + 3) + '">' + (max * f >= 1000 ? (max * f / 1000).toFixed(1) + 'k' : Math.round(max * f)) + '</text>'; }).join('');
       var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '"' + (wide ? ' style="width:' + W + 'px;max-width:none" preserveAspectRatio="xMinYMid meet"' : ' preserveAspectRatio="none"') + '>' + grid + g + '</svg>';
-      return '<div class="legend">' + labels.map(function (l, j) { return '<span><i style="background:' + cols[j] + '"></i>' + l + '</span>'; }).join('') + (wide ? '<span class="dim">← swipe to see every month →</span>' : '') + '</div>' + (wide ? '<div class="hscroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch">' + svg + '</div>' : svg);
+      return '<div class="legend">' + labels.map(function (l, j) { return '<span><i style="background:' + cols[j] + '"></i>' + l + '</span>'; }).join('') + (wide ? '<span><button type="button" class="b2" data-hs="-1">◀ older</button> <button type="button" class="b2" data-hs="1">newer ▶</button> <span class="dim">or drag the chart</span></span>' : '') + '</div>' + (wide ? '<div class="hscroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch">' + svg + '</div>' : svg);
     };
     var seg = function (id, items, val) { return '<div class="tabs">' + items.map(function (x) { return '<button type="button" data-' + id + '="' + x[0] + '" aria-selected="' + (x[0] === val) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
     return '<div class="wp"><div class="top">' + seg('rp', PERIODS, RP.period) + seg('rm', [['out', 'Spending'], ['in', 'Income'], ['net', 'Net']], RP.mode) + '</div>' +
@@ -629,7 +705,7 @@
           '</div></div></div><div class="wp"><div class="lb"><b>' + (pick ? esc(pick) : (mode === 'in' ? 'Top payers' : 'Top shops & bills')) + '</b>' + (pick ? ' · <a href="#" data-rpick="">show all</a>' : '') + '</div><div class="tw"><table><thead><tr><th>Who</th><th class="n">Times</th><th class="n">Total</th><th class="n">Per month</th></tr></thead><tbody>' +
           sl.map(function (x) { return '<tr><td>' + esc(x.n) + '<span class="sub">last ' + day(x.last) + '</span>' + (mode === 'in' ? '<select class="cat" data-itype="' + esc(x.n) + '">' + (D.itypes || []).map(function (t) { return '<option' + (t === x.it ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' : '') + '</td><td class="n">' + x.c + '</td><td class="n">' + gbp(x.t) + '</td><td class="n dim">' + gbp(x.t / nM) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
           '<div class="wp"><div class="lb"><b>' + (mode === 'in' ? 'Income' : 'Spending') + ' each month</b></div>' + bars(ser.map(function (x) { return [mode === 'in' ? x.i : x.o]; }), [mode === 'in' ? '#36f1a1' : '#3ee8ff'], [mode === 'in' ? 'Money in' : 'Money out']) + '</div>') +
-      '<div class="g2"><div class="wp"><div class="lb"><b>Prop firms</b> · what they cost vs what they paid you</div>' + bars(ser.map(function (x) { return [x.po, x.pi]; }), ['#ff7a86', '#36f1a1'], ['Fees & resets', 'Payouts']) +
+      '<div class="g2"><div class="wp"><div class="lb"><b>Prop firms</b> · what they cost vs what they paid you · <a href="#" data-gopf="1">full detail →</a></div>' + bars(ser.map(function (x) { return [x.po, x.pi]; }), ['#ff7a86', '#36f1a1'], ['Fees & resets', 'Payouts']) +
         '<div class="sum"><div><span>Paid to prop firms</span><b class="bad">' + gbp0(propCost) + '</b></div><div><span>Payouts received</span><b class="ok">' + gbp0(propPay) + '</b></div><div><span>Prop result</span><b class="' + (propPay - propCost >= 0 ? 'ok' : 'bad') + '">' + gbp0(propPay - propCost) + '</b></div></div>' +
         '<p class="note">' + (propCost && !propPay ? 'No payout in this period yet. Every account bought is money out until a payout comes.' : propPay >= propCost ? 'Payouts cover the fees: keep the same number of accounts.' : 'Fees are bigger than payouts: run fewer accounts until a payout lands.') + '</p></div>' +
       '<div class="wp"><div class="lb"><b>MMM business</b> · indicator & course income vs tools</div>' + bars(ser.map(function (x) { return [x.bi, x.bo]; }), ['#36f1a1', '#ffb23e'], ['Sales (Whop, PayPal, Binance)', 'AI, websites, trading tools']) +
@@ -714,6 +790,10 @@
   /* ---------- events ---------- */
   function onClick(e) {
     var t = e.target, b;
+    if ((b = t.closest('[data-hs]'))) { var wp0 = b.closest('.wp'), hs = wp0 && wp0.querySelector('.hscroll'); if (hs) hs.scrollBy({ left: +b.dataset.hs * hs.clientWidth * 0.8, behavior: 'smooth' }); return; }
+    if ((b = t.closest('[data-pf]'))) { PF.firm = b.dataset.pf; draw(); setTimeout(function () { var el = document.getElementById('pfList'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
+    if ((b = t.closest('[data-pm]'))) { var pm = b.dataset.pm, row = document.getElementById('pm-' + pm), pick = document.getElementById('pmPick'); if (pick) pick.innerHTML = '<b>' + monthName(pm, true) + '</b>: ' + ((b.querySelector('title') || {}).textContent || '').split(' · ').slice(1).join(' · '); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); row.style.outline = '1px solid #ffd27a'; setTimeout(function () { row.style.outline = ''; }, 2500); } return; }
+    if ((b = t.closest('[data-gopf]'))) { go('prop'); return; }
     if ((b = t.closest('[data-gowhop]'))) { if (window.MMMPick) window.MMMPick('whop'); setTimeout(function () { var el = document.getElementById('wvPlan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 700); return; }
     if ((b = t.closest('[data-gov]'))) { e.preventDefault(); go(b.dataset.gov); return; }
     if ((b = t.closest('[data-rp]'))) { RP.period = b.dataset.rp; draw(); return; }
@@ -859,7 +939,8 @@
   function onInput(e) { if (e.target.id === 'fQ') { F.q = e.target.value; clearTimeout(onInput.t); onInput.t = setTimeout(function () { var pos = e.target.selectionStart; draw(); var q = $('fQ'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250); } }
   function onChange(e) {
     var t = e.target;
-    if (t.id === 'fM') { F.month = t.value; SHOWN = 200; draw(); }
+    if (t.id === 'pfF') { PF.firm = t.value; draw(); }
+    else if (t.id === 'fM') { F.month = t.value; SHOWN = 200; draw(); }
     else if (t.id === 'fS') { F.src = t.value; SHOWN = 200; draw(); }
     else if (t.id === 'fC') { F.cat = t.value; SHOWN = 200; draw(); }
     else if (t.id === 'fO') { F.own = t.checked; draw(); }
