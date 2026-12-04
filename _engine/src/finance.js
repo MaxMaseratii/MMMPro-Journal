@@ -195,8 +195,12 @@ export function merchantKey(name) {
 // What kind of money came in.
 export const INCOME_TYPES = ['Indicator & course sales', 'Prop firm payouts', 'From people', 'Refunds & cashback', 'Other income'];
 const PROP_PAYOUT = /rise ?works|riseworks|\bdeel\b|topstep|apex ?trader|tradeify|my ?funded|\bmffu\b|lucid ?trading|take ?profit ?trader|alpha ?futures|bulenox|phidias|funded ?next|earn2trade|tradeday|payout/i;
-export function incomeType(row) {
+// People who collect course / indicator payments for Max (Zelle, Cash App) and pass them on by Wise.
+const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent/i;
+export function incomeType(row, plan) {
   const text = `${row.n} ${row.x || ''} ${row.a || ''}`;
+  for (const r of plan?.irules || []) if (r.m && text.toLowerCase().includes(r.m)) return r.t;
+  if (SALES_AGENTS.test(text)) return 'Indicator & course sales';
   if (row.s === 'whopsales' || /binance/i.test(row.a || '') || /whop|gumroad|stripe|tradingview|sale:/i.test(text)) return 'Indicator & course sales';
   if (row.s === 'paypal') return 'Indicator & course sales';
   if (PROP_PAYOUT.test(text)) return 'Prop firm payouts';
@@ -913,7 +917,7 @@ export async function assemble(ctx) {
     if (seen.has(r.id)) continue;
     seen.add(r.id);
     const cat = categorize(r, plan, { paypal: paypalOn });
-    rows.push({ ...r, cat, it: cat === 'Income' ? (plan.itypes?.[r.id] || incomeType(r)) : undefined, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
+    rows.push({ ...r, cat, it: cat === 'Income' ? (plan.itypes?.[r.id] || incomeType(r, plan)) : undefined, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
   }
   rows.sort((a, b) => b.d.localeCompare(a.d) || a.id.localeCompare(b.id));
   const balances = docs.flatMap((d) => d.balances || []).map((b) => ({ ...b, gbp: b.amt == null ? null : r2(toGbp(b.amt, b.cur, R)) }));
@@ -1050,6 +1054,11 @@ export async function editPlan(ctx, p = {}) {
       plan.rules.unshift({ m, c: cat });
       if (id) delete plan.overrides[id];
     }
+  }
+  if (p.irule && INCOME_TYPES.includes(p.irule.type) && p.irule.match) {
+    const m = String(p.irule.match).trim().toLowerCase().slice(0, 60);
+    plan.irules = (plan.irules || []).filter((x) => x.m !== m);
+    plan.irules.unshift({ m, t: p.irule.type });
   }
   if (p.itype) { plan.itypes = plan.itypes || {}; if (INCOME_TYPES.includes(p.itype.type)) plan.itypes[p.itype.id] = p.itype.type; }
   if (p.removeRule) plan.rules = plan.rules.filter((r) => r.m !== p.removeRule);

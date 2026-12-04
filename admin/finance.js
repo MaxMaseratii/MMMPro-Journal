@@ -442,7 +442,7 @@
     var gl = Object.keys(groups).map(function (k) { return [k, groups[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
     var gTot = gl.reduce(function (s, x) { return s + x[1]; }, 0) || 1;
     var pick = RP.pick && groups[RP.pick] ? RP.pick : '';
-    var shops = {}; list.filter(function (r) { return !pick || keyOf(r) === pick; }).forEach(function (r) { var k = merchantKey(r.n) || r.n.toLowerCase(); var x = shops[k] || (shops[k] = { n: r.n, t: 0, c: 0, last: '' }); x.t += Math.abs(r.gbp); x.c++; if (r.d > x.last) { x.last = r.d; x.n = r.n; } });
+    var shops = {}; list.filter(function (r) { return !pick || keyOf(r) === pick; }).forEach(function (r) { var k = merchantKey(r.n) || r.n.toLowerCase(); var x = shops[k] || (shops[k] = { n: r.n, t: 0, c: 0, last: '', it: r.it }); x.t += Math.abs(r.gbp); x.c++; if (r.d > x.last) { x.last = r.d; x.n = r.n; } });
     var sl = Object.keys(shops).map(function (k) { return shops[k]; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 20);
     // monthly series
     var ser = ms.map(function (mk) {
@@ -490,7 +490,7 @@
         : '<div class="g2"><div class="wp"><div class="lb"><b>' + (mode === 'in' ? 'Where money comes from' : 'Where money goes') + '</b> · click one to see who</div><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">' + donut + '<div class="bars" style="flex:1;min-width:240px">' +
           gl.map(function (g, i) { return '<div class="bar" data-rpick="' + esc(g[0]) + '" style="grid-template-columns:minmax(110px,170px) minmax(0,1fr) 120px' + (pick === g[0] ? ';color:var(--jc)' : '') + '"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + colour(i) + ';margin-right:6px"></i>' + esc(g[0]) + '</span><span class="tr"><span class="fl" style="width:' + (g[1] / gl[0][1] * 100).toFixed(1) + '%;background:' + colour(i) + '"></span></span><span class="v">' + gbp0(g[1]) + ' <span class="dim">' + Math.round(g[1] / gTot * 100) + '%</span></span></div>'; }).join('') +
           '</div></div></div><div class="wp"><div class="lb"><b>' + (pick ? esc(pick) : (mode === 'in' ? 'Top payers' : 'Top shops & bills')) + '</b>' + (pick ? ' · <a href="#" data-rpick="">show all</a>' : '') + '</div><div class="tw"><table><thead><tr><th>Who</th><th class="n">Times</th><th class="n">Total</th><th class="n">Per month</th></tr></thead><tbody>' +
-          sl.map(function (x) { return '<tr><td>' + esc(x.n) + '<span class="sub">last ' + day(x.last) + '</span></td><td class="n">' + x.c + '</td><td class="n">' + gbp(x.t) + '</td><td class="n dim">' + gbp(x.t / nM) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+          sl.map(function (x) { return '<tr><td>' + esc(x.n) + '<span class="sub">last ' + day(x.last) + '</span>' + (mode === 'in' ? '<select class="cat" data-itype="' + esc(x.n) + '">' + (D.itypes || []).map(function (t) { return '<option' + (t === x.it ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' : '') + '</td><td class="n">' + x.c + '</td><td class="n">' + gbp(x.t) + '</td><td class="n dim">' + gbp(x.t / nM) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
           '<div class="wp"><div class="lb"><b>' + (mode === 'in' ? 'Income' : 'Spending') + ' each month</b></div>' + bars(ser.map(function (x) { return [mode === 'in' ? x.i : x.o]; }), [mode === 'in' ? '#36f1a1' : '#3ee8ff'], [mode === 'in' ? 'Money in' : 'Money out']) + '</div>') +
       '<div class="g2"><div class="wp"><div class="lb"><b>Prop firms</b> · what they cost vs what they paid you</div>' + bars(ser.map(function (x) { return [x.po, x.pi]; }), ['#ff7a86', '#36f1a1'], ['Fees & resets', 'Payouts']) +
         '<div class="sum"><div><span>Paid to prop firms</span><b class="bad">' + gbp0(propCost) + '</b></div><div><span>Payouts received</span><b class="ok">' + gbp0(propPay) + '</b></div><div><span>Prop result</span><b class="' + (propPay - propCost >= 0 ? 'ok' : 'bad') + '">' + gbp0(propPay - propCost) + '</b></div></div>' +
@@ -613,6 +613,7 @@
     else if (t.id === 'fO') { F.own = t.checked; draw(); }
     else if (t.id === 'bM') { BM = t.value; draw(); }
     else if (t.dataset.catfor) catPop(t);
+    else if (t.dataset.itype) plan({ irule: { match: t.dataset.itype, type: t.value } }).then(function () { toast('Saved: every payment from ' + t.dataset.itype + ' is now "' + t.value + '".'); });
     else if (t.id === 'iF' || t.id === 'iFlip' || t.id === 'iC') csvPreview();
   }
   function catPop(sel) {
