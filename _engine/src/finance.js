@@ -1310,7 +1310,8 @@ export async function editPlan(ctx, p = {}) {
     plan.debts.push(item);
   }
   if (p.cancel && p.cancel.key) {
-    const c = { key: String(p.cancel.key).toLowerCase().slice(0, 60), name: String(p.cancel.name || p.cancel.key).slice(0, 80), monthly: r2(num(p.cancel.monthly)), added: iso(Date.now()), done: false };
+    const prev = (plan.cancel || []).find((x) => x.key === String(p.cancel.key).toLowerCase().slice(0, 60)) || {};
+    const c = { ...prev, key: String(p.cancel.key).toLowerCase().slice(0, 60), name: String(p.cancel.name || p.cancel.key).slice(0, 80), monthly: r2(num(p.cancel.monthly)), added: prev.added || iso(Date.now()), done: !!prev.done, ...(p.cancel.emailed ? { emailed: String(p.cancel.emailed).slice(0, 10) } : {}) };
     plan.cancel = (plan.cancel || []).filter((x) => x.key !== c.key);
     plan.cancel.push(c);
   }

@@ -85,6 +85,7 @@
     '.fin-modal .box{width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;border:1px solid #3ee8ff;border-radius:8px;background:#06131a;box-shadow:0 0 40px -10px #3ee8ff;padding:16px;gap:10px;color:#dcf5fb;font:14px Inter,system-ui,sans-serif}',
     '.fin-modal .box h3{margin:0;font:700 15px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase}.fin-modal input{background:#020a0e;color:#dcf5fb;border:1px solid rgba(62,232,255,.35);border-radius:5px;padding:9px 10px;font:14px Inter,sans-serif}',
     '.fin-modal .list{overflow:auto;display:grid;gap:4px}.fin-modal .list button{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(62,232,255,.05);color:#dcf5fb;border:1px solid rgba(62,232,255,.15);border-radius:5px;padding:8px 10px;cursor:pointer;font:14px Inter,sans-serif}',
+    '.fin-modal .btn{display:inline-block;background:rgba(62,232,255,.08);color:#dcf5fb;border:1px solid rgba(62,232,255,.4);border-radius:5px;padding:9px 14px;font:700 12.5px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-decoration:none}.fin-modal .btn.pri{background:#3ee8ff;color:#02131a;border-color:#3ee8ff}.fin-modal .btn.sm{padding:6px 10px;font-size:11px}.fin-modal .btn:disabled{opacity:.5}.fin-modal .note{margin:0;color:#9fb9c2;font-size:13.5px;line-height:1.45}.fin-modal .st{font:700 12px "JetBrains Mono",monospace;color:#7ff3ff;letter-spacing:.06em}.fin-modal .form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.fin-modal .form label{display:grid;gap:4px;font-size:12px;color:#9fb9c2}.fin-modal select{background:#020a0e;color:#dcf5fb;border:1px solid rgba(62,232,255,.35);border-radius:5px;padding:9px 10px;font:14px Inter,sans-serif}',
     '.fin-modal .list button:hover{border-color:#3ee8ff}.fin-modal .list img{width:26px;height:26px;object-fit:contain;background:#fff;border-radius:4px}.fin-modal .x{align-self:flex-end;background:none;border:0;color:#7f9aa5;font-size:13px;cursor:pointer}',
     '.fin-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;background:#3ee8ff;color:#02131a;font:600 13.5px Inter,sans-serif;padding:10px 16px;border-radius:6px;box-shadow:0 0 24px -4px #3ee8ff;max-width:92vw}.fin-toast.bad{background:#ff5d6c;color:#fff;box-shadow:0 0 24px -4px #ff5d6c}',
     '@media (max-width:640px){#fin .wp{padding:12px}#fin .ks{grid-template-columns:1fr 1fr}#fin .bar{grid-template-columns:96px minmax(0,1fr) auto}#fin .k b{font-size:18px}}'
@@ -317,6 +318,14 @@
       var r = D.rows.find(function (x) { return merchantKey(x.n) === q.key && x.gbp < 0; });
       return { key: q.key, name: q.name, monthly: q.monthly_gbp, every: q.every, cat: r ? r.cat : '', last: q.last };
     }).filter(function (q) { return CANCELABLE.indexOf(q.cat) >= 0 || cancelKeys[q.key]; }).sort(function (a, b) { return b.monthly - a.monthly; });
+    // memberships the repeat finder misses (new or changing amounts): last 60 days, names that say membership / prime / sub
+    var have = {}; subs.forEach(function (q) { have[q.key] = 1; });
+    var since60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    D.rows.forEach(function (r) {
+      if (r.gbp >= 0 || r.hidden || r.d < since60 || !/membership|prime|subscri|\bsub\b|premium|\bplus\b|grok|netflix|spotify|disney/i.test(r.n) || /membership fee|interest/i.test(r.n)) return;
+      var key = merchantKey(r.n); if (have[key]) return; have[key] = 1;
+      subs.push({ key: key, name: r.n.replace(/\s{2,}.*$/, '').replace(/\*.*$/, '').trim() || r.n, monthly: -r.gbp, every: 'monthly?', cat: r.cat, last: r.d });
+    });
     var subT = subs.reduce(function (s2, q) { return s2 + q.monthly; }, 0);
     var toCancel = cancel.filter(function (c) { return !c.done; }), saving = toCancel.reduce(function (s2, c) { return s2 + (+c.monthly || 0); }, 0);
     var feesAvg = (F4[0].fees + F4[1].fees + F4[2].fees) / 3;
@@ -354,7 +363,8 @@
       '<details style="margin-top:6px"><summary class="st" style="cursor:pointer">change daily targets</summary><div class="form" style="margin-top:8px"><label>Earn per day<input class="in num" id="dG" value="' + dy.goal + '"></label><label>Spend per day<input class="in num" id="dS" value="' + dy.spend + '"></label><label>Save per day<input class="in num" id="dV" value="' + dy.save + '"></label><label>Currency<select class="in" id="dC"><option' + (dy.cur === 'USD' ? ' selected' : '') + '>USD</option><option' + (dy.cur === 'GBP' ? ' selected' : '') + '>GBP</option></select></label><button class="btn pri" type="button" id="dSave">Save</button></div></details></div>' +
       '<div class="wp"><div class="lb"><b>Last 3 months + this month</b> · spent, paid off, owed</div>' + bars + '<div class="mcards" style="margin-top:10px">' + F4.map(card).join('') + '</div></div>' +
       '<div class="g2"><div class="wp"><div class="lb"><b>Cancel to save</b> · repeat payments you can stop</div>' +
-      (toCancel.length ? '<p class="note">Your cancel list saves <b class="ok">' + both(saving) + ' a month</b>. Tap "done" once it is cancelled.</p>' + toCancel.map(function (c) { return '<div class="act"><b>' + esc(c.name) + ' · ' + gbp(+c.monthly) + '/mo</b><span><button class="btn sm pri" type="button" data-cdone="' + esc(c.key) + '">done</button> <button class="btn sm" type="button" data-cundo="' + esc(c.key) + '">keep it</button></span></div>'; }).join('') : '') +
+      (toCancel.length ? '<p class="note">Your cancel list saves <b class="ok">' + both(saving) + ' a month</b>. Tap "done" once it is cancelled.</p>' + toCancel.map(function (c) { return '<div class="act"><b>' + esc(c.name) + ' · ' + gbp(+c.monthly) + '/mo</b><span><button class="btn sm" type="button" data-chow="' + esc(c.key) + '">' + (c.emailed ? 'emailed ' + day(c.emailed) : 'how to cancel') + '</button> <button class="btn sm pri" type="button" data-cdone="' + esc(c.key) + '">done</button> <button class="btn sm" type="button" data-cundo="' + esc(c.key) + '">keep it</button></span></div>'; }).join('') : '') +
+      (cancel.filter(function (c) { return c.done; }).length ? '<p class="note ok">Cancelled so far: ' + cancel.filter(function (c) { return c.done; }).map(function (c) { return esc(c.name); }).join(', ') + ' · saving ' + gbp0(cancel.filter(function (c) { return c.done; }).reduce(function (s2, c) { return s2 + (+c.monthly || 0); }, 0)) + ' a month</p>' : '') +
       '<p class="st" style="margin:10px 0 4px">Repeat payments found: ' + gbp0(subT) + ' a month</p>' +
       subs.filter(function (q) { return !cancelKeys[q.key]; }).map(function (q) { return '<div class="act"><span>' + esc(q.name) + ' <span class="dim">· ' + esc(q.cat) + ' · ' + q.every + ' · last ' + day(q.last) + '</span></span><span><b>' + gbp(q.monthly) + '</b> <button class="btn sm dg" type="button" data-cadd="' + esc(q.key) + '" data-cname="' + esc(q.name) + '" data-cmon="' + q.monthly.toFixed(2) + '">cancel</button></span></div>'; }).join('') +
       '<div class="form" style="margin-top:8px"><label>Something else to cancel<input class="in" id="cN" placeholder="Puure"></label><label>£ a month<input class="in num" id="cM" placeholder="7"></label><button class="btn" type="button" id="cAdd">Add</button></div></div>' +
@@ -714,10 +724,11 @@
     if (t.id === 'fMore') { SHOWN += 300; draw(); return; }
     if ((b = t.closest('[data-dismiss]'))) { e.stopPropagation(); plan({ dismiss: b.dataset.dismiss }).then(function () { toast('Hidden: ' + b.dataset.dismiss + ' failed-payment alerts.'); }); return; }
     if ((b = t.closest('[data-split]'))) { splitBox(b.dataset.split); return; }
-    if ((b = t.closest('[data-cadd]'))) { plan({ cancel: { key: b.dataset.cadd, name: b.dataset.cname, monthly: b.dataset.cmon } }).then(function () { toast('Added to your cancel list.'); }); return; }
+    if ((b = t.closest('[data-cadd]'))) { cancelBox(b.dataset.cadd, b.dataset.cname, b.dataset.cmon); return; }
+    if ((b = t.closest('[data-chow]'))) { var cc = (D.plan.cancel || []).find(function (x) { return x.key === b.dataset.chow; }) || {}; cancelBox(cc.key, cc.name, cc.monthly); return; }
     if ((b = t.closest('[data-cdone]'))) { plan({ cancelDone: b.dataset.cdone }).then(function () { toast('Nice. That money stays with you now.'); }); return; }
     if ((b = t.closest('[data-cundo]'))) { plan({ uncancel: b.dataset.cundo }); return; }
-    if (t.id === 'cAdd') { if (!$('cN').value.trim()) return; plan({ cancel: { key: $('cN').value.trim().toLowerCase(), name: $('cN').value.trim(), monthly: $('cM').value || 0 } }); return; }
+    if (t.id === 'cAdd') { if (!$('cN').value.trim()) return; cancelBox($('cN').value.trim().toLowerCase(), $('cN').value.trim(), $('cM').value || 0); return; }
     if (t.id === 'dSave') { plan({ daily: { goal: $('dG').value, spend: $('dS').value, save: $('dV').value, cur: $('dC').value } }).then(function () { toast('Daily targets saved.'); }); return; }
     if ((b = t.closest('[data-dedit]'))) { var dd = (D.debts || []).find(function (x) { return x.id === b.dataset.dedit; }) || {}; $('dId').value = dd.id || ''; $('dN').value = dd.name || ''; $('dB').value = dd.balance || ''; $('dM').value = dd.monthly || ''; $('dA').value = dd.apr || ''; $('dX').checked = !!dd.stopped; $('dN').focus(); return; }
     if ((b = t.closest('[data-ddel]'))) { if (!confirmIt(b, 'Remove this debt?')) return; plan({ debtDelete: b.dataset.ddel }); return; }
@@ -729,6 +740,70 @@
     if (t.id === 'pAdd') { if (!$('pT').value.trim()) return toast('Write what it is.', true); plan({ planned: { title: $('pT').value, amount: $('pA').value, cat: $('pC').value, month: BM } }).then(function () { toast('Added to ' + monthName(BM, true) + '.'); }).catch(function (er) { toast(er.message, true); }); return; }
     if (t.id === 'rAdd') { if (!$('rT').value.trim()) return toast('Write what to remember.', true); plan({ reminder: { title: $('rT').value, date: $('rD').value, amount: $('rA').value, cur: $('rC').value, repeat: $('rR').value } }).then(function () { toast('Reminder added.'); }).catch(function (er) { toast(er.message, true); }); return; }
     if (t.id === 'iGo') { if (!CSV) return; t.disabled = true; var wasCard = CSV.card, lab = CSV.label; api('/fin/import', CSV).then(function (j) { toast(j.added + ' new rows imported.' + (wasCard ? ' Add what you owe on ' + lab + ' in My plan → Debts.' : '')); CSV = null; return api('/fin/boot'); }).then(function (j) { D = j; draw(); }).catch(function (er) { t.disabled = false; toast(er.message, true); }); return; }
+  }
+
+  /* ---------- cancel helper: the company's own cancel page + an email you check before it goes ---------- */
+  var CANCEL_DIR = [
+    [/amazon ?prime|amzn/i, { name: 'Amazon Prime', url: 'https://www.amazon.co.uk/gp/primecentral', how: 'Amazon → Account → Prime → Update, cancel and more → End membership.' }],
+    [/uber ?one/i, { name: 'Uber One', url: 'https://www.uber.com/gb/en/u/uber-one/', how: 'Uber app → Account → Uber One → Manage membership → End membership.' }],
+    [/grok|xai|x\.ai/i, { name: 'Grok (xAI)', url: 'https://grok.com', email: 'support@x.ai', how: 'grok.com → your name → Settings → Subscription → Cancel. Paid through X? X → Premium → Manage subscription.' }],
+    [/google ?workspace/i, { name: 'Google Workspace', url: 'https://admin.google.com/ac/billing/subscriptions', how: 'Admin console → Billing → Subscriptions → Cancel. Keep it if it runs your business email.' }],
+    [/google ?one/i, { name: 'Google One', url: 'https://one.google.com/settings', how: 'Google One → Settings → Cancel membership.' }],
+    [/netflix/i, { name: 'Netflix', url: 'https://www.netflix.com/cancelplan', how: 'Netflix → Account → Cancel membership.' }],
+    [/apple\.com|itunes|apple ?(music|tv|one)/i, { name: 'Apple', url: 'https://apps.apple.com/account/subscriptions', how: 'iPhone → Settings → your name → Subscriptions → pick it → Cancel.' }],
+    [/anthropic|claude/i, { name: 'Claude', url: 'https://claude.ai/settings/billing', how: 'claude.ai → Settings → Billing → Cancel plan.' }],
+    [/chatgpt|openai/i, { name: 'ChatGPT', url: 'https://chatgpt.com/#settings/Subscription', how: 'ChatGPT → Settings → Subscription → Cancel.' }],
+    [/porkbun/i, { name: 'Porkbun', url: 'https://porkbun.com/account/domainsSpeedy', how: 'Porkbun → Domain Management → turn Auto Renew off for domains you do not need.' }],
+    [/topstep/i, { name: 'Topstep', url: 'https://dashboard.topstep.com', email: 'support@topstep.com', how: 'Topstep dashboard → Account → Subscriptions → Cancel.' }],
+    [/my ?funded|mffu/i, { name: 'MyFundedFutures', url: 'https://myfundedfutures.com/dashboard', how: 'Dashboard → Billing → Cancel subscription.' }],
+    [/tradeify/i, { name: 'Tradeify', url: 'https://tradeify.co', how: 'Tradeify dashboard → Billing → Cancel.' }],
+    [/phidias/i, { name: 'Phidias', url: 'https://phidiaspropfirm.com', how: 'Phidias dashboard → Subscriptions → Cancel.' }],
+    [/tradingview/i, { name: 'TradingView', url: 'https://www.tradingview.com/settings/#account-settings', how: 'TradingView → Profile → Billing → Cancel subscription (you keep it until the end of the paid period).' }],
+    [/spotify/i, { name: 'Spotify', url: 'https://www.spotify.com/account/subscription/', how: 'Spotify → Account → Manage plan → Cancel.' }],
+    [/puure/i, { name: 'Puure', how: 'Email them below and ask them to stop all payments.' }],
+    [/american express|amex/i, { name: 'Amex membership', how: 'Call the number on the back of the card (0800 917 8050) and ask to move to a card with no yearly fee, or set up a repayment plan.' }]
+  ];
+  function cancelInfo(name) { for (var i = 0; i < CANCEL_DIR.length; i++) if (CANCEL_DIR[i][0].test(name)) return CANCEL_DIR[i][1]; return { name: name }; }
+  function cancelBox(key, name, monthly) {
+    var info = cancelInfo(name), bg = document.createElement('div'); bg.className = 'fin-modal';
+    var t = today().split('-').reverse().join('/');
+    var body = 'Hello,\n\nPlease cancel my ' + (info.name || name) + ' subscription today and stop all future payments.\n\nPlease confirm by email that it is cancelled and that no more payments will be taken. If any payment is taken after today (' + t + '), please refund it.\n\nThank you,\nBachelin Max Etienne';
+    bg.innerHTML = '<div class="box"><button class="x" type="button">close ✕</button><h3>Cancel ' + esc(info.name || name) + '</h3>' +
+      (monthly ? '<p class="note">Saves ' + gbp(+monthly) + ' a month (' + gbp(+monthly * 12) + ' a year).</p>' : '') +
+      (info.how ? '<p class="note"><b>Fastest way:</b> ' + esc(info.how) + '</p>' : '<p class="note">No cancel page known. Email them below.</p>') +
+      (info.url ? '<a class="btn pri" href="' + esc(info.url) + '" target="_blank" rel="noopener" style="text-align:center">Open the cancel page →</a>' : '') +
+      '<details' + (info.url ? '' : ' open') + '><summary class="st" style="cursor:pointer">Or email them (you check it, then press Send)</summary>' +
+      '<div style="display:grid;gap:6px;margin-top:8px"><label class="note">To<input id="cxTo" value="' + esc(info.email || '') + '" placeholder="searching your inbox…" style="width:100%"></label>' +
+      '<label class="note">From<select id="cxFrom" style="width:100%"><option value="dr">dr.etienne.bm@gmail.com</option><option value="infotrade">infotrade@maxmaserati.com</option><option value="bmb">bmbillionsinvestments@gmail.com</option><option value="misterbme">misterbme02@gmail.com</option></select></label>' +
+      '<label class="note">Subject<input id="cxSub" value="Please cancel my subscription" style="width:100%"></label>' +
+      '<textarea id="cxBody" rows="9" style="width:100%;background:#020a0e;color:#dcf5fb;border:1px solid rgba(62,232,255,.35);border-radius:5px;padding:9px;font:14px Inter,sans-serif">' + esc(body) + '</textarea>' +
+      '<p class="note" id="cxHint"></p><button class="btn" type="button" id="cxSend">Send this email</button></div></details>' +
+      '<div style="display:flex;gap:6px"><button class="btn pri" type="button" id="cxDone">I cancelled it ✓</button><button class="btn" type="button" id="cxLater">Later</button></div></div>';
+    document.body.appendChild(bg);
+    if (!(D.plan.cancel || []).some(function (c) { return c.key === key; })) plan({ cancel: { key: key, name: name, monthly: monthly || 0 } });
+    // find who they are in your inbox: the address they write from, and which of your inboxes they write to
+    if (!info.email) api('/search?account=all&folder=all&limit=10&q=' + encodeURIComponent((info.name || name).split(' ')[0])).then(function (j) {
+      var seen = {};
+      (j.results || []).forEach(function (r) { (r.messages || []).forEach(function (m) { var a = (/<([^>]+)>/.exec(m.from || '') || [0, m.from || ''])[1].trim(); if (a && !/^(no-?reply|donotreply|do-not-reply|notifications?|mailer|bounce)/i.test(a)) { seen[a] = seen[a] || { n: 0, acc: r.account }; seen[a].n++; } }); });
+      var best = Object.keys(seen).sort(function (a, b) { return seen[b].n - seen[a].n; })[0];
+      var to = bg.querySelector('#cxTo'), hint = bg.querySelector('#cxHint');
+      if (best && to && !to.value) { to.value = best; var f = bg.querySelector('#cxFrom'); if (f && seen[best].acc) f.value = seen[best].acc; hint.textContent = 'Found in your inbox: they write from ' + best + '. Check it is their support address.'; }
+      else if (to && !to.value) { to.placeholder = 'their support email'; hint.textContent = 'Not found in your inbox. Their support email is on their website (Help / Contact).'; }
+    }).catch(function () {});
+    bg.addEventListener('click', function (e) {
+      var x = e.target;
+      if (x === bg || x.classList.contains('x') || x.id === 'cxLater') bg.remove();
+      else if (x.id === 'cxDone') { bg.remove(); plan({ cancelDone: key }).then(function () { toast('Cancelled. ' + (monthly ? gbp(+monthly) + ' a month stays with you.' : '')); }); }
+      else if (x.id === 'cxSend') {
+        var to = bg.querySelector('#cxTo').value.trim();
+        if (!/@/.test(to)) return toast('Put their email address in "To".', true);
+        if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Press again to send to ' + to; return; }
+        x.disabled = true; x.textContent = 'Sending…';
+        api('/send', { account: bg.querySelector('#cxFrom').value, to: [to], subject: bg.querySelector('#cxSub').value, body: bg.querySelector('#cxBody').value, signature: 'general' })
+          .then(function () { x.textContent = 'Sent ✓'; toast('Email sent to ' + to + '. Press "I cancelled it" when they confirm.'); plan({ cancel: { key: key, name: name, monthly: monthly || 0, emailed: today() } }); })
+          .catch(function (er) { x.disabled = false; x.textContent = 'Send this email'; toast(er.message, true); });
+      }
+    });
   }
   function splitBox(id) {
     var parts = D.rows.filter(function (r) { return r.id === id || r.split === id; });
