@@ -318,6 +318,7 @@
       var r = D.rows.find(function (x) { return merchantKey(x.n) === q.key && x.gbp < 0; });
       return { key: q.key, name: q.name, monthly: q.monthly_gbp, every: q.every, cat: r ? r.cat : '', last: q.last };
     }).filter(function (q) { return CANCELABLE.indexOf(q.cat) >= 0 || cancelKeys[q.key]; }).sort(function (a, b) { return b.monthly - a.monthly; });
+    (D.plan.subs || []).forEach(function (q) { if (!subs.some(function (x) { return x.key === q.key; })) subs.push({ key: q.key, name: q.name, monthly: +q.monthly || 0, every: q.every || 'monthly', cat: q.note || 'from your tracker', last: q.last || '' }); });
     // memberships the repeat finder misses (new or changing amounts): last 60 days, names that say membership / prime / sub
     var have = {}; subs.forEach(function (q) { have[q.key] = 1; });
     var since60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
@@ -363,7 +364,7 @@
       '<details style="margin-top:6px"><summary class="st" style="cursor:pointer">change daily targets</summary><div class="form" style="margin-top:8px"><label>Earn per day<input class="in num" id="dG" value="' + dy.goal + '"></label><label>Spend per day<input class="in num" id="dS" value="' + dy.spend + '"></label><label>Save per day<input class="in num" id="dV" value="' + dy.save + '"></label><label>Currency<select class="in" id="dC"><option' + (dy.cur === 'USD' ? ' selected' : '') + '>USD</option><option' + (dy.cur === 'GBP' ? ' selected' : '') + '>GBP</option></select></label><button class="btn pri" type="button" id="dSave">Save</button></div></details></div>' +
       '<div class="wp"><div class="lb"><b>Last 3 months + this month</b> · spent, paid off, owed</div>' + bars + '<div class="mcards" style="margin-top:10px">' + F4.map(card).join('') + '</div></div>' +
       '<div class="g2"><div class="wp"><div class="lb"><b>Cancel to save</b> · repeat payments you can stop</div>' +
-      (toCancel.length ? '<p class="note">Your cancel list saves <b class="ok">' + both(saving) + ' a month</b>. Tap "done" once it is cancelled.</p>' + toCancel.map(function (c) { return '<div class="act"><b>' + esc(c.name) + ' · ' + gbp(+c.monthly) + '/mo</b><span><button class="btn sm" type="button" data-chow="' + esc(c.key) + '">' + (c.emailed ? 'emailed ' + day(c.emailed) : 'how to cancel') + '</button> <button class="btn sm pri" type="button" data-cdone="' + esc(c.key) + '">done</button> <button class="btn sm" type="button" data-cundo="' + esc(c.key) + '">keep it</button></span></div>'; }).join('') : '') +
+      (toCancel.length ? '<p class="note">Your cancel list saves <b class="ok">' + both(saving) + ' a month</b>. Tap "done" once it is cancelled.</p>' + toCancel.map(function (c) { return '<div class="act"><b>' + esc(c.name) + ' · ' + gbp(+c.monthly) + '/mo</b><span><button class="btn sm" type="button" data-chow="' + esc(c.key) + '">' + (c.emailed ? 'emailed ' + day(c.emailed) : c.asked ? 'asked Claude ' + day(c.asked) : 'how to cancel') + '</button> <button class="btn sm pri" type="button" data-cdone="' + esc(c.key) + '">done</button> <button class="btn sm" type="button" data-cundo="' + esc(c.key) + '">keep it</button></span></div>'; }).join('') : '') +
       (cancel.filter(function (c) { return c.done; }).length ? '<p class="note ok">Cancelled so far: ' + cancel.filter(function (c) { return c.done; }).map(function (c) { return esc(c.name); }).join(', ') + ' · saving ' + gbp0(cancel.filter(function (c) { return c.done; }).reduce(function (s2, c) { return s2 + (+c.monthly || 0); }, 0)) + ' a month</p>' : '') +
       '<p class="st" style="margin:10px 0 4px">Repeat payments found: ' + gbp0(subT) + ' a month</p>' +
       subs.filter(function (q) { return !cancelKeys[q.key]; }).map(function (q) { return '<div class="act"><span>' + esc(q.name) + ' <span class="dim">· ' + esc(q.cat) + ' · ' + q.every + ' · last ' + day(q.last) + '</span></span><span><b>' + gbp(q.monthly) + '</b> <button class="btn sm dg" type="button" data-cadd="' + esc(q.key) + '" data-cname="' + esc(q.name) + '" data-cmon="' + q.monthly.toFixed(2) + '">cancel</button></span></div>'; }).join('') +
@@ -559,8 +560,9 @@
   function viewReports() {
     var rg = periodRange(RP.period), ms = monthsBetween(rg[0], rg[1]);
     var rows = D.rows.filter(function (r) { var mk = r.d.slice(0, 7); return !r.hidden && r.gbp && mk >= rg[0] && mk <= rg[1] && r.cat !== 'Own transfer'; });
-    var inc = rows.filter(function (r) { return r.cat === 'Income'; }), out = rows.filter(function (r) { return r.cat !== 'Income'; });
-    var tIn = inc.reduce(function (s, r) { return s + r.gbp; }, 0), tOut = -out.reduce(function (s, r) { return s + r.gbp; }, 0), net = tIn - tOut;
+    var inc = rows.filter(function (r) { return r.cat === 'Income'; }), out = rows.filter(function (r) { return r.cat !== 'Income' && r.cat !== DEBT; });
+    var debtPaid = -rows.filter(function (r) { return r.cat === DEBT; }).reduce(function (s2, r) { return s2 + r.gbp; }, 0);
+    var tIn = inc.reduce(function (s, r) { return s + r.gbp; }, 0), tOut = -out.reduce(function (s, r) { return s + r.gbp; }, 0), net = tIn - tOut - debtPaid;
     var nM = Math.max(1, ms.length);
     var mode = RP.mode;
     var list = mode === 'in' ? inc : out;
@@ -577,7 +579,7 @@
       rows.forEach(function (r) {
         if (r.d.slice(0, 7) !== mk) return;
         if (r.cat === 'Income') { i += r.gbp; if (r.it === 'Prop firm payouts') pi += r.gbp; if (r.it === 'Indicator & course sales') bi += r.gbp; }
-        else { o -= r.gbp; if (PROP_OUT(r)) po -= r.gbp; if (BIZ_COST(r)) bo -= r.gbp; }
+        else if (r.cat !== DEBT) { o -= r.gbp; if (PROP_OUT(r)) po -= r.gbp; if (BIZ_COST(r)) bo -= r.gbp; }
       });
       return { m: mk, i: i, o: o, po: po, pi: pi, bi: bi, bo: bo };
     });
@@ -610,7 +612,7 @@
     };
     var seg = function (id, items, val) { return '<div class="tabs">' + items.map(function (x) { return '<button type="button" data-' + id + '="' + x[0] + '" aria-selected="' + (x[0] === val) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
     return '<div class="wp"><div class="top">' + seg('rp', PERIODS, RP.period) + seg('rm', [['out', 'Spending'], ['in', 'Income'], ['net', 'Net']], RP.mode) + '</div>' +
-      '<div class="sum"><div><span>Money in</span><b class="ok">' + gbp0(tIn) + '</b><span>' + gbp0(tIn / nM) + ' / month</span></div><div><span>Money out</span><b>' + gbp0(tOut) + '</b><span>' + gbp0(tOut / nM) + ' / month</span></div><div><span>Kept</span><b class="' + (net >= 0 ? 'ok' : 'bad') + '">' + gbp0(net) + '</b><span>' + (tIn ? Math.round(net / tIn * 100) : 0) + '% of income</span></div><div><span>Repeat payments</span><b>' + gbp0(subT) + '</b><span>' + subs.length + ' per month</span></div></div></div>' +
+      '<div class="sum"><div><span>Money in</span><b class="ok">' + gbp0(tIn) + '</b><span>' + gbp0(tIn / nM) + ' / month</span></div><div><span>Money out</span><b>' + gbp0(tOut) + '</b><span>' + gbp0(tOut / nM) + ' / month</span></div><div><span>Kept</span><b class="' + (net >= 0 ? 'ok' : 'bad') + '">' + gbp0(net) + '</b><span>' + (tIn ? Math.round(net / tIn * 100) : 0) + '% of income</span></div><div><span>Paid off debts</span><b class="warn">' + gbp0(debtPaid) + '</b><span>Amex, Zable… not spending, you still owe ' + gbp0(owedAt(monthKey(new Date()))) + '</span></div><div><span>Repeat payments</span><b>' + gbp0(subT) + '</b><span>' + subs.length + ' per month</span></div></div></div>' +
       (mode === 'net'
         ? '<div class="wp"><div class="lb"><b>Money in vs out</b> · each month</div>' + bars(ser.map(function (x) { return [x.i, x.o]; }), ['#36f1a1', '#3ee8ff'], ['Money in', 'Money out']) +
           '<div class="tw"><table><thead><tr><th>Month</th><th class="n">In</th><th class="n">Out</th><th class="n">Kept</th></tr></thead><tbody>' + ser.slice().reverse().map(function (x) { return '<tr><td>' + monthName(x.m, true) + '</td><td class="n pos">' + gbp(x.i) + '</td><td class="n">' + gbp(x.o) + '</td><td class="n ' + (x.i - x.o >= 0 ? 'ok' : 'bad') + '">' + gbp(x.i - x.o, true) + '</td></tr>'; }).join('') + '</tbody></table></div></div>'
@@ -760,6 +762,11 @@
     [/phidias/i, { name: 'Phidias', url: 'https://phidiaspropfirm.com', how: 'Phidias dashboard → Subscriptions → Cancel.' }],
     [/tradingview/i, { name: 'TradingView', url: 'https://www.tradingview.com/settings/#account-settings', how: 'TradingView → Profile → Billing → Cancel subscription (you keep it until the end of the paid period).' }],
     [/spotify/i, { name: 'Spotify', url: 'https://www.spotify.com/account/subscription/', how: 'Spotify → Account → Manage plan → Cancel.' }],
+    [/elevenlabs/i, { name: 'ElevenLabs', url: 'https://elevenlabs.io/app/subscription', how: 'ElevenLabs → Subscription → Cancel.' }],
+    [/whatsapp|meta ?one|meta verified/i, { name: 'WhatsApp Business (Meta One)', url: 'https://apps.apple.com/account/subscriptions', how: 'Bought through Apple: iPhone → Settings → your name → Subscriptions → Meta One → Cancel.' }],
+    [/picsart/i, { name: 'PicsArt', url: 'https://apps.apple.com/account/subscriptions', how: 'iPhone → Settings → your name → Subscriptions → PicsArt → Cancel.' }],
+    [/puregym|pure gym/i, { name: 'PureGym', url: 'https://www.puregym.com/members/', how: 'PureGym members area → Membership → Cancel. Check nothing is still owed.' }],
+    [/render/i, { name: 'Render', url: 'https://dashboard.render.com/billing', how: 'Keep it: it runs your email engine and the Money tab.' }],
     [/puure/i, { name: 'Puure', how: 'Email them below and ask them to stop all payments.' }],
     [/american express|amex/i, { name: 'Amex membership', how: 'Call the number on the back of the card (0800 917 8050) and ask to move to a card with no yearly fee, or set up a repayment plan.' }]
   ];
@@ -770,8 +777,9 @@
     var body = 'Hello,\n\nPlease cancel my ' + (info.name || name) + ' subscription today and stop all future payments.\n\nPlease confirm by email that it is cancelled and that no more payments will be taken. If any payment is taken after today (' + t + '), please refund it.\n\nThank you,\nBachelin Max Etienne';
     bg.innerHTML = '<div class="box"><button class="x" type="button">close ✕</button><h3>Cancel ' + esc(info.name || name) + '</h3>' +
       (monthly ? '<p class="note">Saves ' + gbp(+monthly) + ' a month (' + gbp(+monthly * 12) + ' a year).</p>' : '') +
-      (info.how ? '<p class="note"><b>Fastest way:</b> ' + esc(info.how) + '</p>' : '<p class="note">No cancel page known. Email them below.</p>') +
-      (info.url ? '<a class="btn pri" href="' + esc(info.url) + '" target="_blank" rel="noopener" style="text-align:center">Open the cancel page →</a>' : '') +
+      '<button class="btn pri" type="button" id="cxAsk">Ask Claude to cancel it for me</button><p class="note">Opens a chat with Claude with everything filled in. Claude finds the account in your emails, cancels it in your browser or writes to them, and shows you any email before it is sent.</p>' +
+      (info.how ? '<p class="note"><b>Or do it yourself:</b> ' + esc(info.how) + '</p>' : '<p class="note">No cancel page known. Email them below.</p>') +
+      (info.url ? '<a class="btn" href="' + esc(info.url) + '" target="_blank" rel="noopener" style="text-align:center">Open the cancel page →</a>' : '') +
       '<details' + (info.url ? '' : ' open') + '><summary class="st" style="cursor:pointer">Or email them (you check it, then press Send)</summary>' +
       '<div style="display:grid;gap:6px;margin-top:8px"><label class="note">To<input id="cxTo" value="' + esc(info.email || '') + '" placeholder="searching your inbox…" style="width:100%"></label>' +
       '<label class="note">From<select id="cxFrom" style="width:100%"><option value="dr">dr.etienne.bm@gmail.com</option><option value="infotrade">infotrade@maxmaserati.com</option><option value="bmb">bmbillionsinvestments@gmail.com</option><option value="misterbme">misterbme02@gmail.com</option></select></label>' +
@@ -793,6 +801,16 @@
     bg.addEventListener('click', function (e) {
       var x = e.target;
       if (x === bg || x.classList.contains('x') || x.id === 'cxLater') bg.remove();
+      else if (x.id === 'cxAsk') {
+        var row = D.rows.find(function (r) { return merchantKey(r.n) === key && r.gbp < 0; });
+        var ask = 'Please cancel my ' + (info.name || name) + ' subscription for me' + (monthly ? ' (about £' + (+monthly).toFixed(2) + ' a month' : '') + (row ? (monthly ? ', ' : ' (') + 'last paid ' + row.d + ' from ' + row.a + ')' : (monthly ? ')' : '')) + '.\n\n' +
+          '1. Search all my inboxes for their receipts to find which email the account is on.\n' +
+          '2. Cancel it: open their cancel page in my Chrome' + (info.url ? ' (' + info.url + ')' : '') + ', or write them a cancellation email from that inbox asking them to stop all payments and refund anything taken after today. Show me the email before you send it.\n' +
+          '3. When it is cancelled, mark it done in my Money tab (maxmaserati.com/admin → Money → My plan → Cancel to save).';
+        plan({ cancel: { key: key, name: name, monthly: monthly || 0, asked: today() } });
+        window.open('https://claude.ai/new?q=' + encodeURIComponent(ask), '_blank', 'noopener');
+        bg.remove(); return;
+      }
       else if (x.id === 'cxDone') { bg.remove(); plan({ cancelDone: key }).then(function () { toast('Cancelled. ' + (monthly ? gbp(+monthly) + ' a month stays with you.' : '')); }); }
       else if (x.id === 'cxSend') {
         var to = bg.querySelector('#cxTo').value.trim();

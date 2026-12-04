@@ -1317,6 +1317,12 @@ export async function editPlan(ctx, p = {}) {
   }
   if (p.cancelDone) { const c = (plan.cancel || []).find((x) => x.key === p.cancelDone); if (c) { c.done = true; c.done_at = iso(Date.now()); } }
   if (p.uncancel) plan.cancel = (plan.cancel || []).filter((x) => x.key !== p.uncancel);
+  if (p.sub && p.sub.key) {
+    const q = { key: String(p.sub.key).toLowerCase().slice(0, 60), name: String(p.sub.name || p.sub.key).slice(0, 80), monthly: r2(num(p.sub.monthly)), every: String(p.sub.every || 'monthly').slice(0, 20), note: String(p.sub.note || '').slice(0, 80), last: /^\d{4}-\d{2}-\d{2}$/.test(p.sub.last || '') ? p.sub.last : '' };
+    plan.subs = (plan.subs || []).filter((x) => x.key !== q.key);
+    plan.subs.push(q);
+  }
+  if (p.subDelete) plan.subs = (plan.subs || []).filter((x) => x.key !== p.subDelete);
   if (p.debtDelete) plan.debts = (plan.debts || []).filter((x) => x.id !== p.debtDelete);
   if (p.dismiss) { const v = String(p.dismiss).toLowerCase().trim().slice(0, 40); plan.dismiss = [...new Set([...(plan.dismiss || []), v])]; }
   if (p.undismiss) plan.dismiss = (plan.dismiss || []).filter((x) => x !== p.undismiss);
