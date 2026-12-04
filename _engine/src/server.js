@@ -294,7 +294,17 @@ api.post('/fin/bank/finish', run(async (req) => {
 api.get('/fin/debug/starling', run(async () => {
   const r = await fetch('https://api.starlingbank.com/api/v2/accounts', { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN || ''}`, Accept: 'application/json' } });
   const body = (await r.text()).slice(0, 400);
-  return { status: r.status, retry_after: r.headers.get('retry-after'), rate: r.headers.get('x-ratelimit-remaining'), body, token_len: (process.env.STARLING_TOKEN || '').length, token_trimmed: (process.env.STARLING_TOKEN || '') === (process.env.STARLING_TOKEN || '').trim() };
+  const H = { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN || ''}`, Accept: 'application/json' } };
+  const tests = {};
+  try {
+    const a = JSON.parse(body).accounts[0];
+    const t = async (name, path) => { await new Promise((x) => setTimeout(x, 1200)); const q = await fetch('https://api.starlingbank.com/api/v2' + path, H); tests[name] = [q.status, (await q.text()).slice(0, 160), q.headers.get('retry-after')]; };
+    await t('balance', `/accounts/${a.accountUid}/balance`);
+    const now = new Date(), d30 = new Date(Date.now() - 30 * 864e5), d120 = new Date(Date.now() - 120 * 864e5), d200 = new Date(Date.now() - 200 * 864e5);
+    await t('feed30', `/feed/account/${a.accountUid}/category/${a.defaultCategory}/transactions-between?minTransactionTimestamp=${d30.toISOString()}&maxTransactionTimestamp=${now.toISOString()}`);
+    await t('feed200to120', `/feed/account/${a.accountUid}/category/${a.defaultCategory}/transactions-between?minTransactionTimestamp=${d200.toISOString()}&maxTransactionTimestamp=${d120.toISOString()}`);
+  } catch (e) { tests.err = String(e.message); }
+  return { tests, status: r.status, retry_after: r.headers.get('retry-after'), rate: r.headers.get('x-ratelimit-remaining'), body, token_len: (process.env.STARLING_TOKEN || '').length, token_trimmed: (process.env.STARLING_TOKEN || '') === (process.env.STARLING_TOKEN || '').trim() };
 }));
 api.get('/fin/debug/paypal', run(async () => {
   const id = process.env.PAYPAL_CLIENT_ID || '', sec = process.env.PAYPAL_SECRET || '';
