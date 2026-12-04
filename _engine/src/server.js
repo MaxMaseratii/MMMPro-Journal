@@ -293,11 +293,12 @@ api.post('/fin/bank/finish', run(async (req) => {
 // One raw call to Starling, to see why it refuses (status, wait time, message). No token is returned.
 api.get('/fin/debug/starling', run(async () => {
   const r = await fetch('https://api.starlingbank.com/api/v2/accounts', { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN || ''}`, Accept: 'application/json' } });
-  const body = (await r.text()).slice(0, 400);
+  const full = await r.text();
+  const body = full.slice(0, 400);
   const H = { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN || ''}`, Accept: 'application/json' } };
   const tests = {};
   try {
-    const a = JSON.parse(body).accounts[0];
+    const a = JSON.parse(full).accounts[0];
     const t = async (name, path) => { await new Promise((x) => setTimeout(x, 1200)); const q = await fetch('https://api.starlingbank.com/api/v2' + path, H); tests[name] = [q.status, (await q.text()).slice(0, 160), q.headers.get('retry-after')]; };
     await t('balance', `/accounts/${a.accountUid}/balance`);
     const now = new Date(), d30 = new Date(Date.now() - 30 * 864e5), d120 = new Date(Date.now() - 120 * 864e5), d200 = new Date(Date.now() - 200 * 864e5);
