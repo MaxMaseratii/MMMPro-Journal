@@ -58,7 +58,12 @@
     '#wlive .mk .chk{display:flex;gap:6px;align-items:center;font:13px var(--sans);text-transform:none;letter-spacing:0;color:var(--ink)}',
     '#wlive .err{color:var(--loss);font:12.5px "JetBrains Mono",monospace}',
     '#wlive .setup ol{margin:8px 0 0;padding-left:20px;line-height:1.7;color:#cfe3e9;font-size:14px}#wlive .setup code{font:12.5px "JetBrains Mono",monospace;color:var(--jc)}',
-    '#wlive .empty{color:var(--mute);font:12.5px "JetBrains Mono",monospace;padding:14px 0}'
+    '#wlive .empty{color:var(--mute);font:12.5px "JetBrains Mono",monospace;padding:14px 0}',
+    '#wlive .pbar{position:relative;height:22px;border:1px solid var(--rule);border-radius:4px;background:rgba(2,8,12,.8);overflow:hidden}#wlive .pbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3ee8ff,#36f1a1)}#wlive .pbar span{position:relative;display:block;text-align:center;font:700 11px/22px "JetBrains Mono",monospace;color:#effcff}',
+    '#wlive tr.now td{background:rgba(62,232,255,.07)}#wlive .warn{color:var(--amber)}',
+    '#wlive .todo{display:grid;gap:6px;margin-top:8px}#wlive .todo .chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink);cursor:pointer;border:1px solid var(--rule);border-radius:5px;padding:8px 10px}#wlive .todo .chk.on{opacity:.6;text-decoration:line-through}#wlive .todo .chk .sub{text-decoration:none;display:inline}',
+    '#wlive .stop{margin:8px 0 0;padding-left:18px;line-height:1.7;font-size:13.5px;color:#cfe3e9}',
+    '#wlive .btn.gold{white-space:normal}'
   ].join('\n');
 
   function user() { return window.MMM && window.MMM.user && window.MMM.user(); }
@@ -115,6 +120,7 @@
     var k = D.kpis;
     $('wvSt').innerHTML = '<span><b class="ok">● Online</b></span><span>Synced <b>' + esc(when(D.fetched_at)) + '</b></span><span>' + esc(D.account) + '</span>';
     $('wvBody').innerHTML =
+      '<section class="wp" id="wvPlan"></section>' +
       '<div class="ks">' +
         kpi(usd(k.revenue_30d), 'Revenue · 30 days', 'good') + kpi(k.paid_30d, 'Paid sales · 30 days') + kpi(k.free_joins_30d, 'Free joins · 30 days') +
         kpi(k.at_risk_count ? usd(k.at_risk_usd) : '$0', k.at_risk_count + ' failed renewals', k.at_risk_count ? 'bad' : '') +
@@ -134,9 +140,61 @@
         '<div><button class="btn gold" type="button" id="wvMake">Create code</button></div></div>' +
         '<div class="err" id="wvPErr" style="margin-top:8px"></div><div class="tw" id="wvPromoT" style="margin-top:10px"></div></section>' +
       '<section class="wp"><div class="lb">// latest payments · 30 days</div><div class="tw" id="wvPayT"></div></section>';
-    drawList(); drawEdit(); drawRisk(); drawPromos(); drawPays();
+    drawList(); drawEdit(); drawRisk(); drawPromos(); drawPays(); drawPlan(); loadBiz();
     $('wvMake').onclick = makePromo;
     $('wvList').onclick = function (e) { var b = e.target.closest('[data-id]'); if (!b) return; SEL = b.dataset.id; drawList(); drawEdit(); if (window.innerWidth < 1050) $('wvEdit').scrollIntoView({ behavior: 'smooth' }); };
+  }
+
+  /* ---------- 2027 plan: road to $1 million (lives here because it is driven by Whop numbers) ---------- */
+  var PHASES = [
+    { from: '2026-12-01', to: '2027-02-28', name: 'Fix the leaks', members: 100, money: 8000, what: 'Recover failed payments, stop free codes, 7-day trial with card, one promo a month' },
+    { from: '2027-03-01', to: '2027-06-30', name: 'Grow the funnel', members: 300, money: 20000, what: 'Free course → emails → Pro, affiliates at 30%, a TradingView idea every day, YouTube videos that rank' },
+    { from: '2027-07-01', to: '2027-09-30', name: 'Scale what works', members: 600, money: 45000, what: 'Ads only on the funnel that converts, Creole community through agents, yearly plans' },
+    { from: '2027-10-01', to: '2027-12-31', name: 'Big deals', members: 1000, money: 80000, what: 'License MMM tools to communities and prop firms, prop firm partner deals' }
+  ];
+  var TODO = [
+    ['fail', 'Message every member with a failed or blocked payment'],
+    ['year599', 'Run the YEAR599 yearly promo, 15–17 Dec (goal: 5 yearly sales)'],
+    ['trial', 'Turn on a 7-day trial with card on MMM Pro monthly'],
+    ['aff', 'Whop affiliate program at 30%; links for Gregory, Guy and 5 traders'],
+    ['emails', 'Write the 5 emails that follow the free course'],
+    ['debt', 'Clear Zable before 28 Dec; pay Amex £123.74 by 23 Dec'],
+    ['cancel', 'Cancel unused subscriptions (Money → My plan)'],
+    ['monday', 'Every Monday: press "Save this week" below']
+  ];
+  var STOP = ['No new side projects until 300 paying members', 'Prop firms: £100 a month cap', 'No new debt: Amex only paid down', 'No free Pro access except buyers who paid an agent'];
+  var BIZ = { checks: {}, weeks: [] };
+  function loadBiz() { return api('/biz').then(function (j) { BIZ = j.biz || BIZ; drawPlan(); }).catch(function () {}); }
+  function drawPlan() {
+    var box = $('wvPlan'); if (!box || !D) return;
+    var k = D.kpis, today = new Date().toISOString().slice(0, 10);
+    var paying = k.paying_members || 0, pro = k.paying_pro || 0, rev = k.revenue_30d || 0, mrr = k.mrr || 0;
+    var cur = PHASES.filter(function (p) { return today >= p.from && today <= p.to; })[0] || PHASES[0];
+    var pct = Math.min(100, paying / 10);
+    var phases = PHASES.map(function (p) {
+      var now = p === cur, done = paying >= p.members;
+      return '<tr' + (now ? ' class="now"' : '') + '><td><b>' + esc(p.name) + '</b><span class="sub">' + new Date(p.from).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) + ' – ' + new Date(p.to).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) + ' · ' + esc(p.what) + '</span></td><td class="n">' + p.members + '</td><td class="n">' + usd(p.money) + '/mo</td><td class="n">' + (done ? '<b class="ok">✓ hit</b>' : now ? '<b class="warn">now</b>' : '') + '</td></tr>';
+    }).join('');
+    var weeks = (BIZ.weeks || []).slice(-8).reverse().map(function (w) { return '<tr><td>' + esc(w.d) + '</td><td class="n">' + w.paying + '</td><td class="n">' + w.pro + '</td><td class="n">' + usd(w.mrr) + '</td><td class="n">' + usd(w.rev30) + '</td></tr>'; }).join('');
+    var done = TODO.filter(function (t) { return BIZ.checks && BIZ.checks[t[0]]; }).length;
+    box.innerHTML = '<div class="top" style="margin-bottom:10px"><div><div class="lb">// 2027 plan · road to $1 million a year</div><h2 style="margin:4px 0 0">' + paying + ' paying members → 1,000</h2></div>' +
+      '<a class="btn" href="https://claude.ai/artifact/4psvG3Ya2yxtYYxojJZ9pQ" target="_blank" rel="noopener">Full plan (doc)</a></div>' +
+      '<div class="pbar"><i style="width:' + pct.toFixed(1) + '%"></i><span>' + pct.toFixed(1) + '% of 1,000</span></div>' +
+      '<div class="ks" style="margin-top:12px">' +
+        kpi(paying + ' / ' + cur.members, 'Paying members · goal now', paying >= cur.members ? 'good' : 'bad') +
+        kpi(pro, 'Paying MMM Pro') +
+        kpi(usd(Math.round(mrr)), 'Monthly renewals (MRR)') +
+        kpi(usd(Math.round(rev)) + ' / ' + usd(cur.money), 'Money in 30 days · goal now', rev >= cur.money ? 'good' : 'bad') +
+        kpi(usd(Math.max(0, cur.members - paying) * 79.99), 'Gap = members still needed × $79.99') +
+      '</div>' +
+      '<div class="g2" style="margin-top:12px"><div><div class="lb">// the 4 steps · each starts when the one before hits its number</div><div class="tw"><table class="ph"><thead><tr><th>Step</th><th class="n">Members</th><th class="n">Money</th><th></th></tr></thead><tbody>' + phases + '</tbody></table></div>' +
+        '<div class="lb" style="margin-top:12px">// stop list</div><ul class="stop">' + STOP.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+      '<div><div class="lb">// next 30 days · ' + done + ' of ' + TODO.length + ' done</div><div class="todo">' + TODO.map(function (t) { var on = BIZ.checks && BIZ.checks[t[0]]; return '<label class="chk' + (on ? ' on' : '') + '"><input type="checkbox" data-check="' + t[0] + '"' + (on ? ' checked' : '') + '> ' + esc(t[1]) + (on ? ' <span class="sub">done ' + esc(on) + '</span>' : '') + '</label>'; }).join('') + '</div>' +
+        '<div class="lb" style="margin-top:12px">// every Monday</div><button class="btn gold" type="button" id="wvWeek">Save this week: ' + paying + ' members · ' + usd(Math.round(rev)) + '</button>' +
+        (weeks ? '<div class="tw" style="margin-top:8px"><table><thead><tr><th>Week</th><th class="n">Paying</th><th class="n">Pro</th><th class="n">MRR</th><th class="n">30-day $</th></tr></thead><tbody>' + weeks + '</tbody></table></div>' : '<p class="sub">No weeks saved yet. Your first one shows the starting point.</p>') +
+      '</div></div>';
+    box.onchange = function (e) { var c = e.target.closest('[data-check]'); if (!c) return; api('/biz', { check: { id: c.dataset.check, on: c.checked } }).then(function (j) { BIZ = j.biz; drawPlan(); }); };
+    $('wvWeek').onclick = function () { this.disabled = true; api('/biz', { week: { paying: paying, pro: pro, rev30: rev, mrr: mrr } }).then(function (j) { BIZ = j.biz; drawPlan(); toast('Week saved'); }); };
   }
   function kpi(v, l, c) { return '<div class="k ' + (c || '') + '"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
 

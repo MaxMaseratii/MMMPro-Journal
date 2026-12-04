@@ -236,6 +236,8 @@ api.get('/whop/overview', run(async (req) => {
   if (!whop.whopReady()) return { ready: false, account: whop.whopAccount() };
   return { ready: true, ...(await whop.overview(req.query.fresh === '1')) };
 }));
+api.get('/biz', run(async (req) => ({ biz: await fin.getBiz(req.fin) })));
+api.post('/biz', run(async (req) => ({ biz: await fin.setBiz(req.fin, req.body || {}) })));
 api.post('/whop/product', run(async (req) => ({ product: await whop.updateProduct(req.body?.id, req.body?.fields || {}) })));
 api.post('/whop/promo', run(async (req) => ({ promo: await whop.createPromo(req.body || {}) })));
 api.post('/whop/promo/state', run(async (req) => ({ promo: await whop.setPromo(req.body?.id, Boolean(req.body?.on)) })));

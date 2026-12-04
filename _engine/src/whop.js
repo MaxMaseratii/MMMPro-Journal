@@ -123,11 +123,19 @@ export async function overview(force = false) {
   if (cache.job) return cache.job;
   cache.job = (async () => {
     const since = new Date(Date.now() - 30 * DAY).toISOString();
-    const [products, payments, promos] = await Promise.all([
+    const [products, payments, promos, active] = await Promise.all([
       allPages('/products', { account_id: ACCOUNT, first: 100 }, 2),
       allPages('/payments', { account_id: ACCOUNT, first: 100, created_after: since }, 5),
       allPages('/promo_codes', { account_id: ACCOUNT, first: 100 }, 2),
+      allPages('/memberships', { account_id: ACCOUNT, first: 100, status: 'active' }, 10).catch(() => []),
     ]);
+    // paying members: active (not trial) memberships that renew at a price, or one-time buyers who paid
+    const priceOf = (m) => Number(m.renewal_price ?? m.plan?.renewal_price ?? 0) || 0;
+    const paidOnce = (m) => Number(m.initial_price ?? m.plan?.initial_price ?? 0) || 0;
+    const payingList = active.filter((m) => m.status === 'active' && (priceOf(m) > 0 || paidOnce(m) > 0));
+    const proId = 'prod_JcPIxTvG8CHL4';
+    const prodOf = (m) => m.product?.id || m.product_id || m.access_pass?.id || '';
+    const mrr = payingList.reduce((s2, m) => { const pr = priceOf(m); const days = Number(m.billing_period_days ?? m.plan?.billing_period ?? 30) || 30; return s2 + (pr ? pr * 30 / days : 0); }, 0);
     const pay = payments.map(slimPayment);
     const paid = pay.filter((p) => p.status === 'paid');
     const atRisk = pay.filter((p) => p.status === 'open' && /past_due|failed|uncollectible/.test(p.substatus || ''));
@@ -146,6 +154,10 @@ export async function overview(force = false) {
         visible_products: prods.filter((p) => p.visibility === 'visible').length,
         members: prods.reduce((s, p) => s + p.members, 0),
         active_promos: promos.filter((c) => c.status === 'active').length,
+        paying_members: payingList.length,
+        paying_pro: payingList.filter((m) => prodOf(m) === proId).length,
+        active_memberships: active.length,
+        mrr: Math.round(mrr * 100) / 100,
       },
       products: prods,
       at_risk: atRisk,

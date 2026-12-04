@@ -1401,3 +1401,17 @@ export async function removeImport(ctx, id) {
   await save(ctx, 'imports', imp);
   return { removed: id };
 }
+
+// ---------- business plan (2027 road to $1M): checklist ticks and weekly scores ----------
+export async function getBiz(ctx) { return load(ctx, 'bizplan', { checks: {}, weeks: [] }); }
+export async function setBiz(ctx, p = {}) {
+  const b = await load(ctx, 'bizplan', { checks: {}, weeks: [] });
+  b.checks = b.checks || {}; b.weeks = b.weeks || [];
+  if (p.check && p.check.id) { if (p.check.on) b.checks[String(p.check.id).slice(0, 40)] = iso(Date.now()); else delete b.checks[p.check.id]; }
+  if (p.week) {
+    const w = { d: iso(Date.now()), paying: Math.round(num(p.week.paying)), pro: Math.round(num(p.week.pro)), rev30: r2(num(p.week.rev30)), mrr: r2(num(p.week.mrr)) };
+    b.weeks = b.weeks.filter((x) => x.d !== w.d).concat([w]).sort((a, c) => a.d.localeCompare(c.d)).slice(-104);
+  }
+  await save(ctx, 'bizplan', b);
+  return b;
+}

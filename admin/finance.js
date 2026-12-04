@@ -359,7 +359,8 @@
       return '<div class="legend"><span><i style="background:#36f1a1"></i>Money in</span><span><i style="background:#3ee8ff"></i>Spent</span><span><i style="background:#ffb23e"></i>Paid off debts</span></div><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + g + '</svg>';
     })();
     var sym = dy.cur === 'USD' ? '$' : '£';
-    return '<div class="wp"><div class="lb"><b>Your day</b> · ' + dNow + ' of ' + dim + ' days in ' + monthName(m, true) + '</div>' +
+    return '<div class="wp" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>2027 business plan</b> <span class="dim">· road to $1 million a year · 1,000 paying members</span></span><button class="btn pri" type="button" data-gowhop="1">Open the plan in the Whop tab →</button></div>' +
+      '<div class="wp"><div class="lb"><b>Your day</b> · ' + dNow + ' of ' + dim + ' days in ' + monthName(m, true) + '</div>' +
       '<div class="sum"><div><span>Earned per day</span><b class="' + (inDay >= goalG ? 'ok' : 'bad') + '">' + both(inDay) + '</b><span>goal ' + sym + dy.goal + ' a day</span></div>' +
       '<div><span>Out per day</span><b class="' + (outDay <= spendG ? 'ok' : 'bad') + '">' + both(outDay) + '</b><span>limit ' + sym + dy.spend + ' a day (bills + life)</span></div>' +
       '<div><span>Saved so far</span><b class="' + (now.kept >= saveG * dNow ? 'ok' : 'bad') + '">' + both(now.kept) + '</b><span>goal ' + sym + dy.save + ' a day = ' + both(saveG * dim) + ' a month</span></div>' +
@@ -713,6 +714,7 @@
   /* ---------- events ---------- */
   function onClick(e) {
     var t = e.target, b;
+    if ((b = t.closest('[data-gowhop]'))) { if (window.MMMPick) window.MMMPick('whop'); setTimeout(function () { var el = document.getElementById('wvPlan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 700); return; }
     if ((b = t.closest('[data-gov]'))) { e.preventDefault(); go(b.dataset.gov); return; }
     if ((b = t.closest('[data-rp]'))) { RP.period = b.dataset.rp; draw(); return; }
     if ((b = t.closest('[data-rm]'))) { RP.mode = b.dataset.rm; RP.pick = ''; draw(); return; }
