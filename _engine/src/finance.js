@@ -217,6 +217,7 @@ export function categorize(row, plan, flags = {}) {
     if (rule.m && text.toLowerCase().includes(String(rule.m).toLowerCase())) return rule.c;
   }
   if (row.k === 'own') return 'Own transfer';
+  if (row.s === 'paypal' && /^PayPal T0[3467]\d\d$/.test(row.n)) return 'Own transfer'; // older rows saved before card moves were tagged
   if (row.k === 'income') return 'Income';
   if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling', 'wise'].includes(row.s)) {
     if (flags.paypal && /paypal/i.test(text) && !/paypal credit/i.test(text)) return 'Own transfer';
