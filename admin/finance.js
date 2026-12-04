@@ -318,7 +318,7 @@
       var r = D.rows.find(function (x) { return merchantKey(x.n) === q.key && x.gbp < 0; });
       return { key: q.key, name: q.name, monthly: q.monthly_gbp, every: q.every, cat: r ? r.cat : '', last: q.last };
     }).filter(function (q) { return CANCELABLE.indexOf(q.cat) >= 0 || cancelKeys[q.key]; }).sort(function (a, b) { return b.monthly - a.monthly; });
-    (D.plan.subs || []).forEach(function (q) { if (!subs.some(function (x) { return x.key === q.key; })) subs.push({ key: q.key, name: q.name, monthly: +q.monthly || 0, every: q.every || 'monthly', cat: q.note || 'from your tracker', last: q.last || '' }); });
+    (D.plan.subs || []).slice().reverse().forEach(function (q) { if (!subs.some(function (x) { return x.key === q.key; })) subs.unshift({ key: q.key, name: q.name, monthly: +q.monthly || 0, every: q.every || 'monthly', cat: q.note || 'from your tracker', last: q.last || '' }); });
     // memberships the repeat finder misses (new or changing amounts): last 60 days, names that say membership / prime / sub
     var have = {}; subs.forEach(function (q) { have[q.key] = 1; });
     var since60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
@@ -327,6 +327,9 @@
       var key = merchantKey(r.n); if (have[key]) return; have[key] = 1;
       subs.push({ key: key, name: r.n.replace(/\s{2,}.*$/, '').replace(/\*.*$/, '').trim() || r.n, monthly: -r.gbp, every: 'monthly?', cat: r.cat, last: r.d });
     });
+    // one row per company: "AMAZON PRIME*UE16R70L5" and "Amazon Prime" are the same thing
+    var seenCo = {};
+    subs = subs.filter(function (q) { var co = (cancelInfo(q.name).name || q.key).toLowerCase(); if (seenCo[co]) return false; seenCo[co] = 1; return true; });
     var subT = subs.reduce(function (s2, q) { return s2 + q.monthly; }, 0);
     var toCancel = cancel.filter(function (c) { return !c.done; }), saving = toCancel.reduce(function (s2, c) { return s2 + (+c.monthly || 0); }, 0);
     var feesAvg = (F4[0].fees + F4[1].fees + F4[2].fees) / 3;
