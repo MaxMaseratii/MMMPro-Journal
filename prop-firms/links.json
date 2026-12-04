@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T06:40:58Z",
+  "updated": "2026-12-04T06:30:00Z",
   "note": "Direct buy link for each account size: {plan id: {size in K: url}}. Filled by the daily offers check from prop-firms/scan/latest.json.",
   "links": {
     "tradeify-select": {
@@ -61,6 +61,9 @@
     },
     "ffone-prime": {
       "50": "https://app.fundedfuturesfamily.com/auth/login/?plan=prime&size=50k&platform=trutik&code=FFONE&version=max"
+    },
+    "e2t-access": {
+      "25": "https://www.earn2trade.com/purchase?plan=ACC25"
     }
   }
 }

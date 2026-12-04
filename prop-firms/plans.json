@@ -1,8 +1,8 @@
 {
  "title": "One-Pay Futures Prop Plans",
  "summary": "Only plans with no activation fee and an end-of-day or static drawdown in both the evaluation and the funded account. One row per account size, lowest to highest.",
- "verified": "2026-11-28",
- "verified_label": "28 Nov 2026 (London time)",
+ "verified": "2026-12-04",
+ "verified_label": "4 Dec 2026 (London time)",
  "criteria": [
   "No activation fee",
   "One-time payment (monthly-billed plans hidden behind a toggle)",
@@ -2286,20 +2286,44 @@
    "dd": "EOD",
    "billing": "One-time",
    "status": "Verified",
-   "ddNote": "EOD.",
-   "consistency": "50% in challenge; none funded",
+   "ddNote": "EOD trailing in evaluation and funded (rules shown on the 50K funded card); daily loss limit can be switched on or off.",
+   "consistency": "40% or 50% in challenge (selectable); none funded",
    "payout": "After 5 winning days of $200; 3 rewards then account closes; min $500; 3% processing fee",
    "maxAcc": "1 funded trades at a time (unlimited queued)",
-   "notes": "Only the 50K price was readable.",
+   "notes": "Rows updated 4 Dec 2026 from the official futures page: list prices shown as \"was\", 40% off with LAUNCH. Aqua also sells Instant, Bolt and Daily futures models; their separate prices and rules were not readable on the page, so not added. 5% off for 2 accounts.",
    "src": "https://www.aquafunded.com/futures",
    "sizes": [
     {
+     "k": 25,
+     "list": 92,
+     "promo": "$55 with LAUNCH (4 Dec 2026)",
+     "dd": 1000,
+     "target": 1500,
+     "dll": "$600 (optional)"
+    },
+    {
      "k": 50,
-     "list": 156,
-     "promo": "$117 shown 11 Nov",
-     "dd": null,
-     "target": null,
-     "dll": "Not stated"
+     "list": 136,
+     "promo": "$82 with LAUNCH (4 Dec 2026)",
+     "dd": 2000,
+     "target": 3000,
+     "dll": "$1,200 (optional)"
+    },
+    {
+     "k": 100,
+     "list": 232,
+     "promo": "$139 with LAUNCH (4 Dec 2026)",
+     "dd": 3000,
+     "target": 6000,
+     "dll": "$1,700 (optional)"
+    },
+    {
+     "k": 150,
+     "list": 352,
+     "promo": "$211 with LAUNCH (4 Dec 2026)",
+     "dd": 4500,
+     "target": 9000,
+     "dll": "$3,000 (optional)"
     }
    ],
    "fCons": 0,
@@ -4052,24 +4076,32 @@
    "consistency": "40% for withdrawals",
    "payout": "Min $200; 90%",
    "maxAcc": "5",
-   "notes": "Monthly.",
+   "notes": "Monthly until funded, no fee once qualified. From 3 Dec 2026 the Daily Loss Guard can be removed on new Zero Eval purchases (+$20 / +$40 / +$60 for 25K / 50K / 100K). 40% off with DEC40 on the site banner (4 Dec 2026).",
    "src": "https://alpha-futures.com/product/zero",
    "sizes": [
     {
      "k": 25,
      "list": 89,
      "promo": "",
-     "dd": null,
-     "target": null,
-     "dll": "Not stated"
+     "dd": 1000,
+     "target": 1500,
+     "dll": "$500 (removable +$20)"
+    },
+    {
+     "k": 50,
+     "list": 169,
+     "promo": "",
+     "dd": 2000,
+     "target": 3000,
+     "dll": "$1,000 (removable +$40)"
     },
     {
      "k": 100,
      "list": 279,
      "promo": "",
-     "dd": null,
-     "target": null,
-     "dll": "Not stated"
+     "dd": 3000,
+     "target": 6000,
+     "dll": "$2,000 (removable +$60)"
     }
    ],
    "fCons": 40,
@@ -4777,6 +4809,58 @@
    "fCons": 0,
    "payDays": 5,
    "payNote": "Payout eligibility needs 5 days with minimum profit per day."
+  },
+  {
+   "id": "e2t-access",
+   "firm": "Earn2Trade",
+   "plan": "Access",
+   "kind": "Evaluation",
+   "dd": "EOD",
+   "billing": "One-time",
+   "status": "Partially verified",
+   "ddNote": "EOD trailing in the evaluation (25K: $1,000, stops trailing at $25,000) and on the LiveSim funded account (stops at $25,100). No daily loss limit.",
+   "consistency": "40% in evaluation (monitored, does not fail the account); none funded",
+   "payout": "Weekly, paid Wednesdays; 5 winning days of $100+ net per cycle; 50% of the approved request is withdrawn, you keep 90% of that; max request $1,000 (payouts 1-2) then $1,250 (25K); min gross $250",
+   "maxAcc": "Not stated",
+   "notes": "Launched 1 Dec 2026. 60 days to pass; at least one trade per trading week. $0 activation fee for LiveSim or Live. Only the 25K rules were readable on the page; 50K/100K/150K drawdown and target not read. Reset on 25K $60.40.",
+   "src": "https://www.earn2trade.com/access",
+   "sizes": [
+    {
+     "k": 25,
+     "list": 109,
+     "promo": "$65.40 with GETACCESS (40% off, 4 Dec 2026)",
+     "dd": 1000,
+     "target": 1500,
+     "dll": "None"
+    },
+    {
+     "k": 50,
+     "list": 165,
+     "promo": "$99 with GETACCESS",
+     "dd": null,
+     "target": null,
+     "dll": "None"
+    },
+    {
+     "k": 100,
+     "list": 265,
+     "promo": "$159 with GETACCESS",
+     "dd": null,
+     "target": null,
+     "dll": "None"
+    },
+    {
+     "k": 150,
+     "list": 369,
+     "promo": "$221.40 with GETACCESS",
+     "dd": null,
+     "target": null,
+     "dll": "None"
+    }
+   ],
+   "fCons": 0,
+   "payDays": 5,
+   "payNote": "Withdrawal requests by Friday 2 PM CT, paid the following Wednesday."
   }
  ],
  "excluded": [
@@ -4799,7 +4883,9 @@
   "Ylos Trading Static Prime (Rocket Launch experiment, 25K and 50K, static drawdown, hard daily loss limit, one-time fee): fee amounts not shown on ylostrading.com/rocket-launch (only account size and rules), funded-stage rules not confirmed, limited test product, so not added.",
   "The Trading Pit Futures Prime (50K $99, 100K $189, 150K $289, one-time, EOD in challenge): the page shows the $129 activation fee struck through next to $0 and does not state the funded-stage drawdown, so not added until confirmed.",
   "Apex Instant Sim Funded ($50K only, $1,970 list, $197 Black Friday sale, no evaluation, no monthly fee): intraday trailing drawdown ($1,500) with a hard $1,000 daily loss limit (Apex help centre, 27 Nov 2026).",
-  "Phoenix Trader Funding Spark (10K $44, 25K $74, one-time): $29 activation fee when you pass (Phoenix activation FAQ)."
+  "Phoenix Trader Funding Spark (10K $44, 25K $74, one-time): $29 activation fee when you pass (Phoenix activation FAQ).",
+  "Lumina Futures (launches 15 Dec 2026, preorder only): evaluations are monthly subscriptions ($39/mo shown for 25K with LAUNCH) with a trailing max drawdown not stated as EOD or static; Direct skips the evaluation with trailing drawdown (luminafutures.co, 4 Dec 2026).",
+  "Blue Guardian Instant Reserve 50K (BG Labs Drop 001, added 2 Dec 2026): instant simulated funded, $1,500 daily loss limit, $2,500 payout cap; drawdown type and price (official page unreadable by the box, third party says $570 list) not confirmed, so not added."
  ],
  "firms": {
   "Apex Trader Funding": {
@@ -7370,6 +7456,42 @@
    },
    "logo": {
     "site": "https://ftmo.com"
+   }
+  },
+  "Earn2Trade": {
+   "tp": {
+    "score": null,
+    "n": null,
+    "url": null,
+    "note": null
+   },
+   "copy": {
+    "s": null,
+    "note": null
+   },
+   "proc": null,
+   "banned": null,
+   "bannedNote": null,
+   "bannedSrc": null,
+   "aff": {
+    "url": "",
+    "code": ""
+   },
+   "prof": {
+    "platforms": [],
+    "payout": [],
+    "programs": [
+     "Access"
+    ],
+    "hq": null,
+    "founded": null,
+    "maxAlloc": null,
+    "src": "earn2trade.com",
+    "srcUrl": "https://www.earn2trade.com/access",
+    "checked": "2026-12-04"
+   },
+   "logo": {
+    "site": "https://www.earn2trade.com"
    }
   }
  },
