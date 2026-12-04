@@ -1114,6 +1114,13 @@ export async function assemble(ctx) {
     const cat = categorize(r, plan, { paypal: paypalOn });
     rows.push({ ...r, cat, it: cat === 'Income' ? (plan.itypes?.[r.id] || incomeType(r, plan)) : undefined, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
   }
+  // Rise payouts you moved on to Binance are the same money: the Binance deposit is an own transfer, not new income
+  const riseIn = rows.filter((r) => r.s === 'rise' && r.amt > 0);
+  for (const r of rows) {
+    if (r.s !== 'binance' || r.cat !== 'Income') continue;
+    const t = Date.parse(r.d);
+    if (riseIn.some((x) => { const dt = (t - Date.parse(x.d)) / DAY; return dt >= 0 && dt <= 6 && r.amt >= x.amt * 0.9 && r.amt <= x.amt * 1.01; })) { r.cat = 'Own transfer'; r.it = undefined; r.x = `${r.x || ''} · from your Rise payout`.trim(); }
+  }
   // split payments: one payment shared between several categories / income types
   const splits = plan.splits || {};
   for (let i = rows.length - 1; i >= 0; i--) {
