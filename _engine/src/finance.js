@@ -359,7 +359,7 @@ async function syncStarling(since) {
     while (from < Date.now()) {
       const to = Math.min(from + 90 * DAY, Date.now());
       const q = new URLSearchParams({ minTransactionTimestamp: new Date(from).toISOString(), maxTransactionTimestamp: new Date(to).toISOString() });
-      await new Promise((r) => setTimeout(r, 1500)); // Starling allows only a few calls per second
+      await new Promise((r) => setTimeout(r, 4000)); // Starling blocks tokens that ask too fast
       const f = await sl(`/feed/account/${a.accountUid}/category/${a.defaultCategory}/transactions-between?${q}`);
       for (const t of f.feedItems || []) {
         if (/DECLINED|REVERSED|REFUSED|RETRYING|ACCOUNT_CHECK/i.test(t.status || '')) continue;
@@ -860,7 +860,7 @@ export function setup() {
 
 function sourceList(conn) {
   const list = (conn.banks || []).map((b) => ({ id: b.id, kind: 'bank', name: b.aspsp, ready: ebReady(), every: 6 * 36e5, valid_until: b.valid_until, expired: !!b.expired }));
-  if (starlingReady()) list.push({ id: 'starling', kind: 'starling', name: 'Starling', ready: true, every: 30 * 60e3 });
+  if (starlingReady()) list.push({ id: 'starling', kind: 'starling', name: 'Starling', ready: true, every: 6 * 36e5 }); // Starling blocks tokens that ask too often
   if (monzoReady() && conn.monzo) list.push({ id: 'monzo', kind: 'monzo', name: 'Monzo', ready: true, every: 30 * 60e3 });
   if (wiseReady()) list.push({ id: 'wise', kind: 'wise', name: 'Wise', ready: true, every: 20 * 60e3 });
   if (mercuryReady()) list.push({ id: 'mercury', kind: 'mercury', name: 'Mercury (US)', ready: true, every: 30 * 60e3 });
@@ -946,7 +946,7 @@ export function sync(ctx, { force = false, psu, only } = {}) {
       const name = `src_${s.id}`;
       const doc = await load(ctx, name, { at: 0, balances: [], rows: [] });
       const age = Date.now() - (doc.at || 0);
-      const min = s.kind === 'bank' ? 30 * 60e3 : 60e3;
+      const min = s.kind === 'bank' || s.kind === 'starling' ? 30 * 60e3 : 60e3;
       if (!(age > s.every || (force && age > min))) return;
       const since = iso(doc.at ? Math.max(Date.now() - KEEP_DAYS * DAY, (doc.at || 0) - 10 * DAY) : Date.now() - (s.kind === 'bank' ? 365 : 400) * DAY);
       try {
