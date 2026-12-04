@@ -9,6 +9,7 @@
   var BASE = String(window.MMM_ENGINE_URL || '').replace(/\/+$/, '');
   var D = null, VIEW = 'overview', started = false, busy = false, polls = 0, SHOWN = 200, BANKS = null, CSV = null;
   var F = { month: '', src: '', cat: '', q: '', own: false };
+  var OPEN = {}; // categories opened to show each bill / shop
   var BM = monthKey(new Date());
   try { VIEW = localStorage.getItem('mmm.fin.view') || 'overview'; } catch (e) {}
 
@@ -50,6 +51,9 @@
     '#fin .bar .fl{position:absolute;inset:0 auto 0 0;border-radius:5px;background:linear-gradient(90deg,rgba(62,232,255,.55),var(--jc))}',
     '#fin .bar .fl.over{background:linear-gradient(90deg,rgba(255,93,108,.6),var(--loss))}#fin .bar .fl.near{background:linear-gradient(90deg,rgba(255,178,62,.6),var(--amber))}',
     '#fin .bar .mk{position:absolute;top:-2px;bottom:-2px;width:2px;background:#effcff;opacity:.75}',
+    '#fin .exp{background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:0;text-align:left}#fin .exp:hover{color:var(--jc)}',
+    '#fin tr.kid td{background:rgba(62,232,255,.03);font-size:12.5px}#fin tr.kid .kn{padding-left:18px;display:block}#fin tr.kid .sub{padding-left:18px}',
+    '#fin .kids{display:grid;gap:4px;margin:-2px 0 8px 18px;padding:8px 10px;border-left:2px solid var(--rule2);background:rgba(62,232,255,.03)}#fin .kr{display:flex;justify-content:space-between;gap:10px;font-size:13px}#fin .kr b{font:600 12.5px "JetBrains Mono",monospace;white-space:nowrap}#fin .kl{font-size:12px;color:var(--jc)}',
     '#fin .bar .v{font:600 12.5px "JetBrains Mono",monospace;color:#cfe3e9;white-space:nowrap;text-align:right}',
     '#fin table{width:100%;border-collapse:collapse;font-size:13px}',
     '#fin th{text-align:left;font:600 10.5px "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:8px;border-bottom:1px solid var(--rule2);white-space:nowrap}',
@@ -110,6 +114,22 @@
   var SPEND = function (r) { return r.cat !== 'Income' && r.cat !== 'Own transfer' && !r.hidden; };
   function spentIn(month, cat) { var s = 0; D.rows.forEach(function (r) { if (SPEND(r) && r.d.slice(0, 7) === month && (!cat || r.cat === cat)) s -= r.gbp; }); return s; }
   function incomeIn(month) { var s = 0; D.rows.forEach(function (r) { if (r.cat === 'Income' && !r.hidden && r.d.slice(0, 7) === month) s += r.gbp; }); return s; }
+  // Every bill / shop inside one category: this month, 3-month average, last payment, repeat or not.
+  function merchants(cat, month) {
+    var m0 = monthKey(new Date()), from = addMonths(m0, -3), g = {};
+    D.rows.forEach(function (r) {
+      if (r.hidden || r.cat !== cat) return;
+      var mk = r.d.slice(0, 7), k = merchantKey(r.n) || r.n.toLowerCase();
+      var x = g[k] || (g[k] = { name: r.n, last: '', lastAmt: 0, now: 0, avg: 0, n: 0, src: r.a });
+      if (r.d > x.last) { x.last = r.d; x.lastAmt = -r.gbp; x.name = r.n; x.src = r.a; }
+      if (mk === month) x.now -= r.gbp;
+      if (mk >= from && mk < m0) { x.avg -= r.gbp / 3; x.n++; }
+    });
+    var rec = {}; (D.recurring || []).forEach(function (q) { rec[q.key] = q; });
+    return Object.keys(g).map(function (k) { var x = g[k]; x.rep = rec[k] && !rec[k].stopped ? rec[k] : null; return x; })
+      .filter(function (x) { return Math.abs(x.now) > 0.004 || Math.abs(x.avg) > 0.004; })
+      .sort(function (a, b) { return Math.max(b.now, b.avg) - Math.max(a.now, a.avg); });
+  }
   function spendCats() { return D.cats.filter(function (c) { return c !== 'Income' && c !== 'Own transfer'; }); }
   function avgSpend(cat, n) { var t = 0, m = monthKey(new Date()); for (var i = 1; i <= n; i++) t += spentIn(addMonths(m, -i), cat); return t / n; }
   function merchantKey(n) {
@@ -228,13 +248,14 @@
     var max = Math.max.apply(null, [1].concat(cats.map(function (x) { return Math.max(x.s, x.b); })));
     var bars = cats.map(function (x) {
       var cls = x.b ? (x.s > x.b ? 'over' : x.s > x.b * 0.85 ? 'near' : '') : '';
-      return '<div class="bar" data-gocat="' + esc(x.c) + '"><span>' + esc(x.c) + '</span><span class="tr"><span class="fl ' + cls + '" style="width:' + (x.s / max * 100).toFixed(1) + '%"></span>' + (x.b ? '<span class="mk" style="left:' + (x.b / max * 100).toFixed(1) + '%"></span>' : '') + '</span><span class="v">' + gbp0(x.s) + (x.b ? ' <span class="dim">/ ' + gbp0(x.b) + '</span>' : '') + '</span></div>';
+      var kids = OPEN[x.c] ? '<div class="kids">' + merchants(x.c, m).map(function (y) { return '<div class="kr"><span>' + esc(y.name) + (y.rep ? ' <span class="tag repeat">' + y.rep.every + '</span>' : '') + '<span class="sub">last ' + day(y.last) + ' · avg ' + gbp0(y.avg) + '/month</span></span><b>' + gbp(y.now) + '</b></div>'; }).join('') + '<a href="#" class="kl" data-gocat="' + esc(x.c) + '">See every payment →</a></div>' : '';
+      return '<div class="bar" data-exp="' + esc(x.c) + '" title="Click to see each bill"><span>' + (OPEN[x.c] ? '▾ ' : '▸ ') + esc(x.c) + '</span><span class="tr"><span class="fl ' + cls + '" style="width:' + (x.s / max * 100).toFixed(1) + '%"></span>' + (x.b ? '<span class="mk" style="left:' + (x.b / max * 100).toFixed(1) + '%"></span>' : '') + '</span><span class="v">' + gbp0(x.s) + (x.b ? ' <span class="dim">/ ' + gbp0(x.b) + '</span>' : '') + '</span></div>' + kids;
     }).join('') || '<p class="note">No spending this month yet.</p>';
     var up = (D.upcoming || []).slice(0, 6).map(upRow).join('') || '<tr><td class="dim">Nothing coming up.</td></tr>';
     return '<div class="g2"><div class="wp"><div class="lb"><b>What to do</b> · insights</div><div class="ins">' + ins + '</div></div>' +
       '<div style="display:grid;gap:14px"><div class="wp"><div class="lb"><b>Accounts</b> · live balances</div><div class="pods">' + pods + '</div></div>' +
       '<div class="wp"><div class="lb"><b>Coming up</b> · next payments</div><div class="tw"><table>' + up + '</table></div></div></div></div>' +
-      '<div class="g2"><div class="wp"><div class="lb"><b>' + monthName(m, true) + '</b> · spending by category (white line = budget)</div><div class="bars">' + bars + '</div></div>' +
+      '<div class="g2"><div class="wp"><div class="lb"><b>' + monthName(m, true) + '</b> · spending by category (click one to see each bill · white line = budget)</div><div class="bars">' + bars + '</div></div>' +
       '<div class="wp"><div class="lb"><b>6 months</b> · money in vs money out</div>' + chart() + '</div></div>';
   }
   function upRow(u) {
@@ -304,9 +325,13 @@
       var b = +B[c] || 0, s = spentIn(BM, c), a = avgSpend(c, 3);
       tb += b; ts += s;
       var pct = b ? Math.min(100, s / b * 100) : 0, cls = b && s > b ? 'over' : b && s > b * 0.85 ? 'near' : '';
-      return '<tr><td>' + esc(c) + '</td><td class="n dim">' + gbp0(a) + '</td><td class="n"><input class="in num" data-bud="' + esc(c) + '" inputmode="decimal" value="' + (b || '') + '" placeholder="0"></td>' +
+      var open = OPEN[c], kids = '';
+      if (open) kids = merchants(c, BM).map(function (x) {
+        return '<tr class="kid"><td><span class="kn">' + esc(x.name) + '</span><span class="sub">' + esc(x.src) + ' · last ' + day(x.last) + ' ' + gbp(x.lastAmt) + (x.rep ? ' · <span class="tag repeat">' + x.rep.every + '</span>' : '') + '</span></td><td class="n dim">' + gbp0(x.avg) + '</td><td></td><td class="n">' + (isPast || isNow ? gbp(x.now) : '—') + '</td><td></td><td></td></tr>';
+      }).join('') || '<tr class="kid"><td colspan="6" class="dim">No payments in this category yet.</td></tr>';
+      return '<tr><td><button type="button" class="exp" data-exp="' + esc(c) + '" aria-expanded="' + !!open + '">' + (open ? '▾' : '▸') + ' ' + esc(c) + '</button></td><td class="n dim">' + gbp0(a) + '</td><td class="n"><input class="in num" data-bud="' + esc(c) + '" inputmode="decimal" value="' + (b || '') + '" placeholder="0"></td>' +
         '<td class="n">' + (isPast || isNow ? gbp(s) : '—') + '</td><td class="n ' + (b && s > b ? 'bad' : 'ok') + '">' + (b ? gbp(b - s) : '') + '</td>' +
-        '<td style="min-width:120px"><div class="bar" style="grid-template-columns:1fr;cursor:default"><span class="tr"><span class="fl ' + cls + '" style="width:' + pct.toFixed(1) + '%"></span></span></div></td></tr>';
+        '<td style="min-width:120px"><div class="bar" style="grid-template-columns:1fr;cursor:default"><span class="tr"><span class="fl ' + cls + '" style="width:' + pct.toFixed(1) + '%"></span></span></div></td></tr>' + kids;
     }).join('');
     var planned = (D.plan.planned || []).filter(function (p) { return p.month === BM; });
     var pt = planned.reduce(function (s, p) { return s + (+p.amount || 0); }, 0);
@@ -456,7 +481,8 @@
   function onClick(e) {
     var t = e.target, b;
     if ((b = t.closest('[data-gov]'))) { e.preventDefault(); go(b.dataset.gov); return; }
-    if ((b = t.closest('[data-gocat]'))) { F = { month: monthKey(new Date()), src: '', cat: b.dataset.gocat, q: '', own: false }; go('tx'); return; }
+    if ((b = t.closest('[data-exp]')) && !t.closest('[data-gocat].kl')) { var ce = b.dataset.exp; OPEN[ce] = !OPEN[ce]; draw(); return; }
+    if ((b = t.closest('[data-gocat]'))) { e.preventDefault(); F = { month: monthKey(new Date()), src: '', cat: b.dataset.gocat, q: '', own: false }; go('tx'); return; }
     if (t.id === 'cBank') { bankPicker(); return; }
     if (t.id === 'cMonzo') { t.disabled = true; api('/fin/monzo/start', {}).then(function (j) { location.href = j.url; }).catch(function (er) { t.disabled = false; toast(er.message, true); }); return; }
     if (t.id === 'cMonzoX') { if (!confirmIt(t, 'Remove Monzo?')) return; api('/fin/monzo/remove', {}).then(boot); return; }
