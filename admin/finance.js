@@ -253,6 +253,7 @@
     else if (VIEW === 'reports') body.innerHTML = viewReports();
     else if (VIEW === 'plan') body.innerHTML = viewPlan();
     else body.innerHTML = viewOverview();
+    [].forEach.call(document.querySelectorAll('#fin .hscroll'), function (el) { el.scrollLeft = el.scrollWidth; }); // newest months in view first
   }
   function k(v, l, sub, cls) { return '<div class="k ' + cls + '"><b>' + v + '</b><span>' + esc(l) + '</span><i>' + esc(sub) + '</i></div>'; }
 
@@ -604,14 +605,17 @@
       }).join('') + '<text x="70" y="66" text-anchor="middle" style="font:700 15px JetBrains Mono,monospace;fill:#effcff">' + gbp0(mode === 'in' ? tIn : tOut) + '</text><text x="70" y="84" text-anchor="middle" style="font:600 9px JetBrains Mono,monospace;fill:#7f9aa5;letter-spacing:.1em">' + (mode === 'in' ? 'MONEY IN' : 'SPENT') + '</text></svg>';
     })();
     var bars = function (vals, cols, labels) {
-      var W = 600, H = 170, pad = 30, max = Math.max.apply(null, [10].concat(vals.flat ? vals.flat() : [].concat.apply([], vals))), bw = (W - pad) / Math.max(1, vals.length), k = vals[0].length;
+      // long periods (all time) get a fixed width per month and scroll sideways, so every month keeps its space
+      var k = vals[0].length, perMonth = 22 * k + 18, wide = vals.length > 13;
+      var W = wide ? 30 + vals.length * perMonth : 600, H = 170, pad = 30, max = Math.max.apply(null, [10].concat(vals.flat ? vals.flat() : [].concat.apply([], vals))), bw = (W - pad) / Math.max(1, vals.length);
       var g = vals.map(function (v, i) {
         var x = pad + i * bw;
-        return v.map(function (y, j) { var h = Math.max(0, y) / max * (H - 36); return '<rect x="' + (x + bw * 0.12 + j * bw * 0.76 / k) + '" y="' + (H - 20 - h) + '" width="' + (bw * 0.76 / k - 2) + '" height="' + h + '" rx="2" fill="' + cols[j] + '"><title>' + labels[j] + ' ' + gbp(y) + '</title></rect>' + (vals.length <= 13 ? lbl(x + bw * 0.12 + j * bw * 0.76 / k + (bw * 0.76 / k - 2) / 2, H - 24 - h, y) : ''); }).join('') +
-          (vals.length <= 14 || i % 2 === 0 ? '<text x="' + (x + bw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + monthName(ms[i]).split(' ')[0].slice(0, 3) + (ms[i].slice(5) === '01' ? ' ' + ms[i].slice(2, 4) : '') + '</text>' : '');
+        return v.map(function (y, j) { var h = Math.max(0, y) / max * (H - 36); return '<rect x="' + (x + bw * 0.12 + j * bw * 0.76 / k) + '" y="' + (H - 20 - h) + '" width="' + (bw * 0.76 / k - 2) + '" height="' + h + '" rx="2" fill="' + cols[j] + '"><title>' + labels[j] + ' ' + gbp(y) + '</title></rect>' + lbl(x + bw * 0.12 + j * bw * 0.76 / k + (bw * 0.76 / k - 2) / 2, H - 24 - h, y); }).join('') +
+          '<text x="' + (x + bw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + monthName(ms[i]).split(' ')[0].slice(0, 3) + (ms[i].slice(5) === '01' || i === 0 ? ' ' + ms[i].slice(2, 4) : '') + '</text>';
       }).join('');
       var grid = [0.5, 1].map(function (f) { var y = H - 20 - f * (H - 36); return '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="rgba(62,232,255,.1)"/><text x="0" y="' + (y + 3) + '">' + (max * f >= 1000 ? (max * f / 1000).toFixed(1) + 'k' : Math.round(max * f)) + '</text>'; }).join('');
-      return '<div class="legend">' + labels.map(function (l, j) { return '<span><i style="background:' + cols[j] + '"></i>' + l + '</span>'; }).join('') + '</div><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + grid + g + '</svg>';
+      var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '"' + (wide ? ' style="width:' + W + 'px;max-width:none" preserveAspectRatio="xMinYMid meet"' : ' preserveAspectRatio="none"') + '>' + grid + g + '</svg>';
+      return '<div class="legend">' + labels.map(function (l, j) { return '<span><i style="background:' + cols[j] + '"></i>' + l + '</span>'; }).join('') + (wide ? '<span class="dim">← swipe to see every month →</span>' : '') + '</div>' + (wide ? '<div class="hscroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch">' + svg + '</div>' : svg);
     };
     var seg = function (id, items, val) { return '<div class="tabs">' + items.map(function (x) { return '<button type="button" data-' + id + '="' + x[0] + '" aria-selected="' + (x[0] === val) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
     return '<div class="wp"><div class="top">' + seg('rp', PERIODS, RP.period) + seg('rm', [['out', 'Spending'], ['in', 'Income'], ['net', 'Net']], RP.mode) + '</div>' +
