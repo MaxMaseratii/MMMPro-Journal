@@ -359,6 +359,7 @@ async function syncStarling(since) {
     while (from < Date.now()) {
       const to = Math.min(from + 90 * DAY, Date.now());
       const q = new URLSearchParams({ minTransactionTimestamp: new Date(from).toISOString(), maxTransactionTimestamp: new Date(to).toISOString() });
+      await new Promise((r) => setTimeout(r, 1500)); // Starling allows only a few calls per second
       const f = await sl(`/feed/account/${a.accountUid}/category/${a.defaultCategory}/transactions-between?${q}`);
       for (const t of f.feedItems || []) {
         if (/DECLINED|REVERSED|REFUSED|RETRYING|ACCOUNT_CHECK/i.test(t.status || '')) continue;
@@ -950,6 +951,9 @@ export function sync(ctx, { force = false, psu, only } = {}) {
       const since = iso(doc.at ? Math.max(Date.now() - KEEP_DAYS * DAY, (doc.at || 0) - 10 * DAY) : Date.now() - (s.kind === 'bank' ? 365 : 400) * DAY);
       try {
         let res;
+        const limit = new Promise((_, no) => setTimeout(() => no(new Error(`${s.name} took too long. It tries again on the next sync.`)), 120e3));
+        res = await Promise.race([limit, (async () => {
+        let res;
         if (s.kind === 'bank') res = await syncBank(conn.banks.find((b) => b.id === s.id), since, psu);
         else if (s.kind === 'wise') res = await syncWise(since);
         else if (s.kind === 'mercury') res = await syncMercury(since);
@@ -958,6 +962,8 @@ export function sync(ctx, { force = false, psu, only } = {}) {
         else if (s.kind === 'whopsales') res = await syncWhopSales(since);
         else if (s.kind === 'starling') res = await syncStarling(since);
         else if (s.kind === 'monzo') res = await syncMonzo(conn, since);
+        return res;
+        })()]);
         const byId = new Map((doc.rows || []).map((r) => [r.id, r]));
         for (const r of res.rows) byId.set(r.id, r);
         const cutoff = iso(Date.now() - KEEP_DAYS * DAY);
