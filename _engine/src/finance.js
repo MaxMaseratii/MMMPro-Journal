@@ -239,6 +239,7 @@ export function categorize(row, plan, flags = {}) {
   for (const [re, c] of RULES) if (re.test(text)) { cat = c; break; }
   if (cat === 'Own transfer') return cat;
   if (!cat && row.m) cat = MCC_MAP[Number(row.m)] || null;
+  if (row.amt > 0 && cat === 'Prop firms' && row.amt > 150) return 'Income'; // money from a prop firm = a payout (small amounts are refunds)
   if (row.amt > 0) return cat && !/Income/.test(cat) && row.s !== 'whopsales' ? cat : 'Income';
   if (!cat && PEOPLE.test(text)) return 'Family & people';
   return cat || 'Other';
