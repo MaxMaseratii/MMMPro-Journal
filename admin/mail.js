@@ -402,8 +402,31 @@
   }
   function short(from) { var m = /^"?([^"<]+?)"?\s*</.exec(from || ''); return (m ? m[1] : from || '').trim(); }
   function key(r) { return r.account + '|' + r.folder + '|' + r.uid; }
-  function color(id) { var t = themeOf(THEME); return (t.acc && t.acc[id]) || COLORS[id] || '#3ee8ff'; }
-  function accName(id) { return NAMES[id] || String(id).toUpperCase(); }
+  function color(id) { var t = themeOf(THEME); return (t.acc && t.acc[id]) || COLORS[id] || (id === 'hotmail' ? '#4aa3ff' : '#3ee8ff'); }
+  function accName(id) { return id === 'hotmail' ? 'HOTMAIL' : NAMES[id] || String(id).toUpperCase(); }
+  /* Hotmail is forwarded into the misterbme Gmail: its own pod shows only mail sent to the Hotmail address. */
+  var HOT_UNREAD = null, HOT_ASKED = false;
+  function hotAddr() { var a = ACC.filter(function (x) { return x.id === 'misterbme'; })[0]; return a && a.address ? String(a.address).replace(/@gmail\.com$/i, '@hotmail.com') : ''; }
+  function hotQ(q) { return ('to:' + hotAddr() + ' ' + (q || '')).trim(); }
+  function hotCount() {
+    if (HOT_ASKED || !hotAddr()) return;
+    HOT_ASKED = true;
+    api('/search?account=misterbme&folder=inbox&q=' + encodeURIComponent(hotQ('is:unread')) + '&limit=1').then(function (j) {
+      var r = (j.results || [])[0]; HOT_UNREAD = r && r.total_matches != null ? r.total_matches : 0; drawSide();
+    }).catch(function () { HOT_ASKED = false; });
+  }
+  function loadHot(id, v) {
+    var folder = QUERY ? 'all' : (v.folder || 'inbox');
+    var q = hotQ([QUERY || v.q || '', !QUERY && v.unread ? 'is:unread' : ''].join(' ').trim());
+    return api('/search?account=misterbme&folder=' + encodeURIComponent(folder) + '&q=' + encodeURIComponent(q) + '&limit=40').then(function (j) {
+      if (id !== LOADID) return;
+      LIVE = true;
+      var got = [], errs = [];
+      (j.results || []).forEach(function (r) { if (r.error) errs.push(r.error); (r.messages || []).forEach(function (m) { got.push(m); }); });
+      setRows(got, errs.length ? '<div class="empty err">' + errs.map(esc).join('<br>') + '</div>' : '');
+      ROWS.slice(0, 3).forEach(function (r) { prefetch(key(r)).catch(function () {}); });
+    }).catch(function (e) { if (id === LOADID) drawList('<div class="empty err">' + esc(e.message) + '</div>'); });
+  }
   function cssEsc(s) { return window.CSS && window.CSS.escape ? window.CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'); }
   function rowBy(k) { return ROWS.filter(function (r) { return key(r) === k; })[0]; }
   function myAddrs() { return ACC.map(function (a) { return String(a.address || '').toLowerCase(); }); }
@@ -511,7 +534,8 @@
   /* ---------- sidebar + status ---------- */
   function drawSide() {
     var total = ACC.reduce(function (s, a) { return s + (a.status === 'ok' ? a.inbox_unread || 0 : 0); }, 0);
-    var podUnread = POD === 'all' ? total : ((ACC.filter(function (a) { return a.id === POD; })[0] || {}).inbox_unread || 0);
+    var podUnread = POD === 'all' ? total : POD === 'hotmail' ? (HOT_UNREAD || 0) : ((ACC.filter(function (a) { return a.id === POD; })[0] || {}).inbox_unread || 0);
+    hotCount();
     var h = '<button type="button" class="hb pri compose" id="mxCompose"><kbd style="color:#02131a;border-color:#02131a">C</kbd>New email</button>';
     VIEWS.forEach(function (v) {
       if (v.sep) { h += '<div class="lbl sep">' + esc(v.sep) + '</div>'; return; }
@@ -531,7 +555,8 @@
       ACC.map(function (a) {
         var bad = a.status !== 'ok';
         return pod(a.id, accName(a.id), a.address + (bad ? ' · ' + a.status : ''), bad ? '—' : (a.inbox_unread || 0).toLocaleString('en-GB'), color(a.id), bad, bad ? 0 : Math.max(4, Math.round(100 * (a.inbox_unread || 0) / max)));
-      }).join('');
+      }).join('') +
+      (hotAddr() ? pod('hotmail', 'HOTMAIL', hotAddr() + ' · arrives in ' + accName('misterbme'), HOT_UNREAD == null ? '…' : HOT_UNREAD.toLocaleString('en-GB'), color('hotmail'), false, HOT_UNREAD ? Math.max(4, Math.round(100 * HOT_UNREAD / max)) : 0) : '');
     document.title = document.title.replace(/^\(\d[\d,]*\)\s*/, '');
     if (total) document.title = '(' + total.toLocaleString('en-GB') + ') ' + document.title;
   }
@@ -641,6 +666,7 @@
     MORE = true;
     if (VCACHE[vk]) { ROWS = VCACHE[vk].slice(); drawList(); }
     else if (!quiet || !ROWS.length) { ROWS = []; skeleton(); }
+    if (POD === 'hotmail') return loadHot(id, v);
     if (!QUERY && v.boot) {
       return api('/boot?account=' + encodeURIComponent(POD) + (v.unread ? '&unread=1' : '')).then(function (j) {
         if (id !== LOADID) return;
@@ -676,9 +702,10 @@
     if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
     var folder = QUERY ? 'all' : (v.folder || 'inbox'), q = QUERY || v.q || '';
     if (!QUERY && v.unread) q = 'is:unread';
+    if (POD === 'hotmail') q = hotQ(q);
     var byAcc = {};
     ROWS.forEach(function (r) { var b = byAcc[r.account]; if (!b || r.uid < b.uid) byAcc[r.account] = { uid: r.uid, folder: r.folder }; });
-    var targets = POD === 'all' ? ACC.filter(function (a) { return a.status === 'ok'; }).map(function (a) { return a.id; }) : [POD];
+    var targets = POD === 'all' ? ACC.filter(function (a) { return a.status === 'ok'; }).map(function (a) { return a.id; }) : POD === 'hotmail' ? ['misterbme'] : [POD];
     Promise.all(targets.map(function (acc) {
       var b = byAcc[acc];
       return api('/search?account=' + encodeURIComponent(acc) + '&folder=' + encodeURIComponent(folder) + (q ? '&q=' + encodeURIComponent(q) : '') + '&limit=30' + (b ? '&before=' + b.uid : '')).catch(function () { return { results: [] }; });
@@ -968,7 +995,7 @@
     o = o || { mode: 'new' };
     var accs = okAccounts();
     if (!accs.length) { toast('NO INBOX IS ONLINE', { bad: true }); return; }
-    var account = o.account || (POD !== 'all' ? POD : 'infotrade');
+    var account = o.account || (POD === 'hotmail' ? 'misterbme' : POD !== 'all' ? POD : 'infotrade');
     if (!accs.some(function (a) { return a.id === account; })) account = accs[0].id;
     var dkey = LS_DRAFT + (o.ref ? o.mode + '.' + o.ref.key : 'new');
     var draft = loadJSON(dkey);
