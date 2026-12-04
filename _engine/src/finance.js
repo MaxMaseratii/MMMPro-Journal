@@ -202,7 +202,7 @@ export function merchantKey(name) {
 }
 
 // What kind of money came in.
-export const INCOME_TYPES = ['Indicator & course sales', 'Website build service', 'Prop firm payouts', 'Remittance to pass on', 'Loans & debts received', 'Rent & property', 'From people', 'Refunds & cashback', 'Other income'];
+export const INCOME_TYPES = ['Indicator & course sales', 'Website build service', 'Prop firm payouts', 'Remittance to pass on', 'Loans & debts received', 'Salary', 'Rent & property', 'From people', 'Refunds & cashback', 'Other income'];
 const PROP_PAYOUT = /patak trading|topstep|fast ?track ?trad|rise ?works|riseworks|\bdeel\b|topstep|apex ?trader|tradeify|my ?funded|\bmffu\b|lucid ?trading|take ?profit ?trader|alpha ?futures|bulenox|phidias|funded ?next|earn2trade|tradeday|payout/i;
 // People who collect course / indicator payments for Max (Zelle, Cash App) and pass them on by Wise.
 const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent/i;
