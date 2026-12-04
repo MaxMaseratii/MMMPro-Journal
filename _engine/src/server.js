@@ -290,6 +290,21 @@ api.post('/fin/bank/finish', run(async (req) => {
   await Promise.race([fin.sync(req.fin, { psu: psuOf(req), only: r.id }), new Promise((x) => setTimeout(x, 25000))]);
   return { connected: r, ...(await fin.assemble(req.fin)) };
 }));
+// One raw call to Starling, to see why it refuses (status, wait time, message). No token is returned.
+api.get('/fin/debug/starling', run(async () => {
+  const r = await fetch('https://api.starlingbank.com/api/v2/accounts', { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN || ''}`, Accept: 'application/json' } });
+  const body = (await r.text()).slice(0, 400);
+  return { status: r.status, retry_after: r.headers.get('retry-after'), rate: r.headers.get('x-ratelimit-remaining'), body, token_len: (process.env.STARLING_TOKEN || '').length, token_trimmed: (process.env.STARLING_TOKEN || '') === (process.env.STARLING_TOKEN || '').trim() };
+}));
+api.get('/fin/debug/paypal', run(async () => {
+  const id = process.env.PAYPAL_CLIENT_ID || '', sec = process.env.PAYPAL_SECRET || '';
+  const out = {};
+  for (const [name, base] of [['live', 'https://api-m.paypal.com'], ['sandbox', 'https://api-m.sandbox.paypal.com']]) {
+    const r = await fetch(base + '/v1/oauth2/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${id.trim()}:${sec.trim()}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
+    out[name] = r.status;
+  }
+  return { ...out, id_len: id.length, secret_len: sec.length, id_trimmed: id === id.trim(), secret_trimmed: sec === sec.trim() };
+}));
 api.post('/fin/monzo/start', run(async (req) => fin.monzoStart(req.fin)));
 api.post('/fin/monzo/finish', run(async (req) => {
   await fin.monzoFinish(req.fin, req.body || {});
