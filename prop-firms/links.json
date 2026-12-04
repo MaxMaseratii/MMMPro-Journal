@@ -1,9 +1,13 @@
 {
-  "updated": "2026-12-04T06:30:00Z",
+  "updated": "2026-12-04T06:39:32Z",
   "note": "Direct buy link for each account size: {plan id: {size in K: url}}. Filled by the daily offers check from prop-firms/scan/latest.json.",
   "links": {
     "tradeify-select": {
-      "25": "https://app-f.tradeify.co/accounts/checkout/?plan_id=4f40a37c-c568-46ea-a6d9-7e27c38f4e50"
+      "25": "https://app-f.tradeify.co/accounts/checkout/?plan_id=4f40a37c-c568-46ea-a6d9-7e27c38f4e50",
+      "50": "https://app-f.tradeify.co/accounts/checkout/?plan_id=4dbc074f-fa17-4911-b78a-1112168a6c08",
+      "100": "https://app-f.tradeify.co/accounts/checkout/?plan_id=9b174115-56c7-400c-993c-a1a24af4acda",
+      "150": "https://app-f.tradeify.co/accounts/checkout/?plan_id=af3ddaa0-f70a-4b3f-a863-bbd9d79b0803",
+      "300": "https://app-f.tradeify.co/accounts/checkout/?plan_id=6a3e0ac9-01da-45a6-9872-0aaaf7df46da"
     },
     "mffu-builder": {
       "50": "https://myfundedfutures.com/challenge?id=84&coupon=CLUB"
