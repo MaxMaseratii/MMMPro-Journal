@@ -163,10 +163,21 @@
     if (!cb) return Promise.resolve();
     if (cb.error) { toast('The bank said: ' + (cb.error_description || cb.error), true); return Promise.resolve(); }
     go('connect');
+    if (/^mz/.test(cb.state || '')) {
+      toast('Monzo login done. Now open the Monzo app and tap "Allow access to your data".');
+      return api('/fin/monzo/finish', { code: cb.code, state: cb.state }).then(function (j) { D = j; draw(); monzoWait(0); }).catch(function (e) { toast(e.message, true); });
+    }
     toast('Bank approved. Fetching your accounts…');
     return api('/fin/bank/finish', { code: cb.code, state: cb.state }).then(function (j) {
       D = j; draw(); toast(j.connected.bank + ' connected: ' + j.connected.accounts + ' account' + (j.connected.accounts === 1 ? '' : 's') + '.');
     }).catch(function (e) { toast(e.message, true); });
+  }
+  // After the Monzo login, Monzo waits for you to tap "Allow" in its app. Keep asking for 4 minutes.
+  function monzoWait(n) {
+    var s = (D.sources || []).find(function (x) { return x.id === 'monzo'; });
+    if (s && s.at && !s.error) { toast('Monzo connected: ' + s.count + ' payments loaded.'); return; }
+    if (n > 20) { toast('Monzo still waiting. Tap Allow in the Monzo app, then press Sync now.', true); return; }
+    setTimeout(function () { api('/fin/sync', { only: 'monzo', force: true }).then(function (j) { D = j; draw(); monzoWait(n + 1); }).catch(function () { monzoWait(n + 1); }); }, 12000);
   }
   function plan(patch) {
     return api('/fin/plan', patch).then(function (j) { D.plan = j.plan; return api('/fin/boot'); }).then(function (j) { D = j; draw(); });
@@ -357,15 +368,17 @@
     var imports = (D.imports || []).map(function (f) { return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--rule);padding-top:6px;margin-top:6px"><span><b>' + esc(f.label) + '</b> <span class="dim">' + f.n + ' rows · ' + f.cur + ' · ' + ago(f.at) + '</span></span><button class="btn sm dg" type="button" data-unimp="' + f.id + '">remove</button></div>'; }).join('');
     return (S.storage ? '<div class="wp warnbox"><b class="warn">Saving needs one Firestore rule.</b><p class="note">' + esc(S.storage) + '</p><p class="note">Firebase → Firestore → Rules, inside <code>match /databases/{database}/documents {</code> add:</p><pre style="white-space:pre-wrap"><code>match /users/{uid}/finance/{doc} {\n  allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;\n}</code></pre></div>' : '') +
       '<div class="g3">' +
-      card('🇬🇧 UK banks (open banking)', (D.banks || []).length > 0, S.banks_uk
-        ? '<p class="note">Barclays, HSBC, Lloyds, NatWest, Santander, Monzo, Starling, Revolut, Nationwide, Halifax, Amex UK and more. Read only: nothing can move money.</p><button class="btn pri" type="button" id="cBank">+ Connect a bank</button>' + banks
-        : '<p class="note">Needs a free Enable Banking app once. Then you connect each bank with its own app login.</p>' + ukSteps) +
+      card('🏦 Monzo', !!D.monzo, S.monzo
+        ? (D.monzo ? state('monzo') + '<div style="margin-top:8px;display:flex;gap:6px"><button class="btn sm" type="button" id="cMonzo">Reconnect</button><button class="btn sm dg" type="button" id="cMonzoX">Remove</button></div>' : '<p class="note">Log in with Monzo, then tap <b>Allow access to your data</b> in the Monzo app. Read only.</p><button class="btn pri" type="button" id="cMonzo">+ Connect Monzo</button>')
+        : '<p class="note">Free with your own Monzo developer key. Read only.</p><ol class="steps"><li>Open <a href="https://developers.monzo.com" target="_blank" rel="noopener">developers.monzo.com</a>, log in with your Monzo email and approve it in the Monzo app.</li><li>Clients → <b>New OAuth Client</b>: name <code>MiniMax Money</code>, redirect URL ' + env(S.redirect || 'https://www.maxmaserati.com/admin/') + ', Confidentiality <b>Confidential</b>. Submit.</li><li>In ' + render + ' add ' + env('MONZO_CLIENT_ID') + ' and ' + env('MONZO_CLIENT_SECRET') + ' from that client. Save, wait 2 minutes, come back here and press Connect Monzo.</li></ol>', errOf('monzo')) +
+      card('⭐ Starling', S.starling, S.starling ? state('starling') : '<p class="note">Free personal key from Starling. Read only.</p><ol class="steps"><li>Open <a href="https://developer.starlingbank.com" target="_blank" rel="noopener">developer.starlingbank.com</a>, sign up and link your Starling account.</li><li><b>Personal access</b> → Create token. Tick only the read scopes: <code>account:read</code>, <code>account-list:read</code>, <code>balance:read</code>, <code>transaction:read</code>, <code>savings-goal:read</code>.</li><li>In ' + render + ' add ' + env('STARLING_TOKEN') + '.</li></ol>', errOf('starling')) +
+      ((S.banks_uk || (D.banks || []).length) ? card('🇪🇺 EU banks (Enable Banking)', (D.banks || []).length > 0, '<p class="note">For banks in the EU only (Enable Banking has no UK banks).</p><button class="btn pri" type="button" id="cBank">+ Connect a bank</button>' + banks) : '') +
       card('💸 Wise (GBP, USD, EUR)', S.wise, S.wise ? state('wise') + '<p class="note">All balances and card payments. US-dollar account details from Wise work for US clients and payouts.</p>'
-        : '<ol class="steps"><li>Wise website → your name → <b>Integrations and tools → API tokens</b>.</li><li>Add a token: <b>Read only</b>. Copy it.</li><li>In ' + render + ' add ' + env('WISE_API_TOKEN') + '.</li></ol>', errOf('wise')) +
+        : '<ol class="steps"><li>Wise website → your name → <b>Integrations and tools → API tokens</b>.</li><li>Add a token: <b>Read only</b>. Copy it.</li><li>In ' + render + ' add ' + env('WISE_API_TOKEN') + '.</li></ol><p class="note">No API tokens menu? Some personal accounts do not have it: use the Wise CSV in the import box.</p>', errOf('wise')) +
       card('🅿️ PayPal', S.paypal, S.paypal ? state('paypal') : '<ol class="steps"><li>Needs a PayPal <b>Business</b> account (free upgrade in PayPal settings).</li><li><a href="https://developer.paypal.com/dashboard/applications/live" target="_blank" rel="noopener">developer.paypal.com</a> → Apps & Credentials → <b>Live</b> → Create App.</li><li>In the app tick <b>Transaction search</b>, save. Copy Client ID and Secret.</li><li>In ' + render + ' add ' + env('PAYPAL_CLIENT_ID') + ' and ' + env('PAYPAL_SECRET') + '. PayPal can take up to 9 hours to turn on Transaction search.</li></ol>', errOf('paypal')) +
       card('🟧 Whop card + sales', S.whop, S.whop ? '<p class="note">Card: ' + state('whopcard') + '</p><p class="note">Sales: ' + state('whopsales') + '</p><p class="note">If the card shows an error, give the Whop API key the card read permission in Whop → Developer.</p>' : '<p class="note">Add ' + env('WHOP_API_KEY') + ' on Render.</p>', errOf('whopcard') || errOf('whopsales')) +
       card('🇺🇸 US bank (Mercury)', S.mercury, S.mercury ? state('mercury') : '<p class="note">US banks that open accounts for UK people from abroad: <b>Mercury</b> (with a US LLC), <b>Wise USD</b> and <b>Revolut</b> USD details, <b>Payoneer</b>. Chase, Bank of America and Wells Fargo want a US address.</p><ol class="steps"><li>Mercury → Settings → <b>API tokens</b> → Read only.</li><li>In ' + render + ' add ' + env('MERCURY_API_TOKEN') + '.</li></ol><p class="note">Any other US bank: download its CSV and import it below.</p>', errOf('mercury')) +
-      card('📄 Import a statement (any bank)', (D.imports || []).length > 0, '<p class="note">Chase, Bank of America, Revolut, Payoneer, Amex, Zable, Capital One… Download the CSV from the bank and drop it here.</p>' +
+      card('📄 Import a statement (any bank)', (D.imports || []).length > 0, '<p class="note">For banks with no free key. Download a CSV once a month and drop it here. Same rows never count twice.</p><ul class="steps" style="margin-bottom:8px"><li><b>Revolut</b>: app → account → ⋯ → Statement → Excel/CSV.</li><li><b>Amex UK</b>: americanexpress.co.uk → Statements &amp; activity → Download → CSV. Tick "spending shows as plus".</li><li><b>Zable</b>: app → Statements. If it only gives a PDF, send it to me and I turn it into a CSV.</li><li><b>PayPal</b> (personal): paypal.com → Activity → Statements → Activity report → CSV.</li><li><b>Wise</b> (if no API token): Wise → Statements → CSV.</li></ul>' +
         '<div class="form"><label>Account name<input class="in" id="iL" placeholder="Chase US"></label><label>Currency<select class="in" id="iC"><option>GBP</option><option>USD</option><option>EUR</option></select></label><label>CSV file<input class="in" type="file" id="iF" accept=".csv,text/csv"></label></div>' +
         '<label class="chk" style="margin-top:8px"><input type="checkbox" id="iFlip"> spending shows as plus (credit cards)</label><div id="iPrev"></div>' + imports) +
       card('✉️ Bills from email', S.mail > 0, '<p class="note">' + S.mail + ' inboxes are read for receipts, renewals and failed payments. Checked ' + ago(D.bills_at) + '.</p>') +
@@ -433,10 +446,10 @@
     list.addEventListener('click', function (e) {
       var b = e.target.closest('[data-n]'); if (!b) return;
       list.innerHTML = '<p>Opening ' + esc(b.dataset.n) + '…</p>';
-      api('/fin/bank/start', { aspsp: b.dataset.n, country: 'GB' }).then(function (j) { location.href = j.url; }).catch(function (er) { list.innerHTML = '<p style="color:#ff5d6c">' + esc(er.message) + '</p>'; });
+      api('/fin/bank/start', { aspsp: b.dataset.n, country: bankPicker.cc || 'IE' }).then(function (j) { location.href = j.url; }).catch(function (er) { list.innerHTML = '<p style="color:#ff5d6c">' + esc(er.message) + '</p>'; });
     });
     if (preset) inp.value = preset;
-    (BANKS ? Promise.resolve() : api('/fin/banks?country=GB').then(function (j) { BANKS = j.banks; })).then(show).catch(function (er) { list.innerHTML = '<p style="color:#ff5d6c">' + esc(er.message) + '</p>'; });
+    (BANKS ? Promise.resolve() : api('/fin/banks?country=' + (bankPicker.cc || 'IE')).then(function (j) { BANKS = j.banks; })).then(show).catch(function (er) { list.innerHTML = '<p style="color:#ff5d6c">' + esc(er.message) + '</p>'; });
   }
 
   /* ---------- events ---------- */
@@ -445,6 +458,8 @@
     if ((b = t.closest('[data-gov]'))) { e.preventDefault(); go(b.dataset.gov); return; }
     if ((b = t.closest('[data-gocat]'))) { F = { month: monthKey(new Date()), src: '', cat: b.dataset.gocat, q: '', own: false }; go('tx'); return; }
     if (t.id === 'cBank') { bankPicker(); return; }
+    if (t.id === 'cMonzo') { t.disabled = true; api('/fin/monzo/start', {}).then(function (j) { location.href = j.url; }).catch(function (er) { t.disabled = false; toast(er.message, true); }); return; }
+    if (t.id === 'cMonzoX') { if (!confirmIt(t, 'Remove Monzo?')) return; api('/fin/monzo/remove', {}).then(boot); return; }
     if ((b = t.closest('[data-rebank]'))) { bankPicker(b.dataset.rebank); return; }
     if ((b = t.closest('[data-unbank]'))) { if (!confirmIt(b, 'Remove this bank? Its saved payments go too.')) return; api('/fin/bank/remove', { id: b.dataset.unbank }).then(boot); return; }
     if ((b = t.closest('[data-unimp]'))) { if (!confirmIt(b, 'Remove this import?')) return; api('/fin/import/remove', { id: b.dataset.unimp }).then(function () { return api('/fin/boot'); }).then(function (j) { D = j; draw(); }); return; }

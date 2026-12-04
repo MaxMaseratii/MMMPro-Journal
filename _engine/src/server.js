@@ -290,6 +290,14 @@ api.post('/fin/bank/finish', run(async (req) => {
   await Promise.race([fin.sync(req.fin, { psu: psuOf(req), only: r.id }), new Promise((x) => setTimeout(x, 25000))]);
   return { connected: r, ...(await fin.assemble(req.fin)) };
 }));
+api.post('/fin/monzo/start', run(async (req) => fin.monzoStart(req.fin)));
+api.post('/fin/monzo/finish', run(async (req) => {
+  await fin.monzoFinish(req.fin, req.body || {});
+  // Monzo gives the full history only in the first 5 minutes after login: fetch it now.
+  await Promise.race([fin.sync(req.fin, { only: 'monzo', force: true }).catch(() => {}), new Promise((x) => setTimeout(x, 25000))]);
+  return { connected: { bank: 'Monzo', accounts: 1 }, ...(await fin.assemble(req.fin)) };
+}));
+api.post('/fin/monzo/remove', run(async (req) => fin.monzoRemove(req.fin)));
 api.post('/fin/bank/remove', run(async (req) => fin.bankRemove(req.fin, req.body?.id)));
 api.post('/fin/plan', run(async (req) => ({ plan: await fin.editPlan(req.fin, req.body || {}) })));
 api.post('/fin/import', run(async (req) => fin.importRows(req.fin, req.body || {})));

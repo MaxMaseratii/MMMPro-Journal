@@ -184,7 +184,7 @@ export function categorize(row, plan, flags = {}) {
   }
   if (row.k === 'own') return 'Own transfer';
   if (row.k === 'income') return 'Income';
-  if (row.s.startsWith('bank') || row.s.startsWith('csv') || row.s === 'mercury') {
+  if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling'].includes(row.s)) {
     if (flags.paypal && /paypal/i.test(text) && !/paypal credit/i.test(text)) return 'Own transfer';
     if (OWN.test(text)) return 'Own transfer';
   }
@@ -321,6 +321,130 @@ async function syncBank(bank, since, psu) {
       }
       key = j.continuation_key;
       if (!key) break;
+    }
+  }
+  return { balances, rows };
+}
+
+// ---------- Starling (personal access token, read only) ----------
+export const starlingReady = () => Boolean(process.env.STARLING_TOKEN);
+const STARLING = 'https://api.starlingbank.com/api/v2';
+const sl = (path) => getJson(STARLING + path, { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN}`, Accept: 'application/json' } }, 'Starling');
+async function syncStarling(since) {
+  const j = await sl('/accounts');
+  const balances = [];
+  const rows = [];
+  for (const a of j.accounts || []) {
+    const label = `Starling ${a.name || a.accountType || ''}`.trim();
+    try {
+      const b = await sl(`/accounts/${a.accountUid}/balance`);
+      const eb = b.effectiveBalance || b.clearedBalance || {};
+      balances.push({ name: label, cur: eb.currency || a.currency || 'GBP', amt: num(eb.minorUnits) / 100, src: 'starling' });
+    } catch (e) { balances.push({ name: label, cur: a.currency || 'GBP', amt: null, src: 'starling', error: errText(e) }); }
+    // the feed is read in 90-day windows
+    let from = Date.parse(since);
+    while (from < Date.now()) {
+      const to = Math.min(from + 90 * DAY, Date.now());
+      const q = new URLSearchParams({ minTransactionTimestamp: new Date(from).toISOString(), maxTransactionTimestamp: new Date(to).toISOString() });
+      const f = await sl(`/feed/account/${a.accountUid}/category/${a.defaultCategory}/transactions-between?${q}`);
+      for (const t of f.feedItems || []) {
+        if (/DECLINED|REVERSED|REFUSED|RETRYING|ACCOUNT_CHECK/i.test(t.status || '')) continue;
+        const amt = (num(t.amount?.minorUnits) / 100) * (t.direction === 'OUT' ? -1 : 1);
+        if (!amt) continue;
+        rows.push({
+          id: 'st' + hash(t.feedItemUid), s: 'starling', a: label, d: iso(t.transactionTime || t.updatedAt), n: clean(t.counterPartyName || t.reference || 'Starling'),
+          x: clean(t.reference && t.reference !== t.counterPartyName ? t.reference : ''), amt, c: t.amount?.currency || 'GBP',
+          k: t.counterPartyType === 'CATEGORY' || /INTERNAL_TRANSFER|SAVINGS_GOAL|SPACE/i.test(`${t.source} ${t.spendingCategory}`) ? 'own' : undefined,
+        });
+      }
+      from = to;
+    }
+  }
+  return { balances, rows };
+}
+
+// ---------- Monzo (developer OAuth client, read only) ----------
+export const monzoReady = () => Boolean(process.env.MONZO_CLIENT_ID && process.env.MONZO_CLIENT_SECRET);
+const MONZO = 'https://api.monzo.com';
+const form = (o) => new URLSearchParams(o).toString();
+async function monzoTokenCall(body) {
+  return getJson(MONZO + '/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form(body) }, 'Monzo');
+}
+export async function monzoStart(ctx) {
+  if (!monzoReady()) throw new Error('Monzo is not set up yet: add MONZO_CLIENT_ID and MONZO_CLIENT_SECRET on Render.');
+  const conn = await load(ctx, 'conn', emptyConn);
+  const state = 'mz' + crypto.randomBytes(15).toString('hex');
+  conn.states = conn.states || {};
+  conn.states[state] = { monzo: true, at: Date.now() };
+  await save(ctx, 'conn', conn);
+  const q = new URLSearchParams({ client_id: process.env.MONZO_CLIENT_ID, redirect_uri: EB_REDIRECT, response_type: 'code', state });
+  return { url: 'https://auth.monzo.com/?' + q };
+}
+export async function monzoFinish(ctx, { code, state }) {
+  const conn = await load(ctx, 'conn', emptyConn);
+  if (!code || !conn.states?.[state]) throw new Error('This Monzo link is old or was already used. Press Connect Monzo again.');
+  delete conn.states[state];
+  const j = await monzoTokenCall({ grant_type: 'authorization_code', client_id: process.env.MONZO_CLIENT_ID, client_secret: process.env.MONZO_CLIENT_SECRET, redirect_uri: EB_REDIRECT, code });
+  conn.monzo = { access: j.access_token, refresh: j.refresh_token || null, exp: Date.now() + (j.expires_in || 21600) * 1000, since: Date.now() };
+  await save(ctx, 'conn', conn);
+  await save(ctx, 'src_monzo', { at: 0, balances: [], rows: [] });
+  return { ok: true };
+}
+export async function monzoRemove(ctx) {
+  const conn = await load(ctx, 'conn', emptyConn);
+  delete conn.monzo;
+  await save(ctx, 'conn', conn);
+  await save(ctx, 'src_monzo', { at: 0, balances: [], rows: [], gone: true });
+  return { removed: 'monzo' };
+}
+async function monzoAccess(conn) {
+  const m = conn.monzo;
+  if (m.exp - 120e3 > Date.now()) return m.access;
+  if (!m.refresh) throw Object.assign(new Error('Monzo login ended. Press Connect Monzo again.'), { expired: true });
+  const j = await monzoTokenCall({ grant_type: 'refresh_token', client_id: process.env.MONZO_CLIENT_ID, client_secret: process.env.MONZO_CLIENT_SECRET, refresh_token: m.refresh });
+  Object.assign(m, { access: j.access_token, refresh: j.refresh_token || m.refresh, exp: Date.now() + (j.expires_in || 21600) * 1000 });
+  conn._changed = true;
+  return m.access;
+}
+async function syncMonzo(conn, since) {
+  const tok = await monzoAccess(conn);
+  const mz = async (path) => {
+    try { return await getJson(MONZO + path, { headers: { Authorization: `Bearer ${tok}` } }, 'Monzo'); } catch (e) {
+      if (e.status === 403) throw new Error('Open the Monzo app and tap "Allow access to your data", then press Sync now.');
+      if (e.status === 401) throw Object.assign(new Error('Monzo login ended. Press Connect Monzo again.'), { expired: true });
+      throw e;
+    }
+  };
+  const j = await mz('/accounts');
+  if (!conn.monzo.ok) { conn.monzo.ok = Date.now(); conn._changed = true; } // first call after you tapped Allow in the app
+  const balances = [];
+  const rows = [];
+  for (const a of (j.accounts || []).filter((x) => !x.closed)) {
+    const label = a.type === 'uk_retail_joint' ? 'Monzo joint' : a.type === 'uk_monzo_flex' ? 'Monzo Flex' : 'Monzo';
+    try {
+      const b = await mz(`/balance?account_id=${a.id}`);
+      balances.push({ name: label, cur: b.currency || 'GBP', amt: num(b.balance) / 100, src: 'monzo' });
+      const p = await mz(`/pots?current_account_id=${a.id}`);
+      for (const pot of (p.pots || []).filter((x) => !x.deleted && x.balance)) balances.push({ name: `Monzo pot: ${pot.name}`, cur: pot.currency || 'GBP', amt: num(pot.balance) / 100, src: 'monzo' });
+    } catch (e) { if (/Allow access/.test(e.message)) throw e; balances.push({ name: label, cur: 'GBP', amt: null, src: 'monzo', error: errText(e) }); }
+    // Monzo gives full history only in the first 5 minutes after login; after that, 90 days.
+    let cursor = new Date(Date.now() - conn.monzo.ok < 4 * 60e3 ? Date.parse(since) : Math.max(Date.parse(since), Date.now() - 89 * DAY)).toISOString();
+    for (let page = 0; page < 60; page++) {
+      const q = new URLSearchParams({ account_id: a.id, since: cursor, limit: '100' });
+      q.append('expand[]', 'merchant');
+      const t = await mz(`/transactions?${q}`);
+      const list = t.transactions || [];
+      for (const x of list) {
+        if (x.decline_reason || !x.amount) continue;
+        const pot = x.metadata?.pot_id || /uk_retail_pot|pot_/.test(`${x.scheme} ${x.description}`);
+        rows.push({
+          id: 'mz' + hash(x.id), s: 'monzo', a: label, d: iso(x.created), n: clean(x.merchant?.name || x.counterparty?.name || x.description || 'Monzo'),
+          x: clean(x.notes || ''), amt: num(x.amount) / 100, c: x.currency || 'GBP', k: pot ? 'own' : undefined,
+          m: x.merchant?.metadata?.mcc || null,
+        });
+      }
+      if (list.length < 100) break;
+      cursor = list[list.length - 1].id;
     }
   }
   return { balances, rows };
@@ -708,6 +832,8 @@ function nextDate(date, repeat) {
 export function setup() {
   return {
     banks_uk: ebReady(),
+    starling: starlingReady(),
+    monzo: monzoReady(),
     wise: wiseReady(),
     mercury: mercuryReady(),
     paypal: paypalReady(),
@@ -720,6 +846,8 @@ export function setup() {
 
 function sourceList(conn) {
   const list = (conn.banks || []).map((b) => ({ id: b.id, kind: 'bank', name: b.aspsp, ready: ebReady(), every: 6 * 36e5, valid_until: b.valid_until, expired: !!b.expired }));
+  if (starlingReady()) list.push({ id: 'starling', kind: 'starling', name: 'Starling', ready: true, every: 30 * 60e3 });
+  if (monzoReady() && conn.monzo) list.push({ id: 'monzo', kind: 'monzo', name: 'Monzo', ready: true, every: 30 * 60e3 });
   if (wiseReady()) list.push({ id: 'wise', kind: 'wise', name: 'Wise', ready: true, every: 20 * 60e3 });
   if (mercuryReady()) list.push({ id: 'mercury', kind: 'mercury', name: 'Mercury (US)', ready: true, every: 30 * 60e3 });
   if (paypalReady()) list.push({ id: 'paypal', kind: 'paypal', name: 'PayPal', ready: true, every: 30 * 60e3 });
@@ -777,6 +905,7 @@ export async function assemble(ctx) {
     cats: CATS,
     fx: { ...R, live: fx.live },
     sources: status,
+    monzo: conn.monzo ? { connected: true, since: conn.monzo.since } : null,
     banks: (conn.banks || []).map((b) => ({ id: b.id, aspsp: b.aspsp, valid_until: b.valid_until, accounts: b.accounts.map((a) => ({ name: a.name, tail: a.tail, currency: a.currency })) })),
     imports: imports.files || [],
     balances,
@@ -814,6 +943,8 @@ export function sync(ctx, { force = false, psu, only } = {}) {
         else if (s.kind === 'paypal') res = await syncPaypal(since);
         else if (s.kind === 'whopcard') res = await syncWhopCard(since);
         else if (s.kind === 'whopsales') res = await syncWhopSales(since);
+        else if (s.kind === 'starling') res = await syncStarling(since);
+        else if (s.kind === 'monzo') res = await syncMonzo(conn, since);
         const byId = new Map((doc.rows || []).map((r) => [r.id, r]));
         for (const r of res.rows) byId.set(r.id, r);
         const cutoff = iso(Date.now() - KEEP_DAYS * DAY);
@@ -824,9 +955,10 @@ export function sync(ctx, { force = false, psu, only } = {}) {
           const b = conn.banks.find((x) => x.id === s.id);
           if (b) { b.expired = true; connChanged = true; }
         }
-        await save(ctx, name, { ...doc, at: Date.now() - s.every + 10 * 60e3, error: e.expired ? 'Bank link expired: connect it again.' : errText(e), expired: !!e.expired });
+        await save(ctx, name, { ...doc, at: Date.now() - s.every + 10 * 60e3, error: e.expired ? (s.kind === 'monzo' ? 'Monzo login ended: press Connect Monzo again.' : 'Bank link expired: connect it again.') : errText(e), expired: !!e.expired });
       }
     }));
+    if (conn._changed) { delete conn._changed; connChanged = true; }
     if (connChanged) await save(ctx, 'conn', conn);
     const bills = await load(ctx, 'mailbills2', { at: 0, items: [] });
     if (Date.now() - (bills.at || 0) > (force ? 30 * 60e3 : 8 * 36e5)) {
