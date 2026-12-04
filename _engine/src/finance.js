@@ -130,18 +130,21 @@ const toGbp = (amt, cur, R) => {
 
 // ---------- categories ----------
 const RULES = [
+  [/rbkc library|kensington library/i, 'School'],
+  [/royal borough of kensington|\brbkc\b|council tax|city council|borough council/i, 'Home bills'],
+  [/bitfi|binance|bybit|kraken|coinbase|crypto\.com|okx|kucoin|paxful|noones/i, 'Own transfer'],
   [/uber\W*eats|deliveroo|just ?eat|mcdonald|\bkfc\b|nando|\bpret\b|starbucks|costa|greggs|burger|pizza|domino|wagamama|five guys|subway|itsu|wasabi|tortilla|restaurant|\bcafe\b|coffee|chicken|grill|kitchen|bakery|\bbar\b|pub\b/i, 'Food & drink'],
   [/tesco|sainsbury|\blidl\b|\baldi\b|\basda\b|waitrose|marks ?(&|and) ?spencer|\bm ?& ?s\b|co-?op|morrisons|iceland|ocado|whole ?foods|grocer|supermarket|costcutter|londis|spar\b/i, 'Groceries'],
   [/\btfl\b|transport for london|\buber\b|\bbolt\b|trainline|national rail|\blner\b|avanti|\bgwr\b|\blime\b|addison lee|free ?now|oyster|heathrow express|easyjet|ryanair|british airways|wizz|jet2|eurostar|flixbus|megabus/i, 'Transport'],
   [/anthropic|claude|openai|chatgpt|elevenlabs|\bx\.ai\b|supergrok|\bgrok\b|midjourney|perplexity|cursor|minimax|runway|\bsuno\b|heygen|gemini|higgsfield|kling/i, 'AI tools'],
   [/render\.com|\brender\b|porkbun|github|google ?\*?(workspace|gsuite|cloud)|gsuite|vercel|replit|namecheap|cloudflare|canva|buffer|brevo|godaddy|hostinger|notion|zapier|framer|webflow|adobe|capcut|squarespace|wix|ionos|twilio|metricool|later\.com/i, 'Websites & tools'],
-  [/topstep|apex ?trader|apex ?funding|tradeify|lucid ?trading|take ?profit ?trader|my ?funded|\bmffu\b|alpha ?futures|bulenox|earn2trade|funded ?next|\btpt\b|funding ?ticks|tradeday/i, 'Prop firms'],
+  [/phidias|propfirm|prop firm|topstep|apex ?trader|apex ?funding|tradeify|lucid ?trading|take ?profit ?trader|my ?funded|\bmffu\b|alpha ?futures|bulenox|earn2trade|funded ?next|\btpt\b|funding ?ticks|tradeday/i, 'Prop firms'],
   [/tradingview|rithmic|tradovate|ninjatrader|cme ?group|databento|gexbot|gex ?metrix|bookmap|quantower|sierra ?chart|deepcharts/i, 'Trading tools'],
   [/\brent\b|landlord|letting|foxtons|openrent|grainger|housing/i, 'Rent & home'],
   [/\be\.?on\b|octopus|british gas|\bedf\b|\bovo\b|thames water|council tax|\bbt\b|bt group|virgin media|\bee\b|vodafone|\bo2\b|three\.co|giffgaff|lebara|lyca|tv licen[cs]e|\bsky\b|hyperoptic|community fibre/i, 'Home bills'],
   [/american express|\bamex\b|zable|barclaycard|capital one|klarna|clearpay|paypal credit|\bloan\b|vanquis|aqua card|newday|tymit/i, 'Debt & credit'],
   [/puregym|gym\b|fitness|boots|superdrug|pharmacy|\bnhs\b|dentist|optician|holland ?& ?barrett|chemist/i, 'Health & fitness'],
-  [/netflix|spotify|apple\.com\/bill|apple ?services|itunes|amazon prime|prime video|youtube|disney|now tv|audible|uber one|patreon|linkedin|crunchyroll|dazn/i, 'Subscriptions'],
+  [/netflix|spotify|apple\.com\/bill|apple ?services|^apple$|itunes|amazon prime|prime video|youtube|disney|now tv|audible|uber one|patreon|linkedin|crunchyroll|dazn/i, 'Subscriptions'],
   [/amazon|amzn|ebay|argos|primark|\bzara\b|h ?& ?m|uniqlo|currys|ikea|jd sports|\bnike\b|adidas|asos|shein|temu|aliexpress|apple store|tk ?maxx|poundland|b&m|wilko|screwfix/i, 'Shopping'],
   [/school|universit|college|tuition|udemy|coursera|library/i, 'School'],
   [/\batm\b|cash withdrawal|cash machine|link atm/i, 'Cash'],
@@ -184,12 +187,13 @@ export function categorize(row, plan, flags = {}) {
   }
   if (row.k === 'own') return 'Own transfer';
   if (row.k === 'income') return 'Income';
-  if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling'].includes(row.s)) {
+  if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling', 'wise'].includes(row.s)) {
     if (flags.paypal && /paypal/i.test(text) && !/paypal credit/i.test(text)) return 'Own transfer';
     if (OWN.test(text)) return 'Own transfer';
   }
   let cat = null;
   for (const [re, c] of RULES) if (re.test(text)) { cat = c; break; }
+  if (cat === 'Own transfer') return cat;
   if (!cat && row.m) cat = MCC_MAP[Number(row.m)] || null;
   if (row.amt > 0) return cat && !/Income/.test(cat) && row.s !== 'whopsales' ? cat : 'Income';
   if (!cat && PEOPLE.test(text)) return 'Family & people';
@@ -329,7 +333,12 @@ async function syncBank(bank, since, psu) {
 // ---------- Starling (personal access token, read only) ----------
 export const starlingReady = () => Boolean(process.env.STARLING_TOKEN);
 const STARLING = 'https://api.starlingbank.com/api/v2';
-const sl = (path) => getJson(STARLING + path, { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN}`, Accept: 'application/json' } }, 'Starling');
+const sl = async (path, tries = 0) => {
+  try { return await getJson(STARLING + path, { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN}`, Accept: 'application/json' } }, 'Starling'); } catch (e) {
+    if (e.status === 429 && tries < 3) { await new Promise((r) => setTimeout(r, 3000 * (tries + 1))); return sl(path, tries + 1); }
+    throw e;
+  }
+};
 async function syncStarling(since) {
   const j = await sl('/accounts');
   const balances = [];
