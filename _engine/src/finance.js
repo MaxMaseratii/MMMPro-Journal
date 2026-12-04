@@ -536,12 +536,14 @@ function findDue(text) {
   return Number.isFinite(t) ? iso(t) : null;
 }
 const vendorOf = (from) => clean(String(from || '').replace(/<[^>]*>/g, '').replace(/"/g, '')) || String(from || '').split('@')[1] || 'Unknown';
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 async function scanMail() {
+  const stop = Date.now() + 80e3;
   const found = [];
   await Promise.all(ACCOUNTS.map(async (acc) => {
     if (mail.setupProblem(acc)) return;
     try {
-      const r = await mail.searchOne(acc, { query: BILL_QUERY, folder: 'all', limit: 40 });
+      const r = await within(mail.searchOne(acc, { query: BILL_QUERY, folder: 'all', limit: 40 }), 30e3);
       for (const m of r.messages || []) found.push({ ...m, account: acc.id, folder: 'all' });
     } catch { /* one mailbox down: skip it */ }
   }));
@@ -556,10 +558,10 @@ async function scanMail() {
   const items = [];
   let i = 0;
   async function worker() {
-    while (i < list.length) {
+    while (i < list.length && Date.now() < stop) {
       const m = list[i++];
       let body = '';
-      try { body = (await mail.readEmail({ account: m.account, folder: 'all', uid: m.uid })).body || ''; } catch { body = ''; }
+      try { body = (await within(mail.readEmail({ account: m.account, folder: 'all', uid: m.uid }), 20e3)).body || ''; } catch { body = ''; }
       const text = `${m.subject}\n${body.slice(0, 8000)}`;
       const money = findAmount(m.subject) || findAmount(body);
       items.push({
