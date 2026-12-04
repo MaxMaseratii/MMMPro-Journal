@@ -149,7 +149,7 @@
   }
   function spendCats() { return D.cats.filter(function (c) { return c !== 'Income' && c !== 'Own transfer'; }); }
   function avgSpend(cat, n) { var t = 0, m = monthKey(new Date()); for (var i = 1; i <= n; i++) t += spentIn(addMonths(m, -i), cat); return t / n; }
-  var ALIAS = [[/royal borough of kensington|kensington (and|&) chelsea|\brbk ?(&|and)? ?c\b|\brbkc\b(?! library)/i, 'rbkc council tax'], [/\be\.? ?on( next)?\b/i, 'e on next'], [/\bamerican exp|\bamex\b/i, 'american express']];
+  var ALIAS = [[/royal borough of kensington|kensington (and|&) chelsea|\brbk ?(&|and)? ?c\b|\brbkc\b(?! library)/i, 'rbkc council tax'], [/\be\.? ?on( next)?\b/i, 'e on next'], [/\bamerican exp|\bamex\b/i, 'american express'], [/\bthames\b/i, 'thames']];
   function merchantKey(n) {
     for (var i = 0; i < ALIAS.length; i++) if (ALIAS[i][0].test(String(n || ''))) return ALIAS[i][1];
     return String(n || '').toLowerCase().replace(/paypal ?\*|sq ?\*|sumup ?\*|\bpp\*|\bwww\.|\.com|\.co\.uk|\.io/g, ' ').replace(/[0-9#*_/\\.,:;'"()-]+/g, ' ')

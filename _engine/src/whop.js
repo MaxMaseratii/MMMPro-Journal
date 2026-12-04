@@ -130,9 +130,12 @@ export async function overview(force = false) {
       allPages('/memberships', { account_id: ACCOUNT, first: 100, status: 'active' }, 10).catch(() => []),
     ]);
     // paying members: active (not trial) memberships that renew at a price, or one-time buyers who paid
-    const priceOf = (m) => Number(m.renewal_price ?? m.plan?.renewal_price ?? 0) || 0;
-    const paidOnce = (m) => Number(m.initial_price ?? m.plan?.initial_price ?? 0) || 0;
-    const payingList = active.filter((m) => m.status === 'active' && (priceOf(m) > 0 || paidOnce(m) > 0));
+    const amt = (v) => Number(v && typeof v === 'object' ? v.amount : v) || 0;
+    const priceOf = (m) => amt(m.renewal_price ?? m.plan?.renewal_price);
+    const paidOnce = (m) => amt(m.initial_price ?? m.plan?.initial_price);
+    // a free first period from a promo code is not paying yet
+    const freeFirst = (m) => m.promo_code_id && m.current_period_start && m.created_at && Math.abs(Date.parse(m.current_period_start) - Date.parse(m.created_at)) < 2 * 864e5;
+    const payingList = active.filter((m) => m.status === 'active' && !freeFirst(m) && (priceOf(m) > 0 || paidOnce(m) > 0));
     const proId = 'prod_JcPIxTvG8CHL4';
     const prodOf = (m) => m.product?.id || m.product_id || m.access_pass?.id || '';
     const mrr = payingList.reduce((s2, m) => { const pr = priceOf(m); const days = Number(m.billing_period_days ?? m.plan?.billing_period ?? 30) || 30; return s2 + (pr ? pr * 30 / days : 0); }, 0);
