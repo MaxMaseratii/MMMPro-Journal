@@ -9,7 +9,8 @@
   var BASE = String(window.MMM_ENGINE_URL || '').replace(/\/+$/, '');
   var D = null, VIEW = 'overview', started = false, busy = false, polls = 0, SHOWN = 200, BANKS = null, CSV = null;
   var F = { month: '', src: '', cat: '', q: '', own: false };
-  var OPEN = {}; // categories opened to show each bill / shop
+  var OPEN = {};
+  var RP = { period: '6m', mode: 'out', pick: '' }; // Reports: period, spending / income / net, picked group // categories opened to show each bill / shop
   var BM = monthKey(new Date());
   try { VIEW = localStorage.getItem('mmm.fin.view') || 'overview'; } catch (e) {}
 
@@ -145,7 +146,7 @@
       '<div class="wp top"><div><div class="lb">MiniMax OS · <b>Money Center</b></div><h2>Every pound, one screen</h2></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="finSt">Loading…</span><button class="btn pri" id="finSync" type="button">Sync now</button></div></div>' +
       '<div class="ks" id="finK"></div>' +
-      '<div class="tabs" role="tablist" id="finTabs">' + [['overview', 'Overview'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tabs" role="tablist" id="finTabs">' + [['overview', 'Overview'], ['reports', 'Reports'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="finBody"><div class="wp"><p class="note">Loading your money…</p></div></div></div>';
     $('finTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
     $('finSync').addEventListener('click', function () { sync(true); });
@@ -229,6 +230,7 @@
     else if (VIEW === 'budget') body.innerHTML = viewBudget();
     else if (VIEW === 'bills') body.innerHTML = viewBills();
     else if (VIEW === 'connect') body.innerHTML = viewConnect();
+    else if (VIEW === 'reports') body.innerHTML = viewReports();
     else body.innerHTML = viewOverview();
   }
   function k(v, l, sub, cls) { return '<div class="k ' + cls + '"><b>' + v + '</b><span>' + esc(l) + '</span><i>' + esc(sub) + '</i></div>'; }
@@ -299,7 +301,7 @@
       var cls = r.cat === 'Own transfer' ? 'own' : r.gbp > 0 ? 'pos' : 'neg';
       var catSel = '<select class="cat" data-catfor="' + r.id + '">' + D.cats.map(function (c) { return '<option' + (c === r.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
       return '<tr class="' + (r.hidden ? 'hid' : '') + '"><td style="white-space:nowrap">' + day(r.d) + '<span class="sub">' + r.d.slice(0, 4) + '</span></td><td>' + esc(r.n) + '<span class="sub">' + esc(r.a) + (r.x ? ' · ' + esc(r.x) : '') + '</span></td><td>' + catSel + '</td>' +
-        '<td class="n ' + cls + '">' + gbp(r.gbp, true) + (r.c !== 'GBP' ? '<span class="sub">' + money(r.amt, r.c) + '</span>' : '') + '</td><td><button class="btn sm" type="button" data-hide="' + r.id + '" data-on="' + (r.hidden ? 0 : 1) + '" title="' + (r.hidden ? 'Count it again' : 'Leave it out of totals') + '">' + (r.hidden ? 'show' : 'hide') + '</button></td></tr>';
+        '<td class="n ' + cls + '">' + (r.it ? '<span class="sub">' + esc(r.it) + '</span>' : '') + gbp(r.gbp, true) + (r.c !== 'GBP' ? '<span class="sub">' + money(r.amt, r.c) + '</span>' : '') + '</td><td><button class="btn sm" type="button" data-hide="' + r.id + '" data-on="' + (r.hidden ? 0 : 1) + '" title="' + (r.hidden ? 'Count it again' : 'Leave it out of totals') + '">' + (r.hidden ? 'show' : 'hide') + '</button></td></tr>';
     }).join('');
     return '<div class="wp"><div class="fl2">' +
       '<input class="in" id="fQ" placeholder="Search shop, note, account…" value="' + esc(F.q) + '" style="flex:1 1 200px">' +
@@ -402,12 +404,101 @@
         : '<ol class="steps"><li>Wise website → your name → <b>Integrations and tools → API tokens</b>.</li><li>Add a token: <b>Read only</b>. Copy it.</li><li>In ' + render + ' add ' + env('WISE_API_TOKEN') + '.</li></ol><p class="note">No API tokens menu? Some personal accounts do not have it: use the Wise CSV in the import box.</p>', errOf('wise')) +
       card('🅿️ PayPal', S.paypal, S.paypal ? state('paypal') : '<ol class="steps"><li>Needs a PayPal <b>Business</b> account (free upgrade in PayPal settings).</li><li><a href="https://developer.paypal.com/dashboard/applications/live" target="_blank" rel="noopener">developer.paypal.com</a> → Apps & Credentials → <b>Live</b> → Create App.</li><li>In the app tick <b>Transaction search</b>, save. Copy Client ID and Secret.</li><li>In ' + render + ' add ' + env('PAYPAL_CLIENT_ID') + ' and ' + env('PAYPAL_SECRET') + '. PayPal can take up to 9 hours to turn on Transaction search.</li></ol>', errOf('paypal')) +
       card('🟧 Whop card + sales', S.whop, S.whop ? '<p class="note">Card: ' + state('whopcard') + '</p><p class="note">Sales: ' + state('whopsales') + '</p><p class="note">If the card shows an error, give the Whop API key the card read permission in Whop → Developer.</p>' : '<p class="note">Add ' + env('WHOP_API_KEY') + ' on Render.</p>', errOf('whopcard') || errOf('whopsales')) +
-      card('🇺🇸 US bank (Mercury)', S.mercury, S.mercury ? state('mercury') : '<p class="note">US banks that open accounts for UK people from abroad: <b>Mercury</b> (with a US LLC), <b>Wise USD</b> and <b>Revolut</b> USD details, <b>Payoneer</b>. Chase, Bank of America and Wells Fargo want a US address.</p><ol class="steps"><li>Mercury → Settings → <b>API tokens</b> → Read only.</li><li>In ' + render + ' add ' + env('MERCURY_API_TOKEN') + '.</li></ol><p class="note">Any other US bank: download its CSV and import it below.</p>', errOf('mercury')) +
-      card('📄 Import a statement (any bank)', (D.imports || []).length > 0, '<p class="note">For banks with no free key. Download a CSV once a month and drop it here. Same rows never count twice.</p><ul class="steps" style="margin-bottom:8px"><li><b>Revolut</b>: app → account → ⋯ → Statement → Excel/CSV.</li><li><b>Amex UK</b>: americanexpress.co.uk → Statements &amp; activity → Download → CSV. Tick "spending shows as plus".</li><li><b>Zable</b>: app → Statements. If it only gives a PDF, send it to me and I turn it into a CSV.</li><li><b>PayPal</b> (personal): paypal.com → Activity → Statements → Activity report → CSV.</li><li><b>Wise</b> (if no API token): Wise → Statements → CSV.</li></ul>' +
+      (S.mercury ? card('🇺🇸 US bank (Mercury)', S.mercury, S.mercury ? state('mercury') : '<p class="note">US banks that open accounts for UK people from abroad: <b>Mercury</b> (with a US LLC), <b>Wise USD</b> and <b>Revolut</b> USD details, <b>Payoneer</b>. Chase, Bank of America and Wells Fargo want a US address.</p><ol class="steps"><li>Mercury → Settings → <b>API tokens</b> → Read only.</li><li>In ' + render + ' add ' + env('MERCURY_API_TOKEN') + '.</li></ol><p class="note">Any other US bank: download its CSV and import it below.</p>', errOf('mercury')) : '') +
+      card('📄 Import a statement (any bank)', (D.imports || []).length > 0, '<p class="note">For banks with no free key. Download a CSV once a month and drop it here. Same rows never count twice.</p><ul class="steps" style="margin-bottom:8px"><li><b>Revolut</b>: app → account → ⋯ → Statement → Excel/CSV.</li><li><b>Amex UK</b>: americanexpress.co.uk → Statements &amp; activity → Download → CSV. Tick "spending shows as plus".</li><li><b>Zable</b>: app → Statements. If it only gives a PDF, send it to me and I turn it into a CSV.</li><li><b>Binance</b>: Wallet → Transaction History → Export (Deposits and Binance Pay) → CSV. Pick currency USD.</li></ul>' +
         '<div class="form"><label>Account name<input class="in" id="iL" placeholder="Chase US"></label><label>Currency<select class="in" id="iC"><option>GBP</option><option>USD</option><option>EUR</option></select></label><label>CSV file<input class="in" type="file" id="iF" accept=".csv,text/csv"></label></div>' +
         '<label class="chk" style="margin-top:8px"><input type="checkbox" id="iFlip"> spending shows as plus (credit cards)</label><div id="iPrev"></div>' + imports) +
       card('✉️ Bills from email', S.mail > 0, '<p class="note">' + S.mail + ' inboxes are read for receipts, renewals and failed payments. Checked ' + ago(D.bills_at) + '.</p>') +
       '</div><div class="wp"><p class="note">Money in other currencies is shown in pounds at today\'s rate' + (D.fx && D.fx.live ? ' (European Central Bank: £1 = $' + (+D.fx.USD).toFixed(3) + ' = €' + (+D.fx.EUR).toFixed(3) + ')' : '') + '. Moves between your own accounts (bank → Wise, PayPal top-ups, Whop payouts) are tagged "Own transfer" and left out of spending.</p></div>';
+  }
+
+
+  /* ---------- Reports (like Emma): pick a period, see spending / income / net, groups, shops, trading and business ---------- */
+  var PERIODS = [['1m', 'This month'], ['last', 'Last month'], ['3m', '3 months'], ['6m', '6 months'], ['12m', '12 months'], ['ytd', 'This year'], ['all', 'All time']];
+  function periodRange(p) {
+    var m = monthKey(new Date());
+    if (p === '1m') return [m, m];
+    if (p === 'last') { var l = addMonths(m, -1); return [l, l]; }
+    if (p === '3m') return [addMonths(m, -2), m];
+    if (p === '6m') return [addMonths(m, -5), m];
+    if (p === '12m') return [addMonths(m, -11), m];
+    if (p === 'ytd') return [m.slice(0, 4) + '-01', m];
+    var first = D.rows.length ? D.rows[D.rows.length - 1].d.slice(0, 7) : m;
+    return [first, m];
+  }
+  function monthsBetween(a, b) { var out = [], x = a; while (x <= b && out.length < 120) { out.push(x); x = addMonths(x, 1); } return out; }
+  var PROP_OUT = function (r) { return r.cat === 'Prop firms'; };
+  var BIZ_COST = function (r) { return r.cat === 'AI tools' || r.cat === 'Websites & tools' || r.cat === 'Trading tools'; };
+  function viewReports() {
+    var rg = periodRange(RP.period), ms = monthsBetween(rg[0], rg[1]);
+    var rows = D.rows.filter(function (r) { var mk = r.d.slice(0, 7); return !r.hidden && r.gbp && mk >= rg[0] && mk <= rg[1] && r.cat !== 'Own transfer'; });
+    var inc = rows.filter(function (r) { return r.cat === 'Income'; }), out = rows.filter(function (r) { return r.cat !== 'Income'; });
+    var tIn = inc.reduce(function (s, r) { return s + r.gbp; }, 0), tOut = -out.reduce(function (s, r) { return s + r.gbp; }, 0), net = tIn - tOut;
+    var nM = Math.max(1, ms.length);
+    var mode = RP.mode;
+    var list = mode === 'in' ? inc : out;
+    var keyOf = mode === 'in' ? function (r) { return r.it || 'Other income'; } : function (r) { return r.cat; };
+    var groups = {}; list.forEach(function (r) { var k = keyOf(r); groups[k] = (groups[k] || 0) + Math.abs(r.gbp); });
+    var gl = Object.keys(groups).map(function (k) { return [k, groups[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var gTot = gl.reduce(function (s, x) { return s + x[1]; }, 0) || 1;
+    var pick = RP.pick && groups[RP.pick] ? RP.pick : '';
+    var shops = {}; list.filter(function (r) { return !pick || keyOf(r) === pick; }).forEach(function (r) { var k = merchantKey(r.n) || r.n.toLowerCase(); var x = shops[k] || (shops[k] = { n: r.n, t: 0, c: 0, last: '' }); x.t += Math.abs(r.gbp); x.c++; if (r.d > x.last) { x.last = r.d; x.n = r.n; } });
+    var sl = Object.keys(shops).map(function (k) { return shops[k]; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 20);
+    // monthly series
+    var ser = ms.map(function (mk) {
+      var i = 0, o = 0, po = 0, pi = 0, bi = 0, bo = 0;
+      rows.forEach(function (r) {
+        if (r.d.slice(0, 7) !== mk) return;
+        if (r.cat === 'Income') { i += r.gbp; if (r.it === 'Prop firm payouts') pi += r.gbp; if (r.it === 'Indicator & course sales') bi += r.gbp; }
+        else { o -= r.gbp; if (PROP_OUT(r)) po -= r.gbp; if (BIZ_COST(r)) bo -= r.gbp; }
+      });
+      return { m: mk, i: i, o: o, po: po, pi: pi, bi: bi, bo: bo };
+    });
+    var sum = function (k) { return ser.reduce(function (s, x) { return s + x[k]; }, 0); };
+    var propCost = sum('po'), propPay = sum('pi'), bizIn = sum('bi'), bizCost = sum('bo');
+    // habits
+    var wd = [0, 0, 0, 0, 0, 0, 0], days = {};
+    out.forEach(function (r) { var d = new Date(r.d + 'T12:00:00'); wd[d.getDay()] -= r.gbp; days[r.d] = 1; });
+    var big = out.slice().sort(function (a, b) { return a.gbp - b.gbp; }).slice(0, 8);
+    var subs = (D.recurring || []).filter(function (q) { return !q.stopped; });
+    var subT = subs.reduce(function (s, q) { return s + q.monthly_gbp; }, 0);
+    var dn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], wmax = Math.max.apply(null, wd.concat([1]));
+    var colour = function (i) { return ['#3ee8ff', '#36f1a1', '#ffb23e', '#c9b5ff', '#ff7a86', '#7ff3ff', '#f5c518', '#8fd3ff', '#b3ff7a', '#ff9de2', '#9aa7ff', '#ffd27a', '#6ee7c8', '#f08f5a'][i % 14]; };
+    var donut = (function () {
+      var C = 2 * Math.PI * 54, off = 0;
+      return '<svg viewBox="0 0 140 140" width="150" height="150" style="flex:none">' + gl.slice(0, 14).map(function (g, i) {
+        var len = Math.max(0.5, g[1] / gTot * C - 1.5), sg = '<circle cx="70" cy="70" r="54" fill="none" stroke="' + colour(i) + '" stroke-width="18" stroke-dasharray="' + len.toFixed(1) + ' ' + (C - len).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 70 70)"><title>' + esc(g[0]) + ' ' + gbp0(g[1]) + '</title></circle>';
+        off += g[1] / gTot * C; return sg;
+      }).join('') + '<text x="70" y="66" text-anchor="middle" style="font:700 15px JetBrains Mono,monospace;fill:#effcff">' + gbp0(mode === 'in' ? tIn : tOut) + '</text><text x="70" y="84" text-anchor="middle" style="font:600 9px JetBrains Mono,monospace;fill:#7f9aa5;letter-spacing:.1em">' + (mode === 'in' ? 'MONEY IN' : 'SPENT') + '</text></svg>';
+    })();
+    var bars = function (vals, cols, labels) {
+      var W = 600, H = 170, pad = 30, max = Math.max.apply(null, [10].concat(vals.flat ? vals.flat() : [].concat.apply([], vals))), bw = (W - pad) / Math.max(1, vals.length), k = vals[0].length;
+      var g = vals.map(function (v, i) {
+        var x = pad + i * bw;
+        return v.map(function (y, j) { var h = Math.max(0, y) / max * (H - 36); return '<rect x="' + (x + bw * 0.12 + j * bw * 0.76 / k) + '" y="' + (H - 20 - h) + '" width="' + (bw * 0.76 / k - 2) + '" height="' + h + '" rx="2" fill="' + cols[j] + '"><title>' + labels[j] + ' ' + gbp(y) + '</title></rect>'; }).join('') +
+          (vals.length <= 14 || i % 2 === 0 ? '<text x="' + (x + bw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + monthName(ms[i]).split(' ')[0].slice(0, 3) + (ms[i].slice(5) === '01' ? ' ' + ms[i].slice(2, 4) : '') + '</text>' : '');
+      }).join('');
+      var grid = [0.5, 1].map(function (f) { var y = H - 20 - f * (H - 36); return '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="rgba(62,232,255,.1)"/><text x="0" y="' + (y + 3) + '">' + (max * f >= 1000 ? (max * f / 1000).toFixed(1) + 'k' : Math.round(max * f)) + '</text>'; }).join('');
+      return '<div class="legend">' + labels.map(function (l, j) { return '<span><i style="background:' + cols[j] + '"></i>' + l + '</span>'; }).join('') + '</div><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + grid + g + '</svg>';
+    };
+    var seg = function (id, items, val) { return '<div class="tabs">' + items.map(function (x) { return '<button type="button" data-' + id + '="' + x[0] + '" aria-selected="' + (x[0] === val) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
+    return '<div class="wp"><div class="top">' + seg('rp', PERIODS, RP.period) + seg('rm', [['out', 'Spending'], ['in', 'Income'], ['net', 'Net']], RP.mode) + '</div>' +
+      '<div class="sum"><div><span>Money in</span><b class="ok">' + gbp0(tIn) + '</b><span>' + gbp0(tIn / nM) + ' / month</span></div><div><span>Money out</span><b>' + gbp0(tOut) + '</b><span>' + gbp0(tOut / nM) + ' / month</span></div><div><span>Kept</span><b class="' + (net >= 0 ? 'ok' : 'bad') + '">' + gbp0(net) + '</b><span>' + (tIn ? Math.round(net / tIn * 100) : 0) + '% of income</span></div><div><span>Repeat payments</span><b>' + gbp0(subT) + '</b><span>' + subs.length + ' per month</span></div></div></div>' +
+      (mode === 'net'
+        ? '<div class="wp"><div class="lb"><b>Money in vs out</b> · each month</div>' + bars(ser.map(function (x) { return [x.i, x.o]; }), ['#36f1a1', '#3ee8ff'], ['Money in', 'Money out']) +
+          '<div class="tw"><table><thead><tr><th>Month</th><th class="n">In</th><th class="n">Out</th><th class="n">Kept</th></tr></thead><tbody>' + ser.slice().reverse().map(function (x) { return '<tr><td>' + monthName(x.m, true) + '</td><td class="n pos">' + gbp(x.i) + '</td><td class="n">' + gbp(x.o) + '</td><td class="n ' + (x.i - x.o >= 0 ? 'ok' : 'bad') + '">' + gbp(x.i - x.o, true) + '</td></tr>'; }).join('') + '</tbody></table></div></div>'
+        : '<div class="g2"><div class="wp"><div class="lb"><b>' + (mode === 'in' ? 'Where money comes from' : 'Where money goes') + '</b> · click one to see who</div><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">' + donut + '<div class="bars" style="flex:1;min-width:240px">' +
+          gl.map(function (g, i) { return '<div class="bar" data-rpick="' + esc(g[0]) + '" style="grid-template-columns:minmax(110px,170px) minmax(0,1fr) 120px' + (pick === g[0] ? ';color:var(--jc)' : '') + '"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + colour(i) + ';margin-right:6px"></i>' + esc(g[0]) + '</span><span class="tr"><span class="fl" style="width:' + (g[1] / gl[0][1] * 100).toFixed(1) + '%;background:' + colour(i) + '"></span></span><span class="v">' + gbp0(g[1]) + ' <span class="dim">' + Math.round(g[1] / gTot * 100) + '%</span></span></div>'; }).join('') +
+          '</div></div></div><div class="wp"><div class="lb"><b>' + (pick ? esc(pick) : (mode === 'in' ? 'Top payers' : 'Top shops & bills')) + '</b>' + (pick ? ' · <a href="#" data-rpick="">show all</a>' : '') + '</div><div class="tw"><table><thead><tr><th>Who</th><th class="n">Times</th><th class="n">Total</th><th class="n">Per month</th></tr></thead><tbody>' +
+          sl.map(function (x) { return '<tr><td>' + esc(x.n) + '<span class="sub">last ' + day(x.last) + '</span></td><td class="n">' + x.c + '</td><td class="n">' + gbp(x.t) + '</td><td class="n dim">' + gbp(x.t / nM) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
+          '<div class="wp"><div class="lb"><b>' + (mode === 'in' ? 'Income' : 'Spending') + ' each month</b></div>' + bars(ser.map(function (x) { return [mode === 'in' ? x.i : x.o]; }), [mode === 'in' ? '#36f1a1' : '#3ee8ff'], [mode === 'in' ? 'Money in' : 'Money out']) + '</div>') +
+      '<div class="g2"><div class="wp"><div class="lb"><b>Prop firms</b> · what they cost vs what they paid you</div>' + bars(ser.map(function (x) { return [x.po, x.pi]; }), ['#ff7a86', '#36f1a1'], ['Fees & resets', 'Payouts']) +
+        '<div class="sum"><div><span>Paid to prop firms</span><b class="bad">' + gbp0(propCost) + '</b></div><div><span>Payouts received</span><b class="ok">' + gbp0(propPay) + '</b></div><div><span>Prop result</span><b class="' + (propPay - propCost >= 0 ? 'ok' : 'bad') + '">' + gbp0(propPay - propCost) + '</b></div></div>' +
+        '<p class="note">' + (propCost && !propPay ? 'No payout in this period yet. Every account bought is money out until a payout comes.' : propPay >= propCost ? 'Payouts cover the fees: keep the same number of accounts.' : 'Fees are bigger than payouts: run fewer accounts until a payout lands.') + '</p></div>' +
+      '<div class="wp"><div class="lb"><b>MMM business</b> · indicator & course income vs tools</div>' + bars(ser.map(function (x) { return [x.bi, x.bo]; }), ['#36f1a1', '#ffb23e'], ['Sales (Whop, PayPal, Binance)', 'AI, websites, trading tools']) +
+        '<div class="sum"><div><span>Sales</span><b class="ok">' + gbp0(bizIn) + '</b></div><div><span>Tools</span><b>' + gbp0(bizCost) + '</b></div><div><span>Business profit</span><b class="' + (bizIn - bizCost >= 0 ? 'ok' : 'bad') + '">' + gbp0(bizIn - bizCost) + '</b></div></div></div></div>' +
+      '<div class="g2"><div class="wp"><div class="lb"><b>Habits</b> · which days you spend</div><div class="bars">' + wd.map(function (v, i) { return '<div class="bar" style="grid-template-columns:50px minmax(0,1fr) 90px;cursor:default"><span>' + dn[i] + '</span><span class="tr"><span class="fl" style="width:' + (v / wmax * 100).toFixed(1) + '%"></span></span><span class="v">' + gbp0(v) + '</span></div>'; }).join('') + '</div><p class="note">Average spend per day with spending: ' + gbp(tOut / Math.max(1, Object.keys(days).length)) + '.</p></div>' +
+      '<div class="wp"><div class="lb"><b>Biggest payments</b> · this period</div><div class="tw"><table>' + big.map(function (r) { return '<tr><td>' + day(r.d) + '</td><td>' + esc(r.n) + '<span class="sub">' + esc(r.cat) + ' · ' + esc(r.a) + '</span></td><td class="n">' + gbp(r.gbp) + '</td></tr>'; }).join('') + '</table></div></div></div>';
   }
 
   /* ---------- CSV ---------- */
@@ -437,6 +528,7 @@
     var cOut = pickCol(head, [/paid out|money out|debit|withdrawal|spent/]);
     var cIn = pickCol(head, [/paid in|money in|credit|deposit|received/]);
     var cC = pickCol(head, [/^currency$/, /currency/]);
+    var cCoin = pickCol(head, [/^coin$/, /^asset$/]), cType = pickCol(head, [/^type$/, /operation/]), cStatus = pickCol(head, [/^status$/]);
     if (cD < 0 || (cA < 0 && cOut < 0 && cIn < 0)) throw new Error('Could not find the date and amount columns. Headers found: ' + head.join(', '));
     var dates = body.map(function (r) { return String(r[cD] || '').trim(); }).filter(Boolean);
     var dmy = cur !== 'USD';
@@ -451,8 +543,13 @@
     return body.map(function (r) {
       var amt = cA >= 0 && String(r[cA] || '').trim() ? toNum(r[cA]) : toNum(r[cIn]) - Math.abs(toNum(r[cOut]));
       if (flip) amt = -amt;
-      return { date: isoDate(r[cD]), name: cN >= 0 ? String(r[cN] || '').trim() : 'Payment', amount: Math.round(amt * 100) / 100, cur: cC >= 0 ? String(r[cC] || '').trim().toUpperCase() : undefined };
-    }).filter(function (x) { return x.date && x.amount; });
+      var cur = cC >= 0 ? String(r[cC] || '').trim().toUpperCase() : (cCoin >= 0 ? String(r[cCoin] || '').trim().toUpperCase() : undefined);
+      if (cur && /^(USDT|USDC|BUSD|FDUSD|DAI|TUSD|USDP)$/.test(cur)) cur = 'USD';
+      if (cur && !/^[A-Z]{3}$/.test(cur)) return null; // a coin like BTC: no fixed price, skipped
+      var nm = cN >= 0 ? String(r[cN] || '').trim() : (cCoin >= 0 ? 'Binance ' + (cType >= 0 ? String(r[cType] || '').trim() + ' ' : '') + String(r[cCoin] || '').trim() : 'Payment');
+      if (cStatus >= 0 && /fail|cancel|reject/i.test(String(r[cStatus] || ''))) return null;
+      return { date: isoDate(r[cD]), name: nm, amount: Math.round(amt * 100) / 100, cur: cur };
+    }).filter(function (x) { return x && x.date && x.amount; });
   }
 
   /* ---------- bank picker ---------- */
@@ -481,6 +578,9 @@
   function onClick(e) {
     var t = e.target, b;
     if ((b = t.closest('[data-gov]'))) { e.preventDefault(); go(b.dataset.gov); return; }
+    if ((b = t.closest('[data-rp]'))) { RP.period = b.dataset.rp; draw(); return; }
+    if ((b = t.closest('[data-rm]'))) { RP.mode = b.dataset.rm; RP.pick = ''; draw(); return; }
+    if ((b = t.closest('[data-rpick]'))) { e.preventDefault(); RP.pick = RP.pick === b.dataset.rpick ? '' : b.dataset.rpick; draw(); return; }
     if ((b = t.closest('[data-exp]')) && !t.closest('[data-gocat].kl')) { var ce = b.dataset.exp; OPEN[ce] = !OPEN[ce]; draw(); return; }
     if ((b = t.closest('[data-gocat]'))) { e.preventDefault(); F = { month: monthKey(new Date()), src: '', cat: b.dataset.gocat, q: '', own: false }; go('tx'); return; }
     if (t.id === 'cBank') { bankPicker(); return; }

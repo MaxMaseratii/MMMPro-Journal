@@ -25,7 +25,8 @@ const WHOP_BASE = process.env.WHOP_API_BASE || 'https://api.whop.com/api/v1';
 const WHOP_ACCOUNT = process.env.WHOP_ACCOUNT_ID || 'biz_OTKPglmes94RKy';
 const EB = 'https://api.enablebanking.com';
 const EB_REDIRECT = process.env.EB_REDIRECT_URL || 'https://www.maxmaserati.com/admin/';
-const KEEP_DAYS = 760;
+const KEEP_DAYS = 365 * 9; // full history (older years are saved in their own yearly files)
+const RECENT_DAYS = 400;
 const MAX_ROWS = 3500;
 
 export const CATS = [
@@ -183,8 +184,22 @@ export function merchantKey(name) {
     .join(' ') || 'unknown';
 }
 
+// What kind of money came in.
+export const INCOME_TYPES = ['Indicator & course sales', 'Prop firm payouts', 'From people', 'Refunds & cashback', 'Other income'];
+const PROP_PAYOUT = /rise ?works|riseworks|\bdeel\b|topstep|apex ?trader|tradeify|my ?funded|\bmffu\b|lucid ?trading|take ?profit ?trader|alpha ?futures|bulenox|phidias|funded ?next|earn2trade|tradeday|payout/i;
+export function incomeType(row) {
+  const text = `${row.n} ${row.x || ''} ${row.a || ''}`;
+  if (row.s === 'whopsales' || /binance/i.test(row.a || '') || /whop|gumroad|stripe|tradingview|sale:/i.test(text)) return 'Indicator & course sales';
+  if (row.s === 'paypal') return 'Indicator & course sales';
+  if (PROP_PAYOUT.test(text)) return 'Prop firm payouts';
+  if (/refund|cashback|reversal|chargeback|rebate|apple|amazon/i.test(text)) return 'Refunds & cashback';
+  if (/^[a-zà-ÿ'.-]+( [a-zà-ÿ'.-]+){1,3}$/i.test(String(row.n).trim()) && !/ltd|limited|inc|llc|plc|bank|services/i.test(row.n)) return 'From people';
+  return 'Other income';
+}
+
 export function categorize(row, plan, flags = {}) {
   if (plan.overrides?.[row.id]) return plan.overrides[row.id];
+  if (/binance/i.test(row.a || '') && row.s && row.s.startsWith('csv')) return row.amt > 0 ? 'Income' : 'Own transfer';
   const text = `${row.n} ${row.x || ''}`;
   for (const rule of plan.rules || []) {
     if (rule.m && text.toLowerCase().includes(String(rule.m).toLowerCase())) return rule.c;
@@ -488,7 +503,7 @@ async function syncWise(since) {
       for (const b of bl) balances.push({ name: `${who} ${b.currency}`, sub: b.name || '', cur: b.currency, amt: num(b.amount?.value), src: 'wise' });
     } catch (e) { balances.push({ name: who, cur: 'GBP', amt: null, src: 'wise', error: errText(e) }); }
     let cursor = null;
-    for (let page = 0; page < 20; page++) {
+    for (let page = 0; page < 120; page++) {
       const q = new URLSearchParams({ size: '100', since: new Date(since).toISOString() });
       if (cursor) q.set('nextCursor', cursor);
       let j;
@@ -743,7 +758,8 @@ export function findRecurring(rows) {
     const amts = list.map((r) => -r.gbp);
     const last = list[list.length - 1];
     const mean = amts.reduce((s, v) => s + v, 0) / amts.length;
-    const steady = amts.every((a) => Math.abs(a - mean) <= Math.max(3, mean * 0.35));
+    const med = [...amts].sort((a, b) => a - b)[Math.floor(amts.length / 2)];
+    const steady = amts.filter((a) => Math.abs(a - med) <= Math.max(3, med * 0.35)).length >= Math.max(2, Math.ceil(amts.length * 0.6));
     if (!steady) continue;
     const step = every === 'weekly' ? 7 : every === 'monthly' ? 30.4 : 365;
     const monthly = every === 'weekly' ? mean * 4.33 : every === 'monthly' ? mean : mean / 12;
@@ -881,14 +897,15 @@ export async function assemble(ctx) {
   const docs = await Promise.all(sources.map((s) => load(ctx, `src_${s.id}`, { at: 0, balances: [], rows: [] })));
   const paypalOn = sources.some((s) => s.id === 'paypal');
   const hidden = plan.hidden || {};
-  const raw = [...docs.flatMap((d) => d.rows || []), ...(imports.rows || [])];
+  const yearDocs = await Promise.all(sources.flatMap((s, i) => (docs[i].years || []).map((y) => load(ctx, `src_${s.id}_y${y}`, { rows: [] }))));
+  const raw = [...docs.flatMap((d) => d.rows || []), ...yearDocs.flatMap((d) => d.rows || []), ...(imports.rows || [])];
   const seen = new Set();
   const rows = [];
   for (const r of raw) {
     if (seen.has(r.id)) continue;
     seen.add(r.id);
     const cat = categorize(r, plan, { paypal: paypalOn });
-    rows.push({ ...r, cat, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
+    rows.push({ ...r, cat, it: cat === 'Income' ? (plan.itypes?.[r.id] || incomeType(r)) : undefined, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
   }
   rows.sort((a, b) => b.d.localeCompare(a.d) || a.id.localeCompare(b.id));
   const balances = docs.flatMap((d) => d.balances || []).map((b) => ({ ...b, gbp: b.amt == null ? null : r2(toGbp(b.amt, b.cur, R)) }));
@@ -917,6 +934,7 @@ export async function assemble(ctx) {
   return {
     setup: setup(),
     cats: CATS,
+    itypes: INCOME_TYPES,
     fx: { ...R, live: fx.live },
     sources: status,
     monzo: conn.monzo ? { connected: true, since: conn.monzo.since } : null,
@@ -948,10 +966,11 @@ export function sync(ctx, { force = false, psu, only } = {}) {
       const age = Date.now() - (doc.at || 0);
       const min = s.kind === 'bank' || s.kind === 'starling' ? 30 * 60e3 : 60e3;
       if (!(age > s.every || (force && age > min))) return;
-      const since = iso(doc.at ? Math.max(Date.now() - KEEP_DAYS * DAY, (doc.at || 0) - 10 * DAY) : Date.now() - (s.kind === 'bank' ? 365 : 400) * DAY);
+      const BACK = { bank: 365, paypal: 3 * 365, monzo: 400, starling: 6 * 365 }[s.kind] || KEEP_DAYS;
+      const since = iso(doc.full && doc.at ? Math.max(Date.now() - KEEP_DAYS * DAY, (doc.at || 0) - 10 * DAY) : Date.now() - BACK * DAY);
       try {
         let res;
-        const limit = new Promise((_, no) => setTimeout(() => no(new Error(`${s.name} took too long. It tries again on the next sync.`)), 120e3));
+        const limit = new Promise((_, no) => setTimeout(() => no(new Error(`${s.name} took too long. It tries again on the next sync.`)), doc.full ? 120e3 : 400e3));
         res = await Promise.race([limit, (async () => {
         let res;
         if (s.kind === 'bank') res = await syncBank(conn.banks.find((b) => b.id === s.id), since, psu);
@@ -966,9 +985,20 @@ export function sync(ctx, { force = false, psu, only } = {}) {
         })()]);
         const byId = new Map((doc.rows || []).map((r) => [r.id, r]));
         for (const r of res.rows) byId.set(r.id, r);
-        const cutoff = iso(Date.now() - KEEP_DAYS * DAY);
-        const rows = [...byId.values()].filter((r) => r.d >= cutoff).sort((a, b) => b.d.localeCompare(a.d)).slice(0, MAX_ROWS);
-        await save(ctx, name, { at: Date.now(), balances: res.balances, rows });
+        const cutoff = iso(Date.now() - KEEP_DAYS * DAY), recentFrom = iso(Date.now() - RECENT_DAYS * DAY);
+        const all = [...byId.values()].filter((r) => r.d >= cutoff).sort((a, b) => b.d.localeCompare(a.d));
+        const rows = all.filter((r) => r.d >= recentFrom).slice(0, MAX_ROWS);
+        const years = new Set(doc.years || []);
+        const old = {};
+        for (const r of all) if (r.d < recentFrom) (old[r.d.slice(0, 4)] = old[r.d.slice(0, 4)] || []).push(r);
+        for (const [y, list] of Object.entries(old)) {
+          const yd = await load(ctx, `${name}_y${y}`, { rows: [] });
+          const m = new Map((yd.rows || []).map((r) => [r.id, r]));
+          for (const r of list) m.set(r.id, r);
+          await save(ctx, `${name}_y${y}`, { rows: [...m.values()].sort((a, b) => b.d.localeCompare(a.d)) });
+          years.add(y);
+        }
+        await save(ctx, name, { at: Date.now(), balances: res.balances, rows, years: [...years].sort(), full: true });
       } catch (e) {
         if (e.expired && s.kind === 'bank') {
           const b = conn.banks.find((x) => x.id === s.id);
@@ -1013,6 +1043,7 @@ export async function editPlan(ctx, p = {}) {
       if (id) delete plan.overrides[id];
     }
   }
+  if (p.itype) { plan.itypes = plan.itypes || {}; if (INCOME_TYPES.includes(p.itype.type)) plan.itypes[p.itype.id] = p.itype.type; }
   if (p.removeRule) plan.rules = plan.rules.filter((r) => r.m !== p.removeRule);
   if (p.hide) { if (p.hide.on) plan.hidden[p.hide.id] = 1; else delete plan.hidden[p.hide.id]; }
   if (p.reminder) {
