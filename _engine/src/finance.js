@@ -135,7 +135,7 @@ const RULES = [
   [/royal borough of kensington|\brbkc\b|council tax|city council|borough council/i, 'Home bills'],
   [/bitfi|binance|bybit|kraken|coinbase|crypto\.com|okx|kucoin|paxful|noones/i, 'Own transfer'],
   [/moneygram|western union|remitly|worldremit|taptap ?send|sendwave|ria money|lemfi/i, 'Family & people'],
-  [/american exp|amex|zable|paypal credit|paypal t06/i, 'Debt & credit'],
+  [/american exp|amex|zable|paypal credit/i, 'Debt & credit'],
   [/tradesyncer|traders ?launch|tradingview|trade ?copier|replikanto|myfxbook/i, 'Trading tools'],
   [/psi exams|exam|ciol|dpsi/i, 'School'],
   [/barber|hair|salon/i, 'Health & fitness'],
@@ -603,7 +603,10 @@ async function syncPaypal(since) {
         const item = t.cart_info?.item_details?.[0]?.item_name;
         const payer = t.payer_info?.payer_name?.alternate_full_name || t.payer_info?.payer_name?.given_name;
         const name = clean(ti.transaction_subject || item || (amt > 0 ? payer : '') || ti.transaction_note || `PayPal ${code}`);
-        rows.push({ id: 'p' + hash(ti.transaction_id), s: 'paypal', a: `PayPal ${ti.transaction_amount?.currency_code || ''}`.trim(), d: iso(ti.transaction_initiation_date), n: name, x: clean(`${ti.transaction_note || ''} ${amt < 0 ? '' : payer || ''}`), amt, c: ti.transaction_amount?.currency_code || 'GBP', k: /^T0[34]/.test(code) ? 'own' : undefined });
+        // T03/T04 = bank top-up / withdrawal, T06/T07 = money moved between PayPal and your own card: own transfers, not spending or debt
+        const ownMove = /^T0[3467]/.test(code);
+        const label = /^T06/.test(code) ? (amt < 0 ? 'PayPal → your card (withdrawal)' : 'Card withdrawal reversed') : /^T07/.test(code) ? 'Your card → PayPal' : name;
+        rows.push({ id: 'p' + hash(ti.transaction_id), s: 'paypal', a: `PayPal ${ti.transaction_amount?.currency_code || ''}`.trim(), d: iso(ti.transaction_initiation_date), n: label, x: clean(`${ti.transaction_note || ''} ${amt < 0 ? '' : payer || ''}`), amt, c: ti.transaction_amount?.currency_code || 'GBP', k: ownMove ? 'own' : undefined });
       }
       if (page >= (j.total_pages || 1)) break;
     }
@@ -661,6 +664,145 @@ async function syncWhopSales(since) {
     rows.push({ id: 's' + hash(p.id), s: 'whopsales', a: 'Whop sales', d: iso(p.paid_at || p.created_at), n: `Sale: ${clean(li.product_title || li.label || 'Whop product')}`, x: clean(p.user?.username || ''), amt: usd, c: 'USD', k: 'income' });
   }
   return { balances: [], rows };
+}
+
+// ---------- Binance (read-only key; requests go through a relay in Frankfurt because Binance blocks US servers) ----------
+export const binanceReady = () => Boolean(process.env.BINANCE_API_KEY && process.env.BINANCE_API_SECRET && process.env.BINANCE_RELAY_URL);
+const STABLE = /^(USDT|USDC|FDUSD|BUSD|TUSD|USDP|DAI)$/;
+async function bn(path, params = {}) {
+  const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([, v]) => v != null)), recvWindow: '30000', timestamp: String(Date.now()) });
+  const sig = crypto.createHmac('sha256', process.env.BINANCE_API_SECRET).update(q.toString()).digest('hex');
+  const base = String(process.env.BINANCE_RELAY_URL).replace(/\/+$/, '');
+  return getJson(`${base}/binance${path}?${q}&signature=${sig}`, { headers: { 'X-MBX-APIKEY': process.env.BINANCE_API_KEY } }, 'Binance');
+}
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function syncBinance(since) {
+  const rows = [];
+  const balances = [];
+  // prices so non-stable coins can be shown in dollars
+  let prices = {};
+  try { const base = String(process.env.BINANCE_RELAY_URL).replace(/\/+$/, ''); const all = await getJson(`${base}/binance/api/v3/ticker/price`, {}, 'Binance'); for (const t of all) if (/USDT$/.test(t.symbol)) prices[t.symbol.replace(/USDT$/, '')] = num(t.price); } catch { prices = {}; }
+  const usd = (coin, amt) => STABLE.test(coin) ? amt : prices[coin] ? amt * prices[coin] : null;
+  try {
+    const acc = await bn('/api/v3/account', { omitZeroBalances: 'true' });
+    let total = 0;
+    for (const b of acc.balances || []) { const v = usd(b.asset, num(b.free) + num(b.locked)); if (v) total += v; }
+    balances.push({ name: 'Binance (spot)', cur: 'USD', amt: r2(total), src: 'binance', sub: 'all coins in dollars' });
+  } catch (e) { balances.push({ name: 'Binance', cur: 'USD', amt: null, src: 'binance', error: errText(e) }); }
+  const start = new Date(since).getTime();
+  // deposits and withdrawals: 90-day windows
+  for (let from = Math.max(start, Date.now() - 6 * 365 * DAY); from < Date.now(); from += 89 * DAY) {
+    const to = Math.min(from + 89 * DAY, Date.now());
+    const dep = await bn('/sapi/v1/capital/deposit/hisrec', { startTime: from, endTime: to, limit: 1000 });
+    for (const d of dep || []) {
+      if (Number(d.status) !== 1 && Number(d.status) !== 6) continue;
+      const v = usd(d.coin, num(d.amount));
+      if (!v) continue;
+      rows.push({ id: 'bd' + hash(d.id || d.txId), s: 'binance', a: 'Binance', d: iso(d.insertTime), n: `Crypto received: ${num(d.amount)} ${d.coin}`, x: `${d.network || ''} deposit`, amt: r2(v), c: 'USD', k: 'income' });
+    }
+    const wd = await bn('/sapi/v1/capital/withdraw/history', { startTime: from, endTime: to, limit: 1000 });
+    for (const w of wd || []) {
+      if (Number(w.status) !== 6) continue;
+      const v = usd(w.coin, num(w.amount));
+      if (!v) continue;
+      rows.push({ id: 'bw' + hash(w.id), s: 'binance', a: 'Binance', d: iso(Date.parse(String(w.applyTime).replace(' ', 'T') + 'Z') || Date.now()), n: `Crypto sent out: ${num(w.amount)} ${w.coin}`, x: w.network || '', amt: -r2(v), c: 'USD', k: 'own' });
+    }
+    await sleep(300);
+  }
+  // Binance Pay (only the last 18 months are kept by Binance)
+  for (let from = Math.max(start, Date.now() - 540 * DAY); from < Date.now(); from += 89 * DAY) {
+    const to = Math.min(from + 89 * DAY, Date.now());
+    const j = await bn('/sapi/v1/pay/transactions', { startTime: from, endTime: to, limit: 100 });
+    for (const t of j.data || []) {
+      const amt = num(t.amount);
+      const v = usd(t.currency, Math.abs(amt));
+      if (!v) continue;
+      const who = amt > 0 ? (t.payerInfo?.name || 'Binance Pay') : (t.receiverInfo?.name || 'Binance Pay');
+      rows.push({ id: 'bp' + hash(t.transactionId), s: 'binance', a: 'Binance', d: iso(t.transactionTime), n: amt > 0 ? `Binance Pay from ${who}` : `Binance Pay to ${who}`, x: `${Math.abs(amt)} ${t.currency}${t.note ? ' · ' + t.note : ''}`, amt: amt > 0 ? r2(v) : -r2(v), c: 'USD', k: amt > 0 ? 'income' : undefined });
+    }
+    await sleep(300);
+  }
+  // P2P: selling crypto for pounds is cashing out (own transfer); buying is topping up
+  for (const side of ['SELL', 'BUY']) {
+    for (let page = 1; page <= 10; page++) {
+      let j;
+      try { j = await bn('/sapi/v1/c2c/orderMatch/listUserOrderHistory', { tradeType: side, startTimestamp: start, page, rows: 100 }); } catch { break; }
+      for (const o of j.data || []) {
+        if (!/COMPLETED/i.test(o.orderStatus || '')) continue;
+        const v = usd(o.asset, num(o.amount));
+        if (!v) continue;
+        rows.push({ id: 'bc' + hash(o.orderNumber), s: 'binance', a: 'Binance', d: iso(o.createTime), n: side === 'SELL' ? `P2P sold ${num(o.amount)} ${o.asset} for ${o.fiat}` : `P2P bought ${num(o.amount)} ${o.asset}`, x: o.counterPartNickName || '', amt: side === 'SELL' ? -r2(v) : r2(v), c: 'USD', k: 'own' });
+      }
+      if ((j.data || []).length < 100) break;
+    }
+  }
+  return { balances, rows };
+}
+
+// ---------- Zable credit card (no API: read its statement and payment emails) ----------
+export const zableReady = () => ACCOUNTS.some((a) => !mail.setupProblem(a));
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function dayMonth(text, ref) {
+  const m = /(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?/.exec(text || '');
+  if (!m) return null;
+  const mi = MONTHS.findIndex((x) => x.startsWith(m[2].toLowerCase().slice(0, 3)));
+  if (mi < 0) return null;
+  const r = new Date(ref);
+  let y = m[3] ? +m[3] : r.getUTCFullYear();
+  let d = new Date(Date.UTC(y, mi, +m[1]));
+  if (!m[3] && d.getTime() < r.getTime() - 60 * DAY) d = new Date(Date.UTC(y + 1, mi, +m[1]));
+  return iso(d);
+}
+const pounds = (re, text) => { const m = re.exec(text || ''); return m ? num(m[1].replace(/,/g, '')) : null; };
+export function readZable(mails) {
+  // mails: [{date, subject, body}] newest first
+  const st = mails.find((m) => /statement/i.test(m.subject) && /new balance/i.test(m.body));
+  const out = { name: 'Zable card', cur: 'GBP', src: 'zable', amt: null, debt: {} };
+  if (st) {
+    const b = st.body, ref = Date.parse(st.date);
+    const bal = pounds(/£([\d,]+\.\d{2})\s*Your new balance/i, b);
+    out.amt = bal == null ? null : -bal;
+    out.debt = {
+      balance: bal,
+      statement: iso(st.date),
+      next_pay: pounds(/£([\d,]+\.\d{2})\s*Your next scheduled payment/i, b),
+      next_date: dayMonth((/will be taken from[^\n]*?\bon\s+([^.\n]+)/i.exec(b) || [])[1], ref),
+      min_pay: pounds(/£([\d,]+\.\d{2})\s*Your contractual minimum payment/i, b),
+      min_date: dayMonth((/minimum payment[\s\S]{0,40}?\bby\s+([^.\n]+)/i.exec(b.split(/contractual minimum payment/i)[1] || '') || [])[1], ref),
+      free_by: dayMonth((/by the end of\s+([^.\n]+?)\s+if you want to avoid interest/i.exec(b) || [])[1], ref),
+    };
+    out.sub = `statement ${iso(st.date)}`;
+  } else out.error = 'No Zable statement email found in your inboxes yet.';
+  const rate = mails.find((m) => /interest rate is (increasing|changing)/i.test(m.subject));
+  if (rate) {
+    const r = /from\s+([\d.]+)%\s+to\s+([\d.]+)%/i.exec(rate.body);
+    if (r) out.debt.apr = { from: +r[1], to: +r[2], on: dayMonth((/apply at your new rate from\s+([^.\n]+)/i.exec(rate.body) || [])[1], Date.parse(rate.date)) };
+  }
+  const failed = mails.find((m) => /payment failed|repayment failed|missed/i.test(m.subject));
+  if (failed && (!st || Date.parse(failed.date) > Date.parse(st.date))) out.debt.failed = { date: iso(failed.date), amt: pounds(/payment of £([\d,]+\.\d{2})/i, failed.body) };
+  return out;
+}
+async function syncZable() {
+  const found = [];
+  await Promise.all(ACCOUNTS.map(async (acc) => {
+    if (mail.setupProblem(acc)) return;
+    try {
+      const r = await within(mail.searchOne(acc, { query: 'from:(cards@zable.co.uk) newer_than:120d', folder: 'all', limit: 25 }), 30e3);
+      for (const m of r.messages || []) found.push({ ...m, account: acc.id });
+    } catch { /* skip that inbox */ }
+  }));
+  found.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const want = [];
+  const pick = (re) => { const m = found.find((x) => re.test(x.subject || '') && !want.includes(x)); if (m) want.push(m); };
+  pick(/statement/i); pick(/interest rate/i); pick(/failed|missed/i);
+  const mails = [];
+  for (const m of want) {
+    let body = '';
+    try { body = (await within(mail.readEmail({ account: m.account, folder: 'all', uid: m.uid }), 20e3)).body || ''; } catch { /* skip */ }
+    mails.push({ date: m.date, subject: m.subject || '', body });
+  }
+  mails.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return { balances: [readZable(mails)], rows: [] };
 }
 
 // ---------- email bills ----------
@@ -794,6 +936,12 @@ export function insights({ rows, plan, balances, recurring, bills, upcoming, con
   const spentIn = (month, cat) => -spendRows.filter((r) => monthOf(r.d) === month && (!cat || r.cat === cat)).reduce((s, r) => s + r.gbp, 0);
   const incomeIn = (month) => rows.filter((r) => r.cat === 'Income' && monthOf(r.d) === month && !r.hidden).reduce((s, r) => s + r.gbp, 0);
 
+  // 0. credit cards read from email (Zable): interest rate rises and what to pay
+  for (const b of balances.filter((x) => x.debt && x.debt.balance != null)) {
+    const d = b.debt;
+    if (d.apr && d.apr.to > d.apr.from && (!d.apr.on || d.apr.on >= iso(now))) out.push({ level: 'bad', title: `${b.name}: interest goes up to ${d.apr.to}%`, text: `From ${d.apr.on || 'soon'} the rate rises from ${d.apr.from}% to ${d.apr.to}%. You owe £${d.balance.toFixed(2)}. Clear it before then, or reply "Put my account into pay down" to Zable to keep the old rate (card stops working).` });
+    else if (d.balance > 0 && d.free_by && d.free_by >= iso(now)) out.push({ level: 'warn', title: `${b.name}: £${d.balance.toFixed(2)} owed`, text: `Pay it all by ${d.free_by} and you pay no interest.` });
+  }
   // 1. failed payments in email
   for (const b of bills.filter((x, i, a) => x.kind === 'failed' && now - Date.parse(x.date) < 21 * DAY && a.findIndex((y) => y.kind === 'failed' && y.vendor === x.vendor) === i).slice(0, 4)) {
     out.push({ level: 'bad', title: `${b.vendor}: payment failed`, text: `Email on ${b.date}${b.amt ? ` for ${b.cur === 'GBP' ? '£' : b.cur + ' '}${Number(b.amt).toFixed(2)}` : ''}. Pay it or update the card today, so you avoid late fees and service cuts.`, ref: { mail: b.id } });
@@ -845,7 +993,7 @@ export function insights({ rows, plan, balances, recurring, bills, upcoming, con
   }
   for (const [a] of dup.slice(0, 2)) out.push({ level: 'warn', title: `Possible double charge: ${a.n}`, text: `${gbp(a.gbp)} taken twice within 2 days (${a.d}). Check it and ask for a refund if it is a mistake.`, ref: { tx: a.id } });
   // 7. upcoming bills vs cash
-  const cash = balances.filter((b) => b.gbp != null && !/whop|paypal/i.test(b.src || '')).reduce((s, b) => s + b.gbp, 0);
+  const cash = balances.filter((b) => b.gbp != null && !b.debt && !/whop|paypal|zable|binance/i.test(b.src || '')).reduce((s, b) => s + b.gbp, 0);
   const due14 = upcoming.filter((u) => Date.parse(u.date) - now <= 14 * DAY && Date.parse(u.date) >= now - DAY).reduce((s, u) => s + (u.gbp || 0), 0);
   if (due14 > 0) out.push({ level: cash && due14 > cash ? 'bad' : 'info', title: `${gbp(due14)} of bills in the next 14 days`, text: cash ? (due14 > cash ? `Your bank cash is ${gbp(cash)}. Move money in before the bills hit.` : `You have ${gbp(cash)} in your banks, so you are covered.`) : 'Connect a bank to check you have enough money for them.' });
   // 8. biggest jump vs last month
@@ -880,6 +1028,7 @@ export function setup() {
     mercury: mercuryReady(),
     paypal: paypalReady(),
     whop: whopReady(),
+    binance: binanceReady(),
     mail: ACCOUNTS.filter((a) => !mail.setupProblem(a)).length,
     redirect: EB_REDIRECT,
     storage: fsProblem,
@@ -893,6 +1042,8 @@ function sourceList(conn) {
   if (wiseReady()) list.push({ id: 'wise', kind: 'wise', name: 'Wise', ready: true, every: 20 * 60e3 });
   if (mercuryReady()) list.push({ id: 'mercury', kind: 'mercury', name: 'Mercury (US)', ready: true, every: 30 * 60e3 });
   if (paypalReady()) list.push({ id: 'paypal', kind: 'paypal', name: 'PayPal', ready: true, every: 30 * 60e3 });
+  if (binanceReady()) list.push({ id: 'binance', kind: 'binance', name: 'Binance', ready: true, every: 60 * 60e3 });
+  if (zableReady()) list.push({ id: 'zable', kind: 'zable', name: 'Zable card (emails)', ready: true, every: 6 * 36e5 });
   if (whopReady()) {
     list.push({ id: 'whopcard', kind: 'whopcard', name: 'Whop card', ready: true, every: 15 * 60e3 });
     list.push({ id: 'whopsales', kind: 'whopsales', name: 'Whop sales', ready: true, every: 30 * 60e3 });
@@ -940,6 +1091,12 @@ export async function assemble(ctx) {
     if (b.kind === 'failed' && Date.now() - Date.parse(b.date) < 21 * DAY) upcoming.push({ id: 'mail_' + b.id, kind: 'failed', title: `${b.vendor}: failed payment`, date: today, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
     else if (b.kind === 'upcoming' && b.due && b.due >= today) upcoming.push({ id: 'mail_' + b.id, kind: 'email', title: b.vendor, date: b.due, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
   }
+  for (const b of balances.filter((x) => x.debt && x.debt.balance != null)) {
+    const d = b.debt;
+    if (d.next_date && d.next_date >= today && d.next_pay) upcoming.push({ id: 'debt_' + b.src, kind: 'repeat', title: `${b.name}: scheduled payment`, date: d.next_date, amt: d.next_pay, cur: 'GBP', gbp: d.next_pay, repeat: 'monthly', note: `balance £${d.balance.toFixed(2)} · minimum £${(d.min_pay || 0).toFixed(2)}` });
+    else if (d.min_date && d.min_date >= today && d.min_pay) upcoming.push({ id: 'debt_' + b.src, kind: 'mine', title: `${b.name}: minimum payment`, date: d.min_date, amt: d.min_pay, cur: 'GBP', gbp: d.min_pay, repeat: 'none', note: `balance £${d.balance.toFixed(2)}` });
+    if (d.failed && Date.now() - Date.parse(d.failed.date) < 30 * DAY) upcoming.push({ id: 'debtf_' + b.src, kind: 'failed', title: `${b.name}: payment failed`, date: today, amt: d.failed.amt, cur: 'GBP', gbp: d.failed.amt, note: 'Pay it in the app to avoid a late fee' });
+  }
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
   const ins = insights({ rows, plan, balances, recurring, bills: bills.items || [], upcoming, conn });
   const status = sources.map((s, i) => ({ id: s.id, kind: s.kind, name: s.name, at: docs[i].at || 0, error: docs[i].error || null, expired: !!(docs[i].expired || s.expired), valid_until: s.valid_until || null, count: (docs[i].rows || []).length }));
@@ -978,7 +1135,7 @@ export function sync(ctx, { force = false, psu, only } = {}) {
       const age = Date.now() - (doc.at || 0);
       const min = s.kind === 'bank' || s.kind === 'starling' ? 30 * 60e3 : 60e3;
       if (!(age > s.every || (force && age > min))) return;
-      const BACK = { bank: 365, paypal: 3 * 365, monzo: 400, starling: 6 * 365 }[s.kind] || KEEP_DAYS;
+      const BACK = { bank: 365, paypal: 3 * 365, monzo: 400, starling: 6 * 365, binance: 6 * 365 }[s.kind] || KEEP_DAYS;
       const since = iso(doc.full && doc.at ? Math.max(Date.now() - KEEP_DAYS * DAY, (doc.at || 0) - 10 * DAY) : Date.now() - BACK * DAY);
       try {
         let res;
@@ -993,6 +1150,8 @@ export function sync(ctx, { force = false, psu, only } = {}) {
         else if (s.kind === 'whopsales') res = await syncWhopSales(since);
         else if (s.kind === 'starling') res = await syncStarling(since);
         else if (s.kind === 'monzo') res = await syncMonzo(conn, since);
+        else if (s.kind === 'zable') res = await syncZable();
+        else if (s.kind === 'binance') res = await syncBinance(since);
         return res;
         })()]);
         const byId = new Map((doc.rows || []).map((r) => [r.id, r]));

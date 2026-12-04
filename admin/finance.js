@@ -209,14 +209,15 @@
     if (!D) return;
     var m = monthKey(new Date());
     var cash = 0, cashN = 0, other = 0;
-    (D.balances || []).forEach(function (b) { if (b.gbp == null) return; if (/whop|paypal/.test(b.src || '')) other += b.gbp; else { cash += b.gbp; cashN++; } });
+    var owe = 0;
+    (D.balances || []).forEach(function (b) { if (b.gbp == null) return; if (b.debt) owe -= b.gbp; else if (/whop|paypal|binance/.test(b.src || '')) other += b.gbp; else { cash += b.gbp; cashN++; } });
     var spent = spentIn(m), inc = incomeIn(m);
     var budget = 0; Object.keys(D.plan.budgets || {}).forEach(function (c) { budget += +D.plan.budgets[c] || 0; });
     (D.plan.planned || []).forEach(function (p) { if (p.month === m) budget += +p.amount || 0; });
     var due = 0, now = Date.now(); (D.upcoming || []).forEach(function (u) { var t = Date.parse(u.date + 'T12:00:00'); if (t - now <= 14 * 864e5 && t >= now - 864e5) due += u.gbp || 0; });
     var left = budget ? budget - spent : null;
     $('finK').innerHTML = [
-      k(gbp(cash + other), 'All accounts', cashN ? 'banks ' + gbp0(cash) + ' · Whop/PayPal ' + gbp0(other) : 'connect a bank to see it', ''),
+      k(gbp(cash + other), 'All accounts', (cashN ? 'banks ' + gbp0(cash) + ' · Whop/PayPal/Binance ' + gbp0(other) : 'connect a bank to see it') + (owe > 0 ? ' · cards owed ' + gbp0(owe) : ''), ''),
       k(gbp(spent), 'Spent · ' + monthName(m), 'last month ' + gbp0(spentIn(addMonths(m, -1))), ''),
       k(gbp(inc), 'Money in · ' + monthName(m), D.plan.income_target ? 'goal ' + gbp0(D.plan.income_target) : 'Whop sales + bank income', inc >= spent ? 'good' : ''),
       k(left == null ? 'No plan' : gbp(left), 'Left in budget', left == null ? 'set it in Budget planner' : 'plan ' + gbp0(budget), left == null ? '' : left < 0 ? 'bad' : left < budget * 0.15 ? 'warn' : 'good'),
@@ -244,6 +245,7 @@
     }).join('') || '<p class="note">Connect an account or import a statement and your to-do list shows up here.</p>';
     var pods = (D.balances || []).map(function (b) {
       if (b.amt == null) return '<div class="pod err"><span>' + esc(b.name) + '</span><b>Error</b><em>' + esc(b.error || '') + '</em></div>';
+      if (b.debt) { var dd = b.debt; return '<div class="pod"><span title="' + esc(b.sub || '') + '">' + esc(b.name) + ' · owed</span><b class="bad">' + money(-b.amt, b.cur) + '</b><em>' + (dd.min_pay ? 'min ' + money(dd.min_pay, 'GBP') + (dd.min_date ? ' by ' + day(dd.min_date) : '') : '') + (dd.apr ? ' · ' + dd.apr.to + '% APR' : '') + '</em></div>'; }
       return '<div class="pod"><span title="' + esc(b.sub || '') + '">' + esc(b.name) + '</span><b>' + money(b.amt, b.cur) + '</b><em>' + (b.cur !== 'GBP' ? '≈ ' + gbp(b.gbp) : (b.sub ? esc(b.sub) : '&nbsp;')) + (b.pending ? ' · pending ' + money(b.pending, b.cur) : '') + '</em></div>';
     }).join('') || '<p class="note">No accounts yet. Open <a href="#" data-gov="connect">Connect accounts</a>.</p>';
     var cats = spendCats().map(function (c) { return { c: c, s: spentIn(m, c), b: +(D.plan.budgets || {})[c] || 0 }; }).filter(function (x) { return x.s > 0.005 || x.b; }).sort(function (a, b) { return b.s - a.s; });
@@ -379,6 +381,16 @@
     var S = D.setup || {}, SRC = {}; (D.sources || []).forEach(function (s) { SRC[s.id] = s; });
     function state(id) { var s = SRC[id]; if (!s) return ''; return s.error ? '<span class="bad">' + esc(s.error) + '</span>' : '<span class="ok">● live</span> <span class="dim">· ' + s.count + ' payments · ' + ago(s.at) + '</span>'; }
     function card(title, on, html, bad) { return '<div class="card"><div class="hd"><b>' + title + '</b><span class="tag ' + (bad ? 'failed' : on ? 'repeat' : 'upcoming') + '">' + (bad ? 'check' : on ? 'connected' : 'set up') + '</span></div>' + html + '</div>'; }
+    function zableCard() {
+      var z = (D.balances || []).find(function (b) { return b.src === 'zable'; });
+      if (!z || !z.debt || z.debt.balance == null) return state('zable');
+      var d = z.debt;
+      return '<p class="note"><span class="ok">● read from email</span> <span class="dim">· statement ' + day(d.statement) + '</span></p>' +
+        '<p class="note">Owed <b class="bad">' + money(d.balance, 'GBP') + '</b>' + (d.min_pay ? ' · minimum ' + money(d.min_pay, 'GBP') + (d.min_date ? ' by ' + day(d.min_date) : '') : '') + (d.next_pay ? ' · next payment ' + money(d.next_pay, 'GBP') + (d.next_date ? ' on ' + day(d.next_date) : '') : '') + '</p>' +
+        (d.apr ? '<p class="note">Interest: ' + d.apr.from + '% → <b class="bad">' + d.apr.to + '%</b>' + (d.apr.on ? ' from ' + day(d.apr.on) : '') + '</p>' : '') +
+        (d.failed ? '<p class="note bad">Payment failed ' + day(d.failed.date) + (d.failed.amt ? ' (' + money(d.failed.amt, 'GBP') + ')' : '') + '</p>' : '') +
+        '<p class="note dim">Updates each time Zable emails a new statement.</p>';
+    }
     var errOf = function (id) { return !!(SRC[id] && SRC[id].error); };
     var env = function (k) { return '<code>' + k + '</code>'; };
     var render = '<a href="https://dashboard.render.com/web/srv-dbtg4arbc2fs73f3plfg/env" target="_blank" rel="noopener">Render → minimax-engine → Environment</a>';
@@ -404,8 +416,11 @@
         : '<ol class="steps"><li>Wise website → your name → <b>Integrations and tools → API tokens</b>.</li><li>Add a token: <b>Read only</b>. Copy it.</li><li>In ' + render + ' add ' + env('WISE_API_TOKEN') + '.</li></ol><p class="note">No API tokens menu? Some personal accounts do not have it: use the Wise CSV in the import box.</p>', errOf('wise')) +
       card('🅿️ PayPal', S.paypal, S.paypal ? state('paypal') : '<ol class="steps"><li>Needs a PayPal <b>Business</b> account (free upgrade in PayPal settings).</li><li><a href="https://developer.paypal.com/dashboard/applications/live" target="_blank" rel="noopener">developer.paypal.com</a> → Apps & Credentials → <b>Live</b> → Create App.</li><li>In the app tick <b>Transaction search</b>, save. Copy Client ID and Secret.</li><li>In ' + render + ' add ' + env('PAYPAL_CLIENT_ID') + ' and ' + env('PAYPAL_SECRET') + '. PayPal can take up to 9 hours to turn on Transaction search.</li></ol>', errOf('paypal')) +
       card('🟧 Whop card + sales', S.whop, S.whop ? '<p class="note">Card: ' + state('whopcard') + '</p><p class="note">Sales: ' + state('whopsales') + '</p><p class="note">If the card shows an error, give the Whop API key the card read permission in Whop → Developer.</p>' : '<p class="note">Add ' + env('WHOP_API_KEY') + ' on Render.</p>', errOf('whopcard') || errOf('whopsales')) +
+      card('🟡 Binance (UK)', S.binance, S.binance ? state('binance') + '<p class="note">Deposits, Binance Pay and P2P. Coins are shown in dollars. Crypto received counts as indicator sales; you can change any payer in Reports.</p>'
+        : '<p class="note">Binance blocks US servers, so it goes through your free relay in Frankfurt. Read only.</p><ol class="steps"><li>Binance app or website → Profile → <b>API Management</b> → Create API → <b>System generated</b>, name <code>MiniMax Money</code>.</li><li>Leave <b>only "Enable Reading"</b> ticked. Never tick trading or withdrawals.</li><li>IP access: <b>Unrestricted</b> (read only), or restrict to the relay later.</li><li>In ' + render + ' add ' + env('BINANCE_API_KEY') + ' and ' + env('BINANCE_API_SECRET') + '. ' + env('BINANCE_RELAY_URL') + ' is already set.</li></ol>', errOf('binance')) +
+      card('💳 Zable credit card', !!SRC.zable && !SRC.zable.error, SRC.zable ? zableCard() : '<p class="note">Zable has no API. It is read from the Zable statement and payment emails in your inboxes.</p>', errOf('zable')) +
       (S.mercury ? card('🇺🇸 US bank (Mercury)', S.mercury, S.mercury ? state('mercury') : '<p class="note">US banks that open accounts for UK people from abroad: <b>Mercury</b> (with a US LLC), <b>Wise USD</b> and <b>Revolut</b> USD details, <b>Payoneer</b>. Chase, Bank of America and Wells Fargo want a US address.</p><ol class="steps"><li>Mercury → Settings → <b>API tokens</b> → Read only.</li><li>In ' + render + ' add ' + env('MERCURY_API_TOKEN') + '.</li></ol><p class="note">Any other US bank: download its CSV and import it below.</p>', errOf('mercury')) : '') +
-      card('📄 Import a statement (any bank)', (D.imports || []).length > 0, '<p class="note">For banks with no free key. Download a CSV once a month and drop it here. Same rows never count twice.</p><ul class="steps" style="margin-bottom:8px"><li><b>Revolut</b>: app → account → ⋯ → Statement → Excel/CSV.</li><li><b>Amex UK</b>: americanexpress.co.uk → Statements &amp; activity → Download → CSV. Tick "spending shows as plus".</li><li><b>Zable</b>: app → Statements. If it only gives a PDF, send it to me and I turn it into a CSV.</li><li><b>Binance</b>: Wallet → Transaction History → Export (Deposits and Binance Pay) → CSV. Pick currency USD.</li></ul>' +
+      card('📄 Import a statement (any bank)', (D.imports || []).length > 0, '<p class="note">For banks with no free key. Download a CSV once a month and drop it here. Same rows never count twice.</p><ul class="steps" style="margin-bottom:8px"><li><b>Revolut</b>: app → account → ⋯ → Statement → Excel/CSV.</li><li><b>Amex UK</b>: americanexpress.co.uk → Statements &amp; activity → Download → CSV. Tick "spending shows as plus".</li><li><b>Binance</b> (if you skip the key): Wallet → Transaction History → Export → CSV.</li></ul>' +
         '<div class="form"><label>Account name<input class="in" id="iL" placeholder="Chase US"></label><label>Currency<select class="in" id="iC"><option>GBP</option><option>USD</option><option>EUR</option></select></label><label>CSV file<input class="in" type="file" id="iF" accept=".csv,text/csv"></label></div>' +
         '<label class="chk" style="margin-top:8px"><input type="checkbox" id="iFlip"> spending shows as plus (credit cards)</label><div id="iPrev"></div>' + imports) +
       card('✉️ Bills from email', S.mail > 0, '<p class="note">' + S.mail + ' inboxes are read for receipts, renewals and failed payments. Checked ' + ago(D.bills_at) + '.</p>') +

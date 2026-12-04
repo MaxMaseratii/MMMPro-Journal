@@ -41,5 +41,7 @@ Optional environment values (each one turns on a source):
 - `MERCURY_API_TOKEN` — Mercury read-only token (US bank).
 - `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET` — PayPal live REST app with Transaction search.
 - `WHOP_API_KEY` — already used; also reads Whop card transactions, balance and sales.
+- `BINANCE_API_KEY`, `BINANCE_API_SECRET` — read-only Binance key. `BINANCE_RELAY_URL` — the Frankfurt relay (`_relay/`), needed because Binance blocks US servers. The relay holds no keys; the engine signs each request.
+- Zable — no key: read from Zable statement / payment emails in the connected inboxes.
 Data is saved in Firestore at `users/{uid}/finance/*` with the admin's own login. Rule needed:
 `match /users/{uid}/finance/{doc} { allow read, write: if request.auth != null && request.auth.uid == uid; }`
