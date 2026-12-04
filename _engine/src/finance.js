@@ -32,9 +32,10 @@ const MAX_ROWS = 3500;
 export const CATS = [
   'Rent & home', 'Home bills', 'Groceries', 'Food & drink', 'Transport', 'AI tools', 'Websites & tools',
   'Prop firms', 'Trading tools', 'Subscriptions', 'Shopping', 'Health & fitness', 'School', 'Family & people',
-  'Fees & interest', 'Debt & credit', 'Cash', 'Other', 'Income', 'Own transfer',
+  'Remittance', 'Fees & interest', 'Debt & credit', 'Cash', 'Other', 'Income', 'Own transfer',
 ];
-const NOT_SPEND = new Set(['Income', 'Own transfer']);
+// 'Debt & credit' = money paid off cards and loans. It is not spending (the spending was counted when you bought things).
+const NOT_SPEND = new Set(['Income', 'Own transfer', 'Debt & credit']);
 
 // ---------- small helpers ----------
 const iso = (d) => new Date(d).toISOString().slice(0, 10);
@@ -57,6 +58,7 @@ async function getJson(url, opts = {}, what = 'The service') {
     const msg = j?.error_description || j?.message || j?.error?.message || j?.detail || j?.error || j?.errors?.[0]?.message || `${what} answered ${res.status}`;
     const err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg).slice(0, 200));
     err.status = res.status;
+    err.retryAfter = res.headers.get('retry-after');
     throw err;
   }
   return j;
@@ -107,7 +109,7 @@ async function save(ctx, name, val) {
 }
 
 const emptyConn = () => ({ banks: [], states: {} });
-const emptyPlan = () => ({ budgets: {}, income_target: 0, savings_target: 0, rules: [], overrides: {}, hidden: {}, reminders: [], planned: [] });
+const emptyPlan = () => ({ budgets: {}, income_target: 0, savings_target: 0, rules: [], overrides: {}, hidden: {}, reminders: [], planned: [], debts: [], dismiss: [], splits: {}, daily: null });
 
 // ---------- currency ----------
 let fx = { at: 0, rates: { GBP: 1, USD: 1.27, EUR: 1.17 }, live: false };
@@ -134,8 +136,8 @@ const RULES = [
   [/rbkc library|kensington library/i, 'School'],
   [/royal borough of kensington|\brbkc\b|council tax|city council|borough council/i, 'Home bills'],
   [/bitfi|binance|bybit|kraken|coinbase|crypto\.com|okx|kucoin|paxful|noones/i, 'Own transfer'],
-  [/moneygram|western union|remitly|worldremit|taptap ?send|sendwave|ria money|lemfi/i, 'Family & people'],
-  [/american exp|amex|zable|paypal credit/i, 'Debt & credit'],
+  [/moneygram|western union|remitly|worldremit|taptap ?send|sendwave|ria money|lemfi|haiti ?p2p|ayiti ?p2p|moncash|natcash/i, 'Remittance'],
+  [/american exp|amex|zable|paypal credit|puure/i, 'Debt & credit'],
   [/tradesyncer|traders ?launch|tradingview|trade ?copier|replikanto|myfxbook/i, 'Trading tools'],
   [/psi exams|exam|ciol|dpsi/i, 'School'],
   [/barber|hair|salon/i, 'Health & fitness'],
@@ -179,7 +181,13 @@ const MCC_MAP = Object.fromEntries(Object.entries(MCC).flatMap(([c, list]) => li
 const OWN = /\bwise\b|transferwise|revolut|mercury|payoneer|whop|own account|to savings|savings ?pot|max ?etienne|bachelin|etienne ?b|from savings|\bpot\b.*transfer|transfer to (my|own)|internal transfer|ib transfer/i;
 const PEOPLE = /transfer to|sent to|payment to [a-z]+ [a-z]+|faster payment|standing order|\bmr[s]? \b|\bms \b/i;
 
+const ALIAS = [
+  [/royal borough of kensington|kensington (and|&) chelsea|\brbk ?(&|and)? ?c\b|\brbkc\b(?! library)/i, 'rbkc council tax'],
+  [/\be\.? ?on( next)?\b/i, 'e on next'],
+  [/\bamerican exp|\bamex\b/i, 'american express'],
+];
 export function merchantKey(name) {
+  for (const [re, k] of ALIAS) if (re.test(String(name || ''))) return k;
   return String(name || '')
     .toLowerCase()
     .replace(/paypal ?\*|sq ?\*|sumup ?\*|zettle_?\*|\bpp\*|\bcrv\*|\bwww\.|\.com|\.co\.uk|\.io/g, ' ')
@@ -193,19 +201,21 @@ export function merchantKey(name) {
 }
 
 // What kind of money came in.
-export const INCOME_TYPES = ['Indicator & course sales', 'Prop firm payouts', 'From people', 'Refunds & cashback', 'Other income'];
+export const INCOME_TYPES = ['Indicator & course sales', 'Website build service', 'Prop firm payouts', 'Remittance to pass on', 'Loans & debts received', 'From people', 'Refunds & cashback', 'Other income'];
 const PROP_PAYOUT = /rise ?works|riseworks|\bdeel\b|topstep|apex ?trader|tradeify|my ?funded|\bmffu\b|lucid ?trading|take ?profit ?trader|alpha ?futures|bulenox|phidias|funded ?next|earn2trade|tradeday|payout/i;
 // People who collect course / indicator payments for Max (Zelle, Cash App) and pass them on by Wise.
-const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent/i;
+const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent|neema/i;
 export function incomeType(row, plan) {
   const text = `${row.n} ${row.x || ''} ${row.a || ''}`;
   for (const r of plan?.irules || []) if (r.m && text.toLowerCase().includes(r.m)) return r.t;
   if (SALES_AGENTS.test(text)) return 'Indicator & course sales';
+  if (row.s === 'rise' || PROP_PAYOUT.test(text)) return 'Prop firm payouts';
   if (row.s === 'whopsales' || /binance/i.test(row.a || '') || /whop|gumroad|stripe|tradingview|sale:/i.test(text)) return 'Indicator & course sales';
   if (row.s === 'paypal') return 'Indicator & course sales';
   if (PROP_PAYOUT.test(text)) return 'Prop firm payouts';
   if (/refund|cashback|reversal|chargeback|rebate|apple|amazon/i.test(text)) return 'Refunds & cashback';
-  if (/^[a-zà-ÿ'.-]+( [a-zà-ÿ'.-]+){1,3}$/i.test(String(row.n).trim()) && !/ltd|limited|inc|llc|plc|bank|services/i.test(row.n)) return 'From people';
+  // Money from people is almost always course / indicator payments (Zelle, Cash App, Wise)
+  if (/^[a-zà-ÿ'.-]+( [a-zà-ÿ'.-]+){1,3}$/i.test(String(row.n).trim()) && !/ltd|limited|inc|llc|plc|bank/i.test(row.n)) return 'Indicator & course sales';
   return 'Other income';
 }
 
@@ -217,6 +227,8 @@ export function categorize(row, plan, flags = {}) {
     if (rule.m && text.toLowerCase().includes(String(rule.m).toLowerCase())) return rule.c;
   }
   if (row.k === 'own') return 'Own transfer';
+  if (row.k === 'fee') return 'Fees & interest';
+  if (row.k === 'debtpay') return 'Debt & credit';
   if (row.s === 'paypal' && /^PayPal T0[3467]\d\d$/.test(row.n)) return 'Own transfer'; // older rows saved before card moves were tagged
   if (row.k === 'income') return 'Income';
   if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling', 'wise'].includes(row.s)) {
@@ -367,7 +379,8 @@ export const starlingReady = () => Boolean(process.env.STARLING_TOKEN);
 const STARLING = 'https://api.starlingbank.com/api/v2';
 const sl = async (path, tries = 0) => {
   try { return await getJson(STARLING + path, { headers: { Authorization: `Bearer ${process.env.STARLING_TOKEN}`, Accept: 'application/json' } }, 'Starling'); } catch (e) {
-    if (e.status === 429 && tries < 3) { await new Promise((r) => setTimeout(r, 3000 * (tries + 1))); return sl(path, tries + 1); }
+    if (e.status === 429 && tries < 1 && !/86400|\d{4,}/.test(String(e.retryAfter || ''))) { await new Promise((r) => setTimeout(r, 5000)); return sl(path, tries + 1); }
+    if (e.status === 429) { e.message = 'Starling paused this key for a while (too many requests). It tries again tomorrow by itself.'; e.wait = 24 * 36e5; }
     throw e;
   }
 };
@@ -512,8 +525,8 @@ async function syncWise(since) {
   for (const p of profiles) {
     const who = p.type === 'BUSINESS' || p.type === 'business' ? 'Wise Business' : 'Wise';
     try {
-      const bl = await wise(`/v4/profiles/${p.id}/balances?types=STANDARD`);
-      for (const b of bl) balances.push({ name: `${who} ${b.currency}`, sub: b.name || '', cur: b.currency, amt: num(b.amount?.value), src: 'wise' });
+      const bl = await wise(`/v4/profiles/${p.id}/balances?types=STANDARD,SAVINGS`);
+      for (const b of bl) balances.push({ name: b.type === 'SAVINGS' ? `${who} jar: ${b.name || b.currency}` : `${who} ${b.currency}`, sub: b.type === 'SAVINGS' ? 'jar' : b.name || '', cur: b.currency, amt: num(b.amount?.value), src: 'wise' });
     } catch (e) { balances.push({ name: who, cur: 'GBP', amt: null, src: 'wise', error: errText(e) }); }
     let cursor = null;
     for (let page = 0; page < 120; page++) {
@@ -740,6 +753,23 @@ async function syncBinance(since) {
   return { balances, rows };
 }
 
+// ---------- Rise (prop firm payouts; no key: read the "Payment Received" emails) ----------
+async function syncRise() {
+  const rows = [];
+  await Promise.all(ACCOUNTS.map(async (acc) => {
+    if (mail.setupProblem(acc)) return;
+    try {
+      const r = await within(mail.searchOne(acc, { query: 'from:(riseworks.io) subject:("Payment Received")', folder: 'all', limit: 50 }), 30e3);
+      for (const m of r.messages || []) {
+        const x = /Payment Received:\s*\$?([\d,]+(?:\.\d{2})?)\s*(?:USD)?\s*from\s+(.+)$/i.exec(m.subject || '');
+        if (!x) continue;
+        rows.push({ id: 'ri' + hash(`${acc.id}|${m.uid}`), s: 'rise', a: 'Rise', d: iso(m.date), n: `Payout from ${clean(x[2])}`, x: 'Rise payment', amt: num(x[1].replace(/,/g, '')), c: 'USD', k: 'income' });
+      }
+    } catch { /* skip that inbox */ }
+  }));
+  return { balances: [], rows };
+}
+
 // ---------- Zable credit card (no API: read its statement and payment emails) ----------
 export const zableReady = () => ACCOUNTS.some((a) => !mail.setupProblem(a));
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -949,6 +979,12 @@ export function insights({ rows, plan, balances, recurring, bills, upcoming, con
     if (d.apr && d.apr.to > d.apr.from && (!d.apr.on || d.apr.on >= iso(now))) out.push({ level: 'bad', title: `${b.name}: interest goes up to ${d.apr.to}%`, text: `From ${d.apr.on || 'soon'} the rate rises from ${d.apr.from}% to ${d.apr.to}%. You owe £${d.balance.toFixed(2)}. Clear it before then, or reply "Put my account into pay down" to Zable to keep the old rate (card stops working).` });
     else if (d.balance > 0 && d.free_by && d.free_by >= iso(now)) out.push({ level: 'warn', title: `${b.name}: £${d.balance.toFixed(2)} owed`, text: `Pay it all by ${d.free_by} and you pay no interest.` });
   }
+  // 0b. interest and late fees on cards last month
+  {
+    const fees = rows.filter((r) => r.cat === 'Fees & interest' && !r.hidden && monthOf(r.d) === prev);
+    const t = -fees.reduce((s2, r) => s2 + r.gbp, 0);
+    if (t > 20) out.push({ level: 'bad', title: `£${t.toFixed(0)} lost to interest and fees last month`, text: `That is money for nothing (${[...new Set(fees.map((r) => r.a))].join(', ')}). Paying the card down faster saves this every month.`, ref: { cat: 'Fees & interest' } });
+  }
   // 1. failed payments in email
   for (const b of bills.filter((x, i, a) => x.kind === 'failed' && now - Date.parse(x.date) < 21 * DAY && a.findIndex((y) => y.kind === 'failed' && y.vendor === x.vendor) === i && !paidSince(x.vendor, x.date, rows)).slice(0, 4)) {
     out.push({ level: 'bad', title: `${b.vendor}: payment failed`, text: `Email on ${b.date}${b.amt ? ` for ${b.cur === 'GBP' ? '£' : b.cur + ' '}${Number(b.amt).toFixed(2)}` : ''}. Pay it or update the card today, so you avoid late fees and service cuts.`, ref: { mail: b.id } });
@@ -1050,6 +1086,7 @@ function sourceList(conn) {
   if (mercuryReady()) list.push({ id: 'mercury', kind: 'mercury', name: 'Mercury (US)', ready: true, every: 30 * 60e3 });
   if (paypalReady()) list.push({ id: 'paypal', kind: 'paypal', name: 'PayPal', ready: true, every: 30 * 60e3 });
   if (binanceReady()) list.push({ id: 'binance', kind: 'binance', name: 'Binance', ready: true, every: 60 * 60e3 });
+  if (zableReady()) list.push({ id: 'rise', kind: 'rise', name: 'Rise payouts (emails)', ready: true, every: 6 * 36e5 });
   if (zableReady()) list.push({ id: 'zable', kind: 'zable', name: 'Zable card (emails)', ready: true, every: 6 * 36e5 });
   if (whopReady()) {
     list.push({ id: 'whopcard', kind: 'whopcard', name: 'Whop card', ready: true, every: 15 * 60e3 });
@@ -1077,6 +1114,25 @@ export async function assemble(ctx) {
     const cat = categorize(r, plan, { paypal: paypalOn });
     rows.push({ ...r, cat, it: cat === 'Income' ? (plan.itypes?.[r.id] || incomeType(r, plan)) : undefined, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
   }
+  // split payments: one payment shared between several categories / income types
+  const splits = plan.splits || {};
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i], parts = splits[r.id];
+    if (!Array.isArray(parts) || !parts.length) continue;
+    const sign = r.amt < 0 ? -1 : 1, total = Math.abs(r.amt);
+    let used = 0;
+    const out = [];
+    parts.forEach((x, j) => {
+      const a = Math.min(Math.abs(num(x.amt)), total - used);
+      if (!(a > 0)) return;
+      used += a;
+      const cat = CATS.includes(x.cat) ? x.cat : r.cat;
+      out.push({ ...r, id: `${r.id}~${j}`, split: r.id, n: x.note ? `${r.n} · ${x.note}` : r.n, amt: r2(sign * a), cat, it: cat === 'Income' ? (INCOME_TYPES.includes(x.it) ? x.it : r.it) : undefined, gbp: r2(toGbp(sign * a, r.c, R)) });
+    });
+    const left = r2(total - used);
+    const keep = left > 0.004 ? [{ ...r, split: r.id, amt: r2(sign * left), gbp: r2(toGbp(sign * left, r.c, R)) }] : [];
+    rows.splice(i, 1, ...keep, ...out);
+  }
   rows.sort((a, b) => b.d.localeCompare(a.d) || a.id.localeCompare(b.id));
   const balances = docs.flatMap((d) => d.balances || []).map((b) => ({ ...b, gbp: b.amt == null ? null : r2(toGbp(b.amt, b.cur, R)) }));
   const recurring = findRecurring(rows.filter((r) => !r.hidden));
@@ -1092,7 +1148,8 @@ export async function assemble(ctx) {
     upcoming.push({ id: 'auto_' + s.key, kind: 'repeat', title: s.name, date: s.next, amt: s.avg_gbp, cur: 'GBP', gbp: s.avg_gbp, repeat: s.every, note: `${s.every} · from ${s.source}` });
   }
   const failSeen = new Set();
-  for (const b of bills.items || []) {
+  const dismissed = (v) => (plan.dismiss || []).some((d) => String(v || '').toLowerCase().includes(d));
+  for (const b of (bills.items || []).filter((x) => !dismissed(x.vendor))) {
     if (b.kind === 'failed' && failSeen.has(b.vendor)) continue;
     if (b.kind === 'failed') failSeen.add(b.vendor);
     if (b.kind === 'failed' && Date.now() - Date.parse(b.date) < 21 * DAY && !paidSince(b.vendor, b.date, rows)) upcoming.push({ id: 'mail_' + b.id, kind: 'failed', title: `${b.vendor}: failed payment`, date: today, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
@@ -1105,7 +1162,14 @@ export async function assemble(ctx) {
     if (d.failed && Date.now() - Date.parse(d.failed.date) < 30 * DAY) upcoming.push({ id: 'debtf_' + b.src, kind: 'failed', title: `${b.name}: payment failed`, date: today, amt: d.failed.amt, cur: 'GBP', gbp: d.failed.amt, note: 'Pay it in the app to avoid a late fee' });
   }
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
-  const ins = insights({ rows, plan, balances, recurring, bills: bills.items || [], upcoming, conn });
+  const ins = insights({ rows, plan, balances, recurring, bills: (bills.items || []).filter((x) => !dismissed(x.vendor)), upcoming, conn });
+  // debts: your list + cards read from email (Zable)
+  const debts = (plan.debts || []).map((d) => ({ ...d }));
+  for (const b of balances.filter((x) => x.debt && x.debt.balance != null)) {
+    const mine = debts.find((d) => d.link === b.src);
+    if (mine) { mine.balance = b.debt.balance; mine.as_of = b.debt.statement; mine.live = true; mine.min_pay = b.debt.min_pay; mine.apr = mine.apr || b.debt.apr?.to; }
+    else debts.push({ id: 'live_' + b.src, name: b.name, balance: b.debt.balance, as_of: b.debt.statement, live: true, link: b.src, min_pay: b.debt.min_pay, apr: b.debt.apr?.to });
+  }
   const status = sources.map((s, i) => ({ id: s.id, kind: s.kind, name: s.name, at: docs[i].at || 0, error: docs[i].error || null, expired: !!(docs[i].expired || s.expired), valid_until: s.valid_until || null, count: (docs[i].rows || []).length }));
   return {
     setup: setup(),
@@ -1124,6 +1188,7 @@ export async function assemble(ctx) {
     bills_at: bills.at || 0,
     upcoming,
     insights: ins,
+    debts,
   };
 }
 
@@ -1158,6 +1223,7 @@ export function sync(ctx, { force = false, psu, only } = {}) {
         else if (s.kind === 'starling') res = await syncStarling(since);
         else if (s.kind === 'monzo') res = await syncMonzo(conn, since);
         else if (s.kind === 'zable') res = await syncZable();
+        else if (s.kind === 'rise') res = await syncRise();
         else if (s.kind === 'binance') res = await syncBinance(since);
         return res;
         })()]);
@@ -1182,7 +1248,7 @@ export function sync(ctx, { force = false, psu, only } = {}) {
           const b = conn.banks.find((x) => x.id === s.id);
           if (b) { b.expired = true; connChanged = true; }
         }
-        await save(ctx, name, { ...doc, at: Date.now() - s.every + 10 * 60e3, error: e.expired ? (s.kind === 'monzo' ? 'Monzo login ended: press Connect Monzo again.' : 'Bank link expired: connect it again.') : errText(e), expired: !!e.expired });
+        await save(ctx, name, { ...doc, at: e.wait ? Date.now() - s.every + e.wait : Date.now() - s.every + 10 * 60e3, error: e.expired ? (s.kind === 'monzo' ? 'Monzo login ended: press Connect Monzo again.' : 'Bank link expired: connect it again.') : errText(e), expired: !!e.expired });
       }
     }));
     if (conn._changed) { delete conn._changed; connChanged = true; }
@@ -1228,6 +1294,23 @@ export async function editPlan(ctx, p = {}) {
   }
   if (p.itype) { plan.itypes = plan.itypes || {}; if (INCOME_TYPES.includes(p.itype.type)) plan.itypes[p.itype.id] = p.itype.type; }
   if (p.removeRule) plan.rules = plan.rules.filter((r) => r.m !== p.removeRule);
+  if (p.debt) {
+    const d = p.debt;
+    if (!d.name) throw new Error('A debt needs a name.');
+    plan.debts = plan.debts || [];
+    const item = { id: d.id || 'd' + crypto.randomBytes(5).toString('hex'), name: String(d.name).slice(0, 60), balance: r2(num(d.balance)), as_of: /^\d{4}-\d{2}-\d{2}$/.test(d.as_of || '') ? d.as_of : iso(Date.now()), monthly: d.monthly ? r2(num(d.monthly)) : null, apr: d.apr ? num(d.apr) : null, note: String(d.note || '').slice(0, 200), stopped: !!d.stopped, link: d.link || null, card: d.card || null };
+    plan.debts = plan.debts.filter((x) => x.id !== item.id);
+    plan.debts.push(item);
+  }
+  if (p.debtDelete) plan.debts = (plan.debts || []).filter((x) => x.id !== p.debtDelete);
+  if (p.dismiss) { const v = String(p.dismiss).toLowerCase().trim().slice(0, 40); plan.dismiss = [...new Set([...(plan.dismiss || []), v])]; }
+  if (p.undismiss) plan.dismiss = (plan.dismiss || []).filter((x) => x !== p.undismiss);
+  if (p.daily) plan.daily = { goal: num(p.daily.goal), spend: num(p.daily.spend), save: num(p.daily.save), cur: /^[A-Z]{3}$/.test(p.daily.cur || '') ? p.daily.cur : 'USD' };
+  if (p.split) {
+    plan.splits = plan.splits || {};
+    const parts = (p.split.parts || []).filter((x) => num(x.amt) > 0).slice(0, 6).map((x) => ({ amt: r2(num(x.amt)), cat: CATS.includes(x.cat) ? x.cat : null, it: INCOME_TYPES.includes(x.it) ? x.it : null, note: String(x.note || '').slice(0, 60) }));
+    if (parts.length) plan.splits[p.split.id] = parts; else delete plan.splits[p.split.id];
+  }
   if (p.hide) { if (p.hide.on) plan.hidden[p.hide.id] = 1; else delete plan.hidden[p.hide.id]; }
   if (p.reminder) {
     const r = p.reminder;
@@ -1254,7 +1337,7 @@ export async function editPlan(ctx, p = {}) {
 }
 
 // ---------- CSV statements (any bank) ----------
-export async function importRows(ctx, { label, currency = 'GBP', rows = [] }) {
+export async function importRows(ctx, { label, currency = 'GBP', rows = [], card = false }) {
   label = String(label || '').trim().slice(0, 60);
   if (!label) throw new Error('Give the account a name, for example "Chase US" or "Revolut".');
   const cur = /^[A-Z]{3}$/.test(currency) ? currency : 'GBP';
@@ -1269,12 +1352,12 @@ export async function importRows(ctx, { label, currency = 'GBP', rows = [] }) {
     const name = clean(r.name).slice(0, 120) || 'Payment';
     const id = 'i' + hash(`${fileId}|${d}|${amt}|${name}|${r.ref || ''}`);
     if (!byId.has(id)) added++;
-    byId.set(id, { id, s: fileId, a: label, d, n: name, x: clean(r.note || '').slice(0, 120), amt, c: /^[A-Z]{3}$/.test(r.cur || '') ? r.cur : cur });
+    byId.set(id, { id, s: fileId, a: label, d, n: name, x: clean(r.note || '').slice(0, 120), amt, c: /^[A-Z]{3}$/.test(r.cur || '') ? r.cur : cur, ...(['own', 'fee', 'debtpay', 'income'].includes(r.k) ? { k: r.k } : {}) });
   }
   imp.rows = [...byId.values()].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8000);
   const count = imp.rows.filter((r) => r.s === fileId).length;
   imp.files = (imp.files || []).filter((f) => f.id !== fileId);
-  imp.files.push({ id: fileId, label, cur, at: Date.now(), n: count });
+  imp.files.push({ id: fileId, label, cur, at: Date.now(), n: count, ...(card ? { card: true } : {}) });
   if (JSON.stringify(imp).length > 950000) throw new Error('Too many imported rows to save. Remove an old import first.');
   await save(ctx, 'imports', imp);
   return { added, total: count };
