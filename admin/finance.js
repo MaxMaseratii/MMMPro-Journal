@@ -149,7 +149,7 @@
     busy = true; $('finSync').disabled = true; $('finSync').textContent = 'Syncing…';
     return api('/fin/sync', { force: !!force }).then(function (j) {
       D = j; draw();
-      if (j.syncing && polls < 6) { polls++; setTimeout(function () { busy = false; sync(false); }, 9000); }
+      if (j.syncing && polls < 24) { polls++; setTimeout(function () { busy = false; sync(false); }, 10000); }
       else polls = 0;
     }).catch(function (e) { toast(e.message, true); }).then(function () {
       if (!polls) busy = false;

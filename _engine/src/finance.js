@@ -552,7 +552,7 @@ async function scanMail() {
     if (seen.has(k)) return false;
     seen.add(k);
     return !/newsletter|webinar|% off|sale ends|deal|black friday|cyber monday|win |giveaway/i.test(m.subject || '');
-  }).slice(0, 45);
+  }).slice(0, 36);
   const items = [];
   let i = 0;
   async function worker() {
@@ -569,7 +569,7 @@ async function scanMail() {
       });
     }
   }
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker()]);
   items.sort((a, b) => b.date.localeCompare(a.date));
   // Emails sent by your own mailboxes or your own site (GitHub runs, tests) are not bills.
   const mine = ACCOUNTS.flatMap((a) => [a.email.split('@')[0], a.email.split('@')[1]]).filter((x) => x && !/gmail|hotmail|outlook/.test(x)).map((x) => x.toLowerCase().replace(/[^a-z0-9]/g, ''));
