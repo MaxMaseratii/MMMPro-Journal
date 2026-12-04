@@ -515,10 +515,16 @@ export function findAmount(text) {
   }
   return null;
 }
-export function billKind(text) {
-  if (/fail|declin|unsuccessful|couldn.?t (be )?(process|charge|take|collect)|unable to (process|charge|collect)|past due|overdue|action required|update your (payment|card)|payment problem|returned unpaid|cancelled direct debit|direct debit (was )?cancelled/i.test(text)) return 'failed';
-  if (/refund/i.test(text)) return 'refund';
-  if (/will (be )?(charged|renew|collected|taken)|upcoming|due (on|by|date)|is due|renews on|reminder|trial (ends|ending)|next payment/i.test(text)) return 'upcoming';
+const MONEYTALK = /payment|paid|pay\b|charge|card|direct debit|invoice|subscription|billing|bill\b|renew|debit|receipt|order|refund|plan|membership|balance|statement|instal?ment/i;
+const NOT_BILL = /run failed|deploy(ment)? failed|build failed|site audit|workflow|pipeline|ci\b|test(s)? failed|sign.?in|password|security alert|verify your/i;
+export function billKind(subject, body = '') {
+  const subj = String(subject || '');
+  if (NOT_BILL.test(subj) || !MONEYTALK.test(subj)) return /^(re|fwd?):/i.test(subj) ? 'other' : MONEYTALK.test(subj) ? 'receipt' : 'other';
+  if (/^(re|fwd?):/i.test(subj)) return 'other';
+  const text = `${subj}\n${String(body).slice(0, 3000)}`;
+  if (/fail|declin|unsuccessful|missed|couldn.?t (be )?(process|charge|take|collect)|unable to (process|charge|collect)|past due|overdue|action required|update your (payment|card|billing)|payment problem|returned unpaid|cancelled direct debit|direct debit (was |has been )?cancelled|on hold|suspended/i.test(subj)) return 'failed';
+  if (/refund/i.test(subj)) return 'refund';
+  if (/will (be )?(charged|renew|collected|taken)|upcoming|due (on|by|date)|is due|renews? on|reminder|trial (ends|ending)|next payment/i.test(text)) return 'upcoming';
   return 'receipt';
 }
 function findDue(text) {
@@ -558,14 +564,17 @@ async function scanMail() {
       const money = findAmount(m.subject) || findAmount(body);
       items.push({
         id: 'e' + hash(`${m.account}|${m.uid}`), account: m.account, uid: m.uid, date: iso(m.date || Date.now()),
-        vendor: vendorOf(m.from), subject: clean(m.subject).slice(0, 140), kind: billKind(text), due: findDue(text),
+        vendor: vendorOf(m.from), subject: clean(m.subject).slice(0, 140), kind: billKind(m.subject, body), due: findDue(text),
         amt: money?.amt ?? null, cur: money?.cur ?? null,
       });
     }
   }
   await Promise.all([worker(), worker(), worker()]);
   items.sort((a, b) => b.date.localeCompare(a.date));
-  return { at: Date.now(), items };
+  // Emails sent by your own mailboxes or your own site (GitHub runs, tests) are not bills.
+  const mine = ACCOUNTS.flatMap((a) => [a.email.split('@')[0], a.email.split('@')[1]]).filter((x) => x && !/gmail|hotmail|outlook/.test(x)).map((x) => x.toLowerCase().replace(/[^a-z0-9]/g, ''));
+  const out = items.filter((x) => x.kind !== 'other' && !mine.some((w) => w && x.vendor.toLowerCase().replace(/[^a-z0-9]/g, '').includes(w.replace(/com$/, ''))));
+  return { at: Date.now(), items: out };
 }
 
 // ---------- recurring payments ----------
@@ -617,7 +626,7 @@ export function insights({ rows, plan, balances, recurring, bills, upcoming, con
   const incomeIn = (month) => rows.filter((r) => r.cat === 'Income' && monthOf(r.d) === month && !r.hidden).reduce((s, r) => s + r.gbp, 0);
 
   // 1. failed payments in email
-  for (const b of bills.filter((x) => x.kind === 'failed' && now - Date.parse(x.date) < 21 * DAY).slice(0, 4)) {
+  for (const b of bills.filter((x, i, a) => x.kind === 'failed' && now - Date.parse(x.date) < 21 * DAY && a.findIndex((y) => y.kind === 'failed' && y.vendor === x.vendor) === i).slice(0, 4)) {
     out.push({ level: 'bad', title: `${b.vendor}: payment failed`, text: `Email on ${b.date}${b.amt ? ` for ${b.cur === 'GBP' ? '£' : b.cur + ' '}${Number(b.amt).toFixed(2)}` : ''}. Pay it or update the card today, so you avoid late fees and service cuts.`, ref: { mail: b.id } });
   }
   // 2. bank links about to expire
@@ -720,7 +729,7 @@ function sourceList(conn) {
 
 export async function assemble(ctx) {
   const [conn, plan, imports, bills] = await Promise.all([
-    load(ctx, 'conn', emptyConn), load(ctx, 'plan', emptyPlan), load(ctx, 'imports', { files: [], rows: [] }), load(ctx, 'mailbills', { at: 0, items: [] }),
+    load(ctx, 'conn', emptyConn), load(ctx, 'plan', emptyPlan), load(ctx, 'imports', { files: [], rows: [] }), load(ctx, 'mailbills2', { at: 0, items: [] }),
   ]);
   const R = await rates();
   const sources = sourceList(conn);
@@ -750,7 +759,10 @@ export async function assemble(ctx) {
     if (Date.parse(s.next) - Date.now() > 35 * DAY) continue;
     upcoming.push({ id: 'auto_' + s.key, kind: 'repeat', title: s.name, date: s.next, amt: s.avg_gbp, cur: 'GBP', gbp: s.avg_gbp, repeat: s.every, note: `${s.every} · from ${s.source}` });
   }
+  const failSeen = new Set();
   for (const b of bills.items || []) {
+    if (b.kind === 'failed' && failSeen.has(b.vendor)) continue;
+    if (b.kind === 'failed') failSeen.add(b.vendor);
     if (b.kind === 'failed' && Date.now() - Date.parse(b.date) < 21 * DAY) upcoming.push({ id: 'mail_' + b.id, kind: 'failed', title: `${b.vendor}: failed payment`, date: today, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
     else if (b.kind === 'upcoming' && b.due && b.due >= today) upcoming.push({ id: 'mail_' + b.id, kind: 'email', title: b.vendor, date: b.due, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
   }
@@ -813,9 +825,9 @@ export function sync(ctx, { force = false, psu, only } = {}) {
       }
     }));
     if (connChanged) await save(ctx, 'conn', conn);
-    const bills = await load(ctx, 'mailbills', { at: 0, items: [] });
+    const bills = await load(ctx, 'mailbills2', { at: 0, items: [] });
     if (Date.now() - (bills.at || 0) > (force ? 30 * 60e3 : 8 * 36e5)) {
-      try { await save(ctx, 'mailbills', await scanMail()); } catch (e) { await save(ctx, 'mailbills', { ...bills, at: Date.now() - 7 * 36e5, error: errText(e) }); }
+      try { await save(ctx, 'mailbills2', await scanMail()); } catch (e) { await save(ctx, 'mailbills2', { ...bills, at: Date.now() - 7 * 36e5, error: errText(e) }); }
     }
   })().finally(() => running.delete(key));
   running.set(key, job);
