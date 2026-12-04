@@ -927,6 +927,12 @@ export function findRecurring(rows) {
 
 // ---------- insights ----------
 const gbp = (n) => `£${Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// A failed-payment email is settled once a later payment to the same company shows in your accounts.
+export function paidSince(vendor, date, rows) {
+  const w = String(vendor || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((x) => x.length >= 4 && !/^(card|payment|limited|team)$/.test(x));
+  if (!w.length) return false;
+  return rows.some((r) => r.amt < 0 && r.d >= String(date).slice(0, 10) && w.every((x) => String(r.n).toLowerCase().includes(x)));
+}
 export function insights({ rows, plan, balances, recurring, bills, upcoming, conn, now = Date.now() }) {
   const out = [];
   const m = iso(now).slice(0, 7);
@@ -944,7 +950,7 @@ export function insights({ rows, plan, balances, recurring, bills, upcoming, con
     else if (d.balance > 0 && d.free_by && d.free_by >= iso(now)) out.push({ level: 'warn', title: `${b.name}: £${d.balance.toFixed(2)} owed`, text: `Pay it all by ${d.free_by} and you pay no interest.` });
   }
   // 1. failed payments in email
-  for (const b of bills.filter((x, i, a) => x.kind === 'failed' && now - Date.parse(x.date) < 21 * DAY && a.findIndex((y) => y.kind === 'failed' && y.vendor === x.vendor) === i).slice(0, 4)) {
+  for (const b of bills.filter((x, i, a) => x.kind === 'failed' && now - Date.parse(x.date) < 21 * DAY && a.findIndex((y) => y.kind === 'failed' && y.vendor === x.vendor) === i && !paidSince(x.vendor, x.date, rows)).slice(0, 4)) {
     out.push({ level: 'bad', title: `${b.vendor}: payment failed`, text: `Email on ${b.date}${b.amt ? ` for ${b.cur === 'GBP' ? '£' : b.cur + ' '}${Number(b.amt).toFixed(2)}` : ''}. Pay it or update the card today, so you avoid late fees and service cuts.`, ref: { mail: b.id } });
   }
   // 2. bank links about to expire
@@ -1089,7 +1095,7 @@ export async function assemble(ctx) {
   for (const b of bills.items || []) {
     if (b.kind === 'failed' && failSeen.has(b.vendor)) continue;
     if (b.kind === 'failed') failSeen.add(b.vendor);
-    if (b.kind === 'failed' && Date.now() - Date.parse(b.date) < 21 * DAY) upcoming.push({ id: 'mail_' + b.id, kind: 'failed', title: `${b.vendor}: failed payment`, date: today, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
+    if (b.kind === 'failed' && Date.now() - Date.parse(b.date) < 21 * DAY && !paidSince(b.vendor, b.date, rows)) upcoming.push({ id: 'mail_' + b.id, kind: 'failed', title: `${b.vendor}: failed payment`, date: today, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
     else if (b.kind === 'upcoming' && b.due && b.due >= today) upcoming.push({ id: 'mail_' + b.id, kind: 'email', title: b.vendor, date: b.due, amt: b.amt, cur: b.cur || 'GBP', gbp: b.amt ? r2(toGbp(b.amt, b.cur || 'GBP', R)) : null, note: b.subject, mail: b.id });
   }
   for (const b of balances.filter((x) => x.debt && x.debt.balance != null)) {
