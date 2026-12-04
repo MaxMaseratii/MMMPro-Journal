@@ -204,7 +204,7 @@ export function merchantKey(name) {
 export const INCOME_TYPES = ['Indicator & course sales', 'Website build service', 'Prop firm payouts', 'Remittance to pass on', 'Loans & debts received', 'From people', 'Refunds & cashback', 'Other income'];
 const PROP_PAYOUT = /patak trading|topstep|fast ?track ?trad|rise ?works|riseworks|\bdeel\b|topstep|apex ?trader|tradeify|my ?funded|\bmffu\b|lucid ?trading|take ?profit ?trader|alpha ?futures|bulenox|phidias|funded ?next|earn2trade|tradeday|payout/i;
 // People who collect course / indicator payments for Max (Zelle, Cash App) and pass them on by Wise.
-const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent|neema/i;
+const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent/i;
 export function incomeType(row, plan) {
   const text = `${row.n} ${row.x || ''} ${row.a || ''}`;
   for (const r of plan?.irules || []) if (r.m && text.toLowerCase().includes(r.m)) return r.t;
@@ -1114,6 +1114,16 @@ export async function assemble(ctx) {
     seen.add(r.id);
     const cat = categorize(r, plan, { paypal: paypalOn });
     rows.push({ ...r, cat, it: cat === 'Income' ? (plan.itypes?.[r.id] || incomeType(r, plan)) : undefined, gbp: r2(toGbp(r.amt, r.c, R)), hidden: !!hidden[r.id] });
+  }
+  // Whop pays your sales out to Wise under other names (Citibank Ireland, MassPay, Neema Services, Whop Inc).
+  // The sales are already counted from Whop itself, so a payout is a move to your own account.
+  // Before the first sale Whop's records show, the payout is the only trace of those sales, so it stays as sales income.
+  const WHOP_PAYOUT = /citibank ire fin|masspay|neema services|^whop( inc| whop)?\b|purchased on whop\.com/i;
+  const firstWhopSale = rows.filter((r) => r.s === 'whopsales').reduce((m, r) => (r.d < m ? r.d : m), '9999');
+  for (const r of rows) {
+    if (r.amt <= 0 || r.s === 'whopsales' || plan.overrides?.[r.id] || !WHOP_PAYOUT.test(r.n)) continue;
+    if (r.d >= firstWhopSale) { r.cat = 'Own transfer'; r.it = undefined; r.x = `${r.x || ''} · Whop payout (sale already counted)`.trim(); }
+    else { r.cat = 'Income'; r.it = 'Indicator & course sales'; r.x = `${r.x || ''} · Whop payout`.trim(); }
   }
   // Rise payouts you moved on to Binance are the same money: the Binance deposit is an own transfer, not new income
   const riseIn = rows.filter((r) => r.s === 'rise' && r.amt > 0);
