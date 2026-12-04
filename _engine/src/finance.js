@@ -1309,6 +1309,13 @@ export async function editPlan(ctx, p = {}) {
     plan.debts = plan.debts.filter((x) => x.id !== item.id);
     plan.debts.push(item);
   }
+  if (p.cancel && p.cancel.key) {
+    const c = { key: String(p.cancel.key).toLowerCase().slice(0, 60), name: String(p.cancel.name || p.cancel.key).slice(0, 80), monthly: r2(num(p.cancel.monthly)), added: iso(Date.now()), done: false };
+    plan.cancel = (plan.cancel || []).filter((x) => x.key !== c.key);
+    plan.cancel.push(c);
+  }
+  if (p.cancelDone) { const c = (plan.cancel || []).find((x) => x.key === p.cancelDone); if (c) { c.done = true; c.done_at = iso(Date.now()); } }
+  if (p.uncancel) plan.cancel = (plan.cancel || []).filter((x) => x.key !== p.uncancel);
   if (p.debtDelete) plan.debts = (plan.debts || []).filter((x) => x.id !== p.debtDelete);
   if (p.dismiss) { const v = String(p.dismiss).toLowerCase().trim().slice(0, 40); plan.dismiss = [...new Set([...(plan.dismiss || []), v])]; }
   if (p.undismiss) plan.dismiss = (plan.dismiss || []).filter((x) => x !== p.undismiss);
