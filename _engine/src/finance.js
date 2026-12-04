@@ -553,6 +553,7 @@ async function scanMail() {
     const k = `${vendorOf(m.from)}|${m.subject}`.toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
+    if (ACCOUNTS.some((a) => String(m.from || '').toLowerCase().includes(a.email.toLowerCase()))) return false; // sent by you
     return !/newsletter|webinar|% off|sale ends|deal|black friday|cyber monday|win |giveaway/i.test(m.subject || '');
   }).slice(0, 36);
   const items = [];
