@@ -179,3 +179,10 @@ html[data-skin=dark] .bx .ansr,html[data-skin=light] .bx .ansr{border-color:var(
 html[data-skin=dark] .bx .chip.due,html[data-skin=light] .bx .chip.due{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
 /* the public site's promo pop-up has no place on the admin page (all skins) */
 #mmm-dtb{display:none!important}
+
+/* admin in the premium skins has its own top line: the public gold site bar is hidden here (Classic keeps it) */
+html[data-skin=dark] body>header.sticky,html[data-skin=light] body>header.sticky{display:none!important}
+#skinBar{display:inline-flex;gap:8px;align-items:center}
+#skinBar .lnk{all:unset;cursor:pointer;font:600 12.5px Inter,system-ui,sans-serif;color:var(--mute);padding:6px 10px;border-radius:999px;border:1px solid var(--rule2);background:var(--sheet)}
+#skinBar .lnk:hover{color:var(--ink)}
+html[data-skin=classic] #skinBar .lnk{display:none}

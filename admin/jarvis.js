@@ -147,7 +147,12 @@
       [].forEach.call(w.querySelectorAll('button'), function (q) { q.setAttribute('aria-pressed', q === b); });
       headerOffset(); window.dispatchEvent(new Event('resize'));
     });
-    head.appendChild(w);
+    var bar = document.createElement('div'); bar.id = 'skinBar';
+    var hit = function (re) { var el = [].filter.call(document.querySelectorAll('body>header a, body>header button'), function (x) { return re.test(x.textContent); })[0]; if (el) el.click(); };
+    [['Website', function () { location.href = '/'; }], ['Journal', function () { hit(/open journal/i); }], ['Log out', function () { hit(/log ?out/i); }]].forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = x[0]; b.addEventListener('click', x[1]); bar.appendChild(b);
+    });
+    bar.appendChild(w); head.appendChild(bar);
   }
   function boot() { hud(); tabKeys(); headerOffset(); skin(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
