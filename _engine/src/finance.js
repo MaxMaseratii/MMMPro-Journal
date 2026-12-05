@@ -220,7 +220,7 @@ export function payVia(r) {
   if (/binance/i.test(r.a || '') || r.s === 'binance') return 'Crypto (Binance)';
   if (/western union|\bwu\b/i.test(t)) return 'Western Union';
   if (/tradingview/i.test(t)) return 'TradingView';
-  if (/stripe|gumroad|skrill|worldpay/i.test(t)) return t.match(/stripe|gumroad|skrill|worldpay/i)[0].replace(/^./, (c) => c.toUpperCase());
+  if (/stripe|gumroad|skrill|worldpay/i.test(t)) return t.match(/stripe|gumroad|skrill|worldpay/i)[0].toLowerCase().replace(/^./, (c) => c.toUpperCase());
   return 'Bank transfer from a person (' + String(r.a || 'bank').replace(/ (GBP|USD|EUR)$/, '') + ')';
 }
 export function incomeType(row, plan) {
