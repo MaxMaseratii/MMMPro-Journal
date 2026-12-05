@@ -293,11 +293,56 @@
   }
 
 
+
+  /* courses & classes: how people paid you */
+  function viaTable(list) {
+    var m = {}; list.forEach(function (r) { var k = r.via || 'Other'; var x = m[k] || (m[k] = { k: k, n: 0, t: 0, first: r.d, last: r.d }); x.n++; x.t += Math.abs(r.gbp); if (r.d < x.first) x.first = r.d; if (r.d > x.last) x.last = r.d; });
+    var l = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.t - a.t; }), tot = l.reduce(function (s2, x) { return s2 + x.t; }, 0) || 1;
+    return '<div class="tw"><table><thead><tr><th>Paid by</th><th class="n">Payments</th><th class="n">Total</th><th class="n">Share</th><th>First → last</th></tr></thead><tbody>' +
+      l.map(function (x) { return '<tr><td><b>' + esc(x.k) + '</b></td><td class="n">' + x.n + '</td><td class="n pos">' + gbp(x.t) + '</td><td class="n">' + Math.round(x.t / tot * 100) + '%</td><td class="dim">' + monthName(x.first.slice(0, 7)) + ' → ' + monthName(x.last.slice(0, 7)) + '</td></tr>'; }).join('') +
+      '<tr><td><b>Total</b></td><td class="n"><b>' + list.length + '</b></td><td class="n pos"><b>' + gbp(tot) + '</b></td><td></td><td></td></tr></tbody></table></div>';
+  }
+  function viaPanel(inc) {
+    var list = inc.filter(function (r) { return r.it === 'Indicator & course sales'; });
+    if (!list.length) return '';
+    return '<div class="wp"><div class="lb"><b>Courses, classes & indicators</b> · how people paid you</div>' + viaTable(list) + '</div>';
+  }
   /* ---------- Prop firms: every pound in and out, by firm, year and month ---------- */
   var FIRMS = [[/topstep|patak/i, 'Topstep'], [/fast ?track|\bftt\b/i, 'Fast Track Trading (FTT)'], [/apex/i, 'Apex Trader Funding'], [/phidias/i, 'Phidias'], [/my ?funded|mffu/i, 'MyFundedFutures'], [/tradeify/i, 'Tradeify'], [/tradeday/i, 'TradeDay'], [/take ?profit/i, 'Take Profit Trader'], [/funding ?ticks/i, 'FundingTicks'], [/lucid/i, 'Lucid Trading'], [/alpha ?futures/i, 'Alpha Futures'], [/bulenox/i, 'Bulenox'], [/earn2trade/i, 'Earn2Trade'], [/funded ?next/i, 'FundedNext'], [/top ?one/i, 'Top One Futures'], [/goat/i, 'GOAT Funded'], [/atlas ?funded/i, 'Atlas Funded'], [/the ?5ers/i, 'The5ers'], [/tick ?tick/i, 'Tick Tick Trader'], [/rise/i, 'Rise (payout)']];
   function firmOf(r) { var t = r.n + ' ' + (r.x || ''); for (var i = 0; i < FIRMS.length; i++) if (FIRMS[i][0].test(t)) return FIRMS[i][1]; return r.n; }
   var PF = { firm: '' };
   function propRows() { return D.rows.filter(function (r) { return !r.hidden && (r.cat === 'Prop firms' || (r.cat === 'Income' && r.it === 'Prop firm payouts')); }); }
+
+  function propJourney(rows, firms) {
+    var sorted = rows.slice().sort(function (a, b) { return a.d.localeCompare(b.d); });
+    var buys = sorted.filter(function (r) { return r.cat !== 'Income' && r.gbp < 0; }), pays = sorted.filter(function (r) { return r.cat === 'Income'; });
+    var sales = D.rows.filter(function (r) { return !r.hidden && r.cat === 'Income' && r.it === 'Indicator & course sales'; }).sort(function (a, b) { return a.d.localeCompare(b.d); });
+    var ev = [];
+    if (buys[0]) ev.push([buys[0].d, 'First prop firm account', firmOf(buys[0]) + ' · ' + gbp(-buys[0].gbp)]);
+    if (pays[0]) { var before = buys.filter(function (r) { return r.d <= pays[0].d; }); ev.push([pays[0].d, 'First payout', firmOf(pays[0]) + ' paid you ' + gbp(Math.abs(pays[0].gbp)) + ' after ' + before.length + ' purchases (' + gbp(-before.reduce(function (s2, r) { return s2 + r.gbp; }, 0)) + ')']); }
+    var big = pays.slice().sort(function (a, b) { return Math.abs(b.gbp) - Math.abs(a.gbp); })[0];
+    if (big) ev.push([big.d, 'Biggest payout', firmOf(big) + ' · ' + gbp(Math.abs(big.gbp))]);
+    Object.keys(firms).forEach(function (k) { var F = firms[k]; if (F.nb || F.np) ev.push([F.first, 'Started with ' + F.f, F.nb + ' accounts / resets bought, ' + gbp(F.spent) + ' spent, ' + F.np + ' payouts (' + gbp(F.paid) + ') up to ' + monthName(F.last.slice(0, 7))]); });
+    if (sales[0]) ev.push([sales[0].d, 'First course / class / indicator sale', gbp(sales[0].gbp) + (sales[0].via ? ' via ' + sales[0].via : '')]);
+    var w = sales.filter(function (r) { return r.via === 'Whop'; })[0]; if (w) ev.push([w.d, 'Whop opens', 'first sale on Whop · ' + gbp(w.gbp)]);
+    ev.sort(function (a, b) { return a[0].localeCompare(b[0]); });
+    var tl = '<div class="tw"><table><tbody>' + ev.map(function (e) { return '<tr><td style="white-space:nowrap" class="dim">' + monthName(e[0].slice(0, 7)) + '</td><td><b>' + esc(e[1]) + '</b><span class="sub">' + esc(e[2]) + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+    // year by year: prop firms vs the business they helped you build
+    var Y = {};
+    rows.forEach(function (r) { var y = r.d.slice(0, 4), o = Y[y] || (Y[y] = { ps: 0, pp: 0, biz: 0 }); if (r.cat === 'Income') o.pp += Math.abs(r.gbp); else o.ps -= r.gbp; });
+    sales.forEach(function (r) { var y = r.d.slice(0, 4), o = Y[y] || (Y[y] = { ps: 0, pp: 0, biz: 0 }); o.biz += r.gbp; });
+    var ys = Object.keys(Y).sort(), tp = 0, tb = 0;
+    var yt = '<div class="tw"><table><thead><tr><th>Year</th><th class="n">Prop firms spent</th><th class="n">Prop payouts</th><th class="n">Prop net</th><th class="n">Courses, classes & indicators</th><th class="n">Trading + teaching</th></tr></thead><tbody>' +
+      ys.map(function (y) { var o = Y[y], pn = o.pp - o.ps, all = pn + o.biz; tp += pn; tb += o.biz; return '<tr><td><b>' + y + '</b></td><td class="n">' + gbp(o.ps) + '</td><td class="n pos">' + gbp(o.pp) + '</td><td class="n ' + (pn >= 0 ? 'ok' : 'bad') + '">' + gbp(pn, true) + '</td><td class="n pos">' + gbp(o.biz) + '</td><td class="n ' + (all >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(all, true) + '</b></td></tr>'; }).join('') +
+      '<tr><td><b>All</b></td><td></td><td></td><td class="n ' + (tp >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(tp, true) + '</b></td><td class="n pos"><b>' + gbp(tb) + '</b></td><td class="n ' + (tp + tb >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(tp + tb, true) + '</b></td></tr></tbody></table></div>';
+    var maxY = Math.max.apply(null, [10].concat(ys.map(function (y) { return Math.max(Math.abs(Y[y].pp - Y[y].ps), Y[y].biz); })));
+    var ch = '<div class="bars">' + ys.map(function (y) { var o = Y[y], pn = o.pp - o.ps; return '<div class="bar" style="grid-template-columns:50px minmax(0,1fr) 110px;cursor:default"><span>' + y + '</span><div><div style="height:9px;margin:2px 0;width:' + Math.max(1, Math.abs(pn) / maxY * 100) + '%;background:' + (pn >= 0 ? '#ffd27a' : '#ff7a86') + '" title="Prop net ' + gbp(pn, true) + '"></div><div style="height:9px;margin:2px 0;width:' + Math.max(1, o.biz / maxY * 100) + '%;background:#36f1a1" title="Courses & indicators ' + gbp(o.biz) + '"></div></div><span class="n">' + gbp0(pn + o.biz) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="legend"><span><i style="background:#ffd27a"></i>Prop firm net (red if negative)</span><span><i style="background:#36f1a1"></i>Courses, classes & indicators</span></div>';
+    return '<div class="wp"><div class="lb"><b>Your journey</b> · from prop firms to your own business</div>' + tl + '</div>' +
+      '<div class="wp"><div class="lb"><b>Prop firms + teaching, year by year</b> · what trading led to</div>' + ch + yt +
+      '<p class="note">Topstep gave you the results people could see. That visibility became courses, classes and indicators. This table shows both together.</p></div>' +
+      (sales.length ? '<div class="wp"><div class="lb"><b>Courses, classes & indicators</b> · how people paid you, all time</div>' + viaTable(sales) + '</div>' : '');
+  }
   function viewProp() {
     var rows = propRows();
     var spent = 0, paid = 0, nBuy = 0, nPay = 0, firms = {}, years = {}, months = {};
@@ -359,6 +404,7 @@
       '<div class="wp"><div class="lb"><b>Month by month</b> · costs down, payouts up, running total</div>' + chart + '</div>' +
       '<div class="wp"><div class="lb"><b>By firm</b> · tap a firm to see its payments</div>' + firmT + '</div>' +
       '<div class="g2"><div class="wp"><div class="lb"><b>By year</b></div>' + yearT + '</div><div class="wp"><div class="lb"><b>By month</b> · newest first</div>' + monthT + '</div></div>' +
+      propJourney(rows, firms) +
       '<div class="wp" id="pfList"><div class="lb"><b>Every payment</b></div>' + listT + '</div>';
   }
   /* ---------- My plan: one page that joins income, bills, debts, cancellations and the daily target ---------- */
@@ -497,7 +543,7 @@
       var cls = r.cat === 'Own transfer' ? 'own' : r.gbp > 0 ? 'pos' : 'neg';
       var catSel = '<select class="cat" data-catfor="' + r.id + '">' + D.cats.map(function (c) { return '<option' + (c === r.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
       return '<tr class="' + (r.hidden ? 'hid' : '') + '"><td style="white-space:nowrap">' + day(r.d) + '<span class="sub">' + r.d.slice(0, 4) + '</span></td><td>' + esc(r.n) + '<span class="sub">' + esc(r.a) + (r.x ? ' · ' + esc(r.x) : '') + '</span></td><td>' + catSel + '</td>' +
-        '<td class="n ' + cls + '">' + (r.it ? '<span class="sub">' + esc(r.it) + '</span>' : '') + gbp(r.gbp, true) + (r.c !== 'GBP' ? '<span class="sub">' + money(r.amt, r.c) + '</span>' : '') + '</td><td style="white-space:nowrap"><button class="btn sm" type="button" data-split="' + (r.split || r.id) + '">' + (r.split ? 'split ✓' : 'split') + '</button> <button class="btn sm" type="button" data-hide="' + r.id + '" data-on="' + (r.hidden ? 0 : 1) + '" title="' + (r.hidden ? 'Count it again' : 'Leave it out of totals') + '">' + (r.hidden ? 'show' : 'hide') + '</button></td></tr>';
+        '<td class="n ' + cls + '">' + (r.it ? '<span class="sub">' + esc(r.it) + (r.via ? ' · via ' + esc(r.via) : '') + '</span>' : '') + gbp(r.gbp, true) + (r.c !== 'GBP' ? '<span class="sub">' + money(r.amt, r.c) + '</span>' : '') + '</td><td style="white-space:nowrap"><button class="btn sm" type="button" data-split="' + (r.split || r.id) + '">' + (r.split ? 'split ✓' : 'split') + '</button> <button class="btn sm" type="button" data-hide="' + r.id + '" data-on="' + (r.hidden ? 0 : 1) + '" title="' + (r.hidden ? 'Count it again' : 'Leave it out of totals') + '">' + (r.hidden ? 'show' : 'hide') + '</button></td></tr>';
     }).join('');
     return '<div class="wp"><div class="fl2">' +
       '<input class="in" id="fQ" placeholder="Search shop, note, account…" value="' + esc(F.q) + '" style="flex:1 1 200px">' +
@@ -705,6 +751,7 @@
           '</div></div></div><div class="wp"><div class="lb"><b>' + (pick ? esc(pick) : (mode === 'in' ? 'Top payers' : 'Top shops & bills')) + '</b>' + (pick ? ' · <a href="#" data-rpick="">show all</a>' : '') + '</div><div class="tw"><table><thead><tr><th>Who</th><th class="n">Times</th><th class="n">Total</th><th class="n">Per month</th></tr></thead><tbody>' +
           sl.map(function (x) { return '<tr><td>' + esc(x.n) + '<span class="sub">last ' + day(x.last) + '</span>' + (mode === 'in' ? '<select class="cat" data-itype="' + esc(x.n) + '">' + (D.itypes || []).map(function (t) { return '<option' + (t === x.it ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' : '') + '</td><td class="n">' + x.c + '</td><td class="n">' + gbp(x.t) + '</td><td class="n dim">' + gbp(x.t / nM) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
           '<div class="wp"><div class="lb"><b>' + (mode === 'in' ? 'Income' : 'Spending') + ' each month</b></div>' + bars(ser.map(function (x) { return [mode === 'in' ? x.i : x.o]; }), [mode === 'in' ? '#36f1a1' : '#3ee8ff'], [mode === 'in' ? 'Money in' : 'Money out']) + '</div>') +
+      (mode === 'in' ? viaPanel(inc) : '') +
       '<div class="g2"><div class="wp"><div class="lb"><b>Prop firms</b> · what they cost vs what they paid you · <a href="#" data-gopf="1">full detail →</a></div>' + bars(ser.map(function (x) { return [x.po, x.pi]; }), ['#ff7a86', '#36f1a1'], ['Fees & resets', 'Payouts']) +
         '<div class="sum"><div><span>Paid to prop firms</span><b class="bad">' + gbp0(propCost) + '</b></div><div><span>Payouts received</span><b class="ok">' + gbp0(propPay) + '</b></div><div><span>Prop result</span><b class="' + (propPay - propCost >= 0 ? 'ok' : 'bad') + '">' + gbp0(propPay - propCost) + '</b></div></div>' +
         '<p class="note">' + (propCost && !propPay ? 'No payout in this period yet. Every account bought is money out until a payout comes.' : propPay >= propCost ? 'Payouts cover the fees: keep the same number of accounts.' : 'Fees are bigger than payouts: run fewer accounts until a payout lands.') + '</p></div>' +

@@ -206,10 +206,28 @@ export const INCOME_TYPES = ['Indicator & course sales', 'Website build service'
 const PROP_PAYOUT = /patak trading|topstep|fast ?track ?trad|rise ?works|riseworks|\bdeel\b|topstep|apex ?trader|tradeify|my ?funded|\bmffu\b|lucid ?trading|take ?profit ?trader|alpha ?futures|bulenox|phidias|funded ?next|earn2trade|tradeday|payout/i;
 // People who collect course / indicator payments for Max (Zelle, Cash App) and pass them on by Wise.
 const SALES_AGENTS = /gregory mack etienne|guy nicolson laurent/i;
+// Course and class money collected by Western Union in cash, then paid in at the Post Office
+const POST_OFFICE = /post office banking services|post office \u00b7 western union/i;
+// How a course / class / indicator payment reached Max
+export function payVia(r) {
+  const t = `${r.n} ${r.x || ''}`;
+  if (r.s === 'whopsales') return 'Whop';
+  if (/citibank ire fin|masspay|neema services|whop/i.test(t)) return 'Whop (payout to bank)';
+  if (POST_OFFICE.test(t)) return 'Western Union (cash, Post Office)';
+  if (/gregory mack etienne/i.test(t)) return 'Gregory (Zelle / Cash App)';
+  if (/guy nicolson laurent/i.test(t)) return 'Guy (Zelle / Cash App)';
+  if (r.s === 'paypal' || /paypal/i.test(t)) return 'PayPal';
+  if (/binance/i.test(r.a || '') || r.s === 'binance') return 'Crypto (Binance)';
+  if (/western union|\bwu\b/i.test(t)) return 'Western Union';
+  if (/tradingview/i.test(t)) return 'TradingView';
+  if (/stripe|gumroad|skrill|worldpay/i.test(t)) return t.match(/stripe|gumroad|skrill|worldpay/i)[0].replace(/^./, (c) => c.toUpperCase());
+  return 'Bank transfer from a person (' + String(r.a || 'bank').replace(/ (GBP|USD|EUR)$/, '') + ')';
+}
 export function incomeType(row, plan) {
   const text = `${row.n} ${row.x || ''} ${row.a || ''}`;
   for (const r of plan?.irules || []) if (r.m && text.toLowerCase().includes(r.m)) return r.t;
   if (SALES_AGENTS.test(text)) return 'Indicator & course sales';
+  if (POST_OFFICE.test(text)) return 'Indicator & course sales'; // Western Union cash for courses and classes, paid in at the Post Office
   if (row.s === 'rise' || PROP_PAYOUT.test(text)) return 'Prop firm payouts';
   if (row.s === 'whopsales' || /binance/i.test(row.a || '') || /whop|gumroad|stripe|tradingview|sale:/i.test(text)) return 'Indicator & course sales';
   if (row.s === 'paypal') return 'Indicator & course sales';
@@ -232,6 +250,7 @@ export function categorize(row, plan, flags = {}) {
   if (row.k === 'debtpay') return 'Debt & credit';
   if (row.s === 'paypal' && /^PayPal T0[3467]\d\d$/.test(row.n)) return 'Own transfer'; // older rows saved before card moves were tagged
   if (row.k === 'income') return 'Income';
+  if (row.amt > 0 && POST_OFFICE.test(text) && !/charge/i.test(text)) return 'Income';
   if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling', 'wise'].includes(row.s)) {
     if (flags.paypal && /paypal/i.test(text) && !/paypal credit/i.test(text)) return 'Own transfer';
     if (OWN.test(text.replace(/revolut rate[^|]*|ecb rate[^|]*/gi, ''))) return 'Own transfer'; // a Revolut card payment shows "Revolut Rate" in its note; that is not a transfer
@@ -1133,6 +1152,9 @@ export async function assemble(ctx) {
     const t = Date.parse(r.d);
     if (riseIn.some((x) => { const dt = (t - Date.parse(x.d)) / DAY; return dt >= 0 && dt <= 6 && r.amt >= x.amt * 0.9 && r.amt <= x.amt * 1.01; })) { r.cat = 'Own transfer'; r.it = undefined; r.x = `${r.x || ''} · from your Rise payout`.trim(); }
   }
+  // Post Office cash deposits are Western Union money for courses and classes
+  for (const r of rows) if (r.amt > 0 && /^post office banking services/i.test(r.n)) { r.x = r.n.replace(/^post office banking services\s*/i, '').replace(/^\(|\)$/g, ''); r.n = 'Post Office \u00b7 Western Union cash'; }
+  for (const r of rows) if (r.cat === 'Income' && r.it === 'Indicator & course sales') r.via = payVia(r);
   // split payments: one payment shared between several categories / income types
   const splits = plan.splits || {};
   for (let i = rows.length - 1; i >= 0; i--) {
