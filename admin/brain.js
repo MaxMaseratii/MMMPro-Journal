@@ -13,8 +13,14 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var gbp = function (n) { return (n < 0 ? '−' : '') + '£' + Math.abs(Math.round(n)).toLocaleString('en-GB'); };
   var D = null, H = null, started = false, AUD = null;
-  var UI = { biz: '', open: '', edit: '', add: false, q: '', ans: null, busy: false, tvAdd: false };
-  var STEP = { '2026-12': 3000, '2027-01': 3500, '2027-02': 4000, '2027-03': 5000 }, GOAL = 5500, JAR0 = '2026-12-01';
+  var UI = { view: 'focus', biz: '', open: '', edit: '', add: false, q: '', ans: null, busy: false, tvAdd: false };
+  var JAR0 = '2026-12-01';
+  /* Everything personal lives in settings (saved per account), so the page is not hard-wired to one owner. */
+  var DEF = { goal: 5500, steps: { '2026-12': 3000, '2027-01': 3500, '2027-02': 4000, '2027-03': 5000 }, taxPct: 20,
+    weekly: [{ label: 'Groceries', amt: 100, dow: 6 }],
+    expect: [{ label: 'Duval coaching ($500)', d: '2026-12-15', amt: 395 }, { label: 'Duval coaching ($500)', d: '2027-01-15', amt: 395 }],
+    dates: [{ label: 'Class launch', d: '2026-12-12', sub: 'Sat 12 Dec' }, { label: 'You take over rent', d: '2027-04-01', sub: '£2,250 a month' }] };
+  function cfg() { var c = ((D && D.plan && D.plan.brain) || {}).cfg || {}, o = {}; Object.keys(DEF).forEach(function (k) { o[k] = c[k] == null ? DEF[k] : c[k]; }); return o; }
   var NOT_BIZ = { 'Loans & debts received': 1, 'Remittance to pass on': 1, 'Refunds & cashback': 1 };
   var BIZ = ['Money & bills', 'Kreyòl classes', 'MMM Trading', 'Ayiti P2P', 'TableFifty', 'Personal'];
   var IMP = { 'Money & bills': 1, 'Kreyòl classes': 1, 'MMM Trading': 1 };
@@ -63,6 +69,10 @@
     '.bx button.gold{background:#f5c518;border-color:#f5c518;color:#231b00}.bx button.gold:hover{color:#231b00}',
     '.bx .nav{position:sticky;top:var(--bx-top,64px);z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border:1px solid rgba(62,232,255,.16);border-radius:12px;background:rgba(8,14,19,.94);backdrop-filter:blur(6px)}',
     '.bx .nav a{font:600 11.5px system-ui;color:#9fb0ba;text-decoration:none;padding:5px 10px;border-radius:999px;border:1px solid transparent;cursor:pointer}.bx .nav a:hover{color:#3ee8ff;border-color:rgba(62,232,255,.35)}',
+    '.bx .nav a{font-size:13px!important;padding:7px 16px!important}.bx .nav a.on{background:#3ee8ff;color:#06222b!important}.bx .nav a.on i{color:#06222b}',
+    '.bx .vd{padding:20px 22px}.bx .vg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:center}@media (max-width:900px){.bx .vg{grid-template-columns:minmax(0,1fr)}}',
+    '.bx .vs{font:800 13px ui-monospace,Menlo,monospace;letter-spacing:.22em}.bx .vl{font:600 21px/1.3 system-ui;color:#eef6f9;margin:6px 0 8px}',
+    '.bx .va{border-left:3px solid #f5c518;padding:4px 0 4px 16px}.bx .va span{font:11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#f5c518}.bx .va b{display:block;font:600 16px/1.35 system-ui;color:#eef6f9;margin:4px 0}',
     '.bx .nav a i{font-style:normal;color:#f5c518;margin-left:4px}',
     '.bx .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}',
     '.bx .k>div{position:relative;border:1px solid rgba(143,160,170,.16);border-radius:10px;padding:11px 13px;cursor:help}',
@@ -122,23 +132,24 @@
   }
 
   function money() {
-    var now = today().slice(0, 7), biz = 0, jarBase = 0, src = {};
+    var C = cfg(), now = today().slice(0, 7), biz = 0, jarBase = 0, src = {}, d90 = addDays(today(), -90), in90 = 0;
     (D.rows || []).forEach(function (r) {
       if (r.hidden || r.cat !== 'Income') return;
       if (r.d.slice(0, 7) === now && !NOT_BIZ[r.it]) { biz += r.gbp; var k = r.via || r.it || 'Other'; src[k] = (src[k] || 0) + r.gbp; }
+      if (r.d >= d90 && !NOT_BIZ[r.it]) in90 += r.gbp;
       if (r.d >= JAR0 && (r.it === 'Indicator & course sales' || r.it === 'Website build service' || r.it === 'Prop firm payouts')) jarBase += r.gbp;
     });
     var moved = ((D.plan || {}).taxMoved || []).filter(function (x) { return x.d >= JAR0; }).reduce(function (s, x) { return s + x.amt; }, 0);
     var bal = (D.balances || []).filter(function (b) { return b.cur === 'GBP' && b.amt > 0; });
-    var t = STEP[now] || GOAL, dd = new Date().getDate(), dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+    var t = +(C.steps || {})[now] || +C.goal || 0, tax = (+C.taxPct || 0) / 100, dd = new Date().getDate(), dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
     var bills = (D.upcoming || []).filter(function (u) { return u.date && daysTo(u.date) <= 14 && u.amt; });
-    return { biz: biz, src: src, target: t, pace: t * dd / dim, cash: bal.reduce(function (s, b) { return s + b.amt; }, 0), bal: bal, jarGap: Math.max(0, jarBase * 0.2 - moved), jarBase: jarBase, moved: moved, bills: bills, billsSum: bills.reduce(function (s, u) { return s + (+u.amt || 0); }, 0), debts: D.debts || [] };
+    return { biz: biz, src: src, target: t, pace: t * dd / dim, cash: bal.reduce(function (s, b) { return s + b.amt; }, 0), bal: bal, jarGap: Math.max(0, jarBase * tax - moved), jarBase: jarBase, tax: tax, perDay: in90 / 90, dd: dd, dim: dim, C: C, moved: moved, bills: bills, billsSum: bills.reduce(function (s, u) { return s + (+u.amt || 0); }, 0), debts: D.debts || [] };
   }
 
   function tasks(M) {
     var T = [], P = D.plan || {};
     (D.upcoming || []).forEach(function (u) { if (u.date && daysTo(u.date) <= 7) T.push({ biz: 'Money & bills', title: u.title + (u.amt ? ' · ' + (u.cur && u.cur !== 'GBP' ? u.amt + ' ' + u.cur : '£' + (+u.amt).toFixed(2)) : ''), due: u.date, go: 'finance', imp: true, key: 'u' + (u.id || u.title) }); });
-    if (M.jarGap > 1) T.push({ biz: 'Money & bills', title: 'Move ' + gbp(M.jarGap) + ' to your Wise jar "Tax"', detail: '20% of the ' + gbp(M.jarBase) + ' of business money received since 1 Dec. Tick the box when you have moved it.', jar: Math.round(M.jarGap), due: today(), imp: false, key: 'jar' });
+    if (M.jarGap > 1) T.push({ biz: 'Money & bills', title: 'Move ' + gbp(M.jarGap) + ' to your Wise jar "Tax"', detail: Math.round(M.tax * 100) + '% of the ' + gbp(M.jarBase) + ' of business money received since 1 Dec. Tick the box when you have moved it.', jar: Math.round(M.jarGap), due: today(), imp: false, key: 'jar' });
     (P.cancel || []).forEach(function (c) { if (!c.done) T.push({ biz: 'Money & bills', title: 'Cancel ' + c.name + (c.monthly ? ' (saves £' + (+c.monthly).toFixed(2) + ' a month)' : ''), detail: c.emailed ? 'Email sent ' + c.emailed + '. Tick the box when they confirm.' : c.asked ? 'Claude writes the cancel email as a Gmail draft in the next daily run.' : 'On your cancel list.', cx: c.key, imp: false, key: 'cx' + c.key }); });
     ((P.brain || {}).items || []).forEach(function (x) { if (x.status === 'open' && x.biz !== 'Connect') T.push({ biz: x.biz || 'MMM Trading', title: x.title, detail: x.detail, due: x.due, link: x.link, id: x.id, imp: x.imp == null ? !!IMP[x.biz] : x.imp, key: x.id }); });
     T.forEach(function (t) { var urgent = t.due && daysTo(t.due) <= 1; t.q = urgent ? (t.imp ? 'q1' : 'q3') : (t.imp ? 'q2' : 'q4'); });
@@ -226,9 +237,52 @@
     return h + '<div><button type="button" id="bxClear">Clear</button></div></div>';
   }
 
+  /* 30-day cash forecast: known bills and weekly spending out, expected payments in. Second line adds income at the usual pace. */
+  function forecast(M) {
+    var C = M.C, days = [], sure = M.cash, pace = M.cash, t0 = today(), short = null, low = { v: M.cash, d: t0 };
+    for (var i = 0; i <= 30; i++) {
+      var d = addDays(t0, i), dow = new Date(d + 'T12:00:00').getDay(), ev = [], out = 0, inn = 0;
+      (D.upcoming || []).forEach(function (u) { if (!u.date || !u.amt) return; if (u.date === d || (i === 0 && u.date < d)) { out += +u.amt; ev.push('− £' + (+u.amt).toFixed(0) + ' ' + u.title); } });
+      (C.weekly || []).forEach(function (w) { if (+w.dow === dow && +w.amt) { out += +w.amt; ev.push('− £' + (+w.amt).toFixed(0) + ' ' + w.label); } });
+      (C.expect || []).forEach(function (x) { if (x.d === d && +x.amt) { inn += +x.amt; ev.push('+ £' + (+x.amt).toFixed(0) + ' ' + x.label); } });
+      sure += inn - out; pace += inn - out + (i ? M.perDay : 0);
+      if (sure < low.v) low = { v: sure, d: d };
+      if (sure < 0 && !short) short = { d: d, by: -sure };
+      days.push({ d: d, sure: sure, pace: pace, ev: ev, out: out, inn: inn });
+    }
+    return { days: days, short: short, low: low, end: days[30] };
+  }
+  function forecastSvg(F) {
+    var W = 1000, Hh = 230, L = 56, R = 12, T = 14, Bm = 26, n = F.days.length - 1;
+    var vals = [0].concat(F.days.map(function (x) { return x.sure; }), F.days.map(function (x) { return x.pace; })), mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), pad = (mx - mn) * 0.1 || 50; mx += pad; mn -= pad;
+    var X = function (i) { return L + i * (W - L - R) / n; }, Y = function (v) { return T + (mx - v) * (Hh - T - Bm) / (mx - mn); };
+    var line = function (k) { return F.days.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x[k]).toFixed(1); }).join(' '); };
+    var bw = (W - L - R) / n;
+    return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" style="width:100%;height:auto;display:block" font-family="ui-monospace,Menlo,monospace" font-size="11">' +
+      (mn < 0 ? '<rect x="' + L + '" y="' + Y(0) + '" width="' + (W - L - R) + '" height="' + (Hh - Bm - Y(0)) + '" fill="rgba(242,115,106,.09)"/>' : '') +
+      '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="#f2736a" stroke-dasharray="4 4" opacity=".7"/><text x="4" y="' + (Y(0) + 4) + '" fill="#f2736a">£0</text>' +
+      '<text x="4" y="' + (Y(mx - pad) + 4) + '" fill="#7f95a1">' + gbp(mx - pad) + '</text>' + (mn + pad < -1 ? '<text x="4" y="' + (Y(mn + pad) + 4) + '" fill="#7f95a1">' + gbp(mn + pad) + '</text>' : '') +
+      F.days.map(function (x, i) { return (i % 5 === 0 ? '<text x="' + X(i) + '" y="' + (Hh - 8) + '" fill="#7f95a1" text-anchor="middle">' + (i ? new Date(x.d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'today') + '</text>' : ''); }).join('') +
+      '<path d="' + line('pace') + '" fill="none" stroke="#4fd39a" stroke-width="2" stroke-dasharray="6 5"/><path d="' + line('sure') + '" fill="none" stroke="#3ee8ff" stroke-width="2.5"/>' +
+      F.days.map(function (x, i) { return (x.out ? '<circle cx="' + X(i) + '" cy="' + Y(x.sure) + '" r="4" fill="#f2736a"/>' : '') + (x.inn ? '<circle cx="' + X(i) + '" cy="' + Y(x.sure) + '" r="4" fill="#4fd39a"/>' : ''); }).join('') +
+      F.days.map(function (x, i) { return '<rect x="' + (X(i) - bw / 2) + '" y="' + T + '" width="' + bw + '" height="' + (Hh - T - Bm) + '" fill="transparent"><title>' + dlabel(x.d) + '\nKnown money only: ' + gbp(x.sure) + '\nWith usual income: ' + gbp(x.pace) + (x.ev.length ? '\n' + x.ev.join('\n') : '') + '</title></rect>'; }).join('') + '</svg>';
+  }
+  function cfgForm(C) {
+    var now = today().slice(0, 7), months = [now, addDays(now + '-28', 7).slice(0, 7), addDays(now + '-28', 38).slice(0, 7), addDays(now + '-28', 69).slice(0, 7)];
+    var rowE = function (x) { return '<div class="r" data-row="expect"><input type="text" data-k="label" placeholder="From who / what" value="' + esc(x.label || '') + '"><input type="date" data-k="d" value="' + esc(x.d || '') + '"><input type="text" data-k="amt" placeholder="£" value="' + esc(x.amt || '') + '" style="flex:0 0 90px"><button type="button" data-rowdel="1" style="flex:0 0 auto">remove</button></div>'; };
+    var rowD = function (x) { return '<div class="r" data-row="dates"><input type="text" data-k="label" placeholder="Name" value="' + esc(x.label || '') + '"><input type="date" data-k="d" value="' + esc(x.d || '') + '"><input type="text" data-k="sub" placeholder="Small note" value="' + esc(x.sub || '') + '"><button type="button" data-rowdel="1" style="flex:0 0 auto">remove</button></div>'; };
+    var rowW = function (x) { return '<div class="r" data-row="weekly"><input type="text" data-k="label" placeholder="What" value="' + esc(x.label || '') + '"><select data-k="dow">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(function (n2, i) { return '<option value="' + i + '"' + (+x.dow === i ? ' selected' : '') + '>every ' + n2 + '</option>'; }).join('') + '</select><input type="text" data-k="amt" placeholder="£" value="' + esc(x.amt || '') + '" style="flex:0 0 90px"><button type="button" data-rowdel="1" style="flex:0 0 auto">remove</button></div>'; };
+    return '<div class="form top" id="cfgForm"><b>Monthly income targets (£)</b><div class="r">' + months.map(function (m) { return '<label style="flex:1 1 120px!important;display:grid;gap:4px">' + m + '<input type="text" data-step="' + m + '" value="' + esc((C.steps || {})[m] || '') + '" placeholder="' + esc(C.goal) + '"></label>'; }).join('') +
+      '<label style="flex:1 1 120px!important;display:grid;gap:4px">Every later month<input type="text" id="cfgGoal" value="' + esc(C.goal) + '"></label><label style="flex:1 1 120px!important;display:grid;gap:4px">Tax jar %<input type="text" id="cfgTax" value="' + esc(C.taxPct) + '"></label></div>' +
+      '<b>Money you expect (used by the forecast)</b><div id="cfgExpect">' + (C.expect || []).map(rowE).join('') + '</div><div><button type="button" data-rowadd="expect">+ add expected payment</button></div>' +
+      '<b>Weekly spending</b><div id="cfgWeekly">' + (C.weekly || []).map(rowW).join('') + '</div><div><button type="button" data-rowadd="weekly">+ add weekly cost</button></div>' +
+      '<b>Key dates (countdowns)</b><div id="cfgDates">' + (C.dates || []).map(rowD).join('') + '</div><div><button type="button" data-rowadd="dates">+ add date</button></div>' +
+      '<div class="r" style="justify-content:flex-end"><button type="button" class="pri" id="cfgSave" style="flex:0 0 auto">Save settings</button></div></div>';
+  }
+
   function draw() {
     if (!D) return;
-    var M = money(), T = tasks(M), P = D.plan || {}, B = P.brain || {};
+    var M = money(), C = M.C, T = tasks(M), P = D.plan || {}, B = P.brain || {}, F = forecast(M);
     var shown = T.filter(function (t) { return !UI.biz || t.biz === UI.biz; });
     var conn = (B.items || []).filter(function (x) { return x.biz === 'Connect' && x.status === 'open'; });
     var brief = (B.log || [])[0], learn = (B.learn || []).slice(0, 8), asks = (B.asks || []).slice(0, 8);
@@ -237,46 +291,58 @@
     var cd = function (d) { var n = daysTo(d); return n > 0 ? n + ' days' : n === 0 ? 'today' : 'done'; };
     var srcTip = Object.keys(M.src).length ? Object.keys(M.src).map(function (k) { return esc(k) + ': <b>' + gbp(M.src[k]) + '</b>'; }).join('<br>') : 'No business payment yet this month.';
     var moves = H && H.next_moves ? H.next_moves.slice(0, 5) : [], watch = H && H.watchlist ? H.watchlist.filter(function (w) { return w[3] === 'danger' || w[3] === 'warning'; }).slice(0, 4) : [];
-    var q1 = T.filter(function (t) { return t.q === 'q1'; }).length;
-    var had = document.querySelector('#bx .mx'), st = had ? window.scrollY : null;
-    $('bx').innerHTML = '<div class="bx">' +
-      '<div class="card"><div class="hero"><div class="ask"><input id="bxQ" type="text" placeholder="Search anything, or ask: how much did Gregory send in October?" value="' + esc(UI.q) + '" autocomplete="off"><button type="button" id="bxFind">Search</button><button type="button" class="pri" id="bxAsk">Ask MiniMax</button></div><button type="button" class="gold" id="bxAdd">+ Add task</button></div>' +
-        (UI.add ? '<div style="margin-top:12px">' + editForm(null, true) + '</div>' : '') + resultsHtml() + '</div>' +
-      '<nav class="nav">' + [['bx-now', 'Priorities', q1], ['bx-brief', 'Brief'], ['bx-access', 'Access', conn.length], ['bx-money', 'Money'], ['bx-tv', 'TradingView'], ['bx-aud', 'Audience'], ['bx-mkt', 'Marketing'], ['bx-learn', 'Learned'], ['bx-ask', 'Questions', asks.filter(function (a) { return !a.a; }).length], ['bx-grok', 'Grok takeover'], ['bx-tools', 'Tools'], ['bx-all', 'All pages']].map(function (n) { return '<a data-jump="' + n[0] + '">' + n[1] + (n[2] ? '<i>' + n[2] + '</i>' : '') + '</a>'; }).join('') + '<a id="bxReload" style="margin-left:auto">↻ refresh</a></nav>' +
-      '<div class="card"><div class="k">' +
-        kpi('Business money in · this month', gbp(M.biz), 'target ' + gbp(M.target) + ' · ' + (M.biz >= M.pace ? 'on pace' : gbp(M.pace - M.biz) + ' behind pace'), M.biz >= M.pace ? 'ok' : 'bad', '<b>Where it came from</b><br>' + srcTip + '<br><br>Pace = the target spread evenly over the days of the month. Loans, refunds and money you pass on to Haiti are not counted.') +
-        kpi('Cash now', gbp(M.cash), 'all GBP accounts', '', '<b>By account</b><br>' + (M.bal.map(function (b) { return esc(b.name) + ': <b>' + gbp(b.amt) + '</b>'; }).join('<br>') || 'No balance read.')) +
-        kpi('Bills · next 14 days', gbp(M.billsSum), M.bills.length + ' to pay', M.billsSum > M.cash ? 'bad' : '', M.bills.map(function (u) { return dlabel(u.date) + ' · ' + esc(u.title) + ': <b>£' + (+u.amt).toFixed(2) + '</b>'; }).join('<br>') || 'Nothing due.') +
-        kpi('Tax jar · move now', gbp(M.jarGap), '20% of business money', M.jarGap > 1 ? 'warn' : 'ok', 'Business money since 1 Dec: <b>' + gbp(M.jarBase) + '</b><br>20% of it: <b>' + gbp(M.jarBase * 0.2) + '</b><br>Already moved: <b>' + gbp(M.moved) + '</b>') +
-        kpi('You owe', gbp(M.debts.reduce(function (s, d) { return s + (+d.balance || 0); }, 0)), M.debts.length + ' debts', 'warn', M.debts.map(function (d) { return esc(d.name) + ': <b>' + gbp(d.balance) + '</b>' + (d.apr ? ' at ' + d.apr + '%' : ''); }).join('<br>') || 'No debt saved.') +
-        kpi('Class launch', cd('2026-12-12'), 'Sat 12 Dec', '', 'The final Kreyòl class. The launch steps are in the matrix below, one per day.') +
-        kpi('You take over rent', cd('2027-04-01'), '£2,250 a month', '', 'From April you need about <b>£5,500</b> a month coming in: rent, bills, tax jar and savings.') +
-      '</div></div>' +
-      '<section class="card" id="bx-now"><h2><b>Priorities</b> · urgent × important <span class="cnt">' + T.length + ' open · click a task to open it</span></h2>' +
-        '<div class="filters"><button type="button" data-biz="" class="' + (UI.biz ? '' : 'on') + '">All</button>' + bizList.map(function (b) { return '<button type="button" data-biz="' + esc(b) + '" class="' + (UI.biz === b ? 'on' : '') + '"><span class="dot" style="background:' + BCOL[b] + '"></span>' + esc(b) + ' ' + T.filter(function (t) { return t.biz === b; }).length + '</button>'; }).join('') + '</div>' +
-        '<div class="mx">' + QUAD.map(function (qd) {
-          var l = shown.filter(function (t) { return t.q === qd[0]; }).sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : 1; });
-          return '<div class="q" style="--c:' + qd[3] + '"><h3>' + qd[1] + ' · ' + l.length + '</h3><small>' + qd[2] + '</small>' + (l.map(taskHtml).join('') || '<div class="dim">Empty.</div>') + '</div>';
-        }).join('') + '</div>' +
-        '<small style="margin-top:10px">How it sorts: a task is <b>urgent</b> when it is due today or tomorrow (or late). It is <b>important</b> when it brings money in or stops money leaving. You can change both with Edit.</small></section>' +
-      '<div class="g2"><section class="card" id="bx-brief"><h2><b>Latest brief from Claude</b>' + (brief ? ' · ' + dlabel(brief.at) : '') + '</h2>' + (brief ? '<div style="white-space:pre-wrap">' + esc(brief.text) + '</div>' : '<p>The first daily brief arrives after the next 09:13 run.</p>') + '</section>' +
-      '<section class="card" id="bx-access"><h2><b>Give Claude access</b> <span class="cnt">' + conn.length + ' left</span></h2>' + (conn.length ? conn.map(function (x) { return taskHtml({ title: x.title, detail: x.detail, link: x.link, id: x.id, key: x.id, biz: 'Connect' }); }).join('') : '<p class="ok">Everything is connected.</p>') + '</section></div>' +
-      '<section class="card" id="bx-money"><h2><b>Money</b> · bills, jars and debts</h2><div class="g2"><div><table><thead><tr><th>Due</th><th>Bill</th><th></th></tr></thead><tbody>' + (M.bills.map(function (u) { return '<tr><td style="white-space:nowrap">' + dlabel(u.date) + '</td><td>' + esc(u.title) + '</td><td class="n">£' + (+u.amt).toFixed(2) + '</td></tr>'; }).join('') || '<tr><td colspan="3" class="dim">Nothing due in 14 days.</td></tr>') + '</tbody></table></div>' +
-        '<div><table><tbody><tr><td><b>Tax jar</b><small>20% of every business payment</small></td><td class="n">' + gbp(M.jarGap) + ' to move</td></tr><tr><td><b>Savings jar</b><small>10% from April 2027</small></td><td class="n">starts April</td></tr>' + M.debts.map(function (d) { return '<tr><td><b>' + esc(d.name) + '</b><small>' + (d.apr ? d.apr + '% interest' : '') + '</small></td><td class="n warn">' + gbp(d.balance) + '</td></tr>'; }).join('') + '</tbody></table><p><button type="button" data-go="finance">open Money</button></p></div></div></section>' +
-      '<div class="g2">' + tvCard(M) + audience() + '</div>' +
-      '<div class="g2"><section class="card" id="bx-mkt"><h2><b>Marketing analysis</b> <span class="cnt">' + esc((H && H.updated) || 'no data') + '</span></h2>' + (H ? '<p>' + esc(H.summary || '') + '</p>' : '<p>The marketing data file could not be read.</p>') +
-        moves.map(function (m) { return '<div class="t">' + esc(m) + '</div>'; }).join('') + watch.map(function (w) { return '<div class="t"><b class="bad">' + esc(w[2]) + '</b> · ' + esc(w[0]) + '<small>' + esc(w[1]) + '</small></div>'; }).join('') + '<p><button type="button" data-go="crm">open the full CRM</button></p></section>' +
-      '<section class="card" id="bx-learn"><h2><b>What the brain learned</b></h2>' + (learn.length ? learn.map(function (l) { return '<div class="t">' + esc(l.text) + '<small>' + esc(l.at) + '</small></div>'; }).join('') : '<p>Lessons from each week\'s results appear here.</p>') + '</section></div>' +
-      '<section class="card" id="bx-ask"><h2><b>Your questions</b> <span class="cnt">ask in the bar at the top</span></h2>' + (asks.length ? asks.map(function (a) { return '<div class="t"><b>' + esc(a.q) + '</b>' + (a.a ? '<div class="body" style="margin-left:0">' + esc(a.a) + '</div>' : '<small class="warn">Waiting. Claude answers in the next daily run (09:13).</small>') + '<small>' + esc(a.at) + (a.by ? ' · answered by ' + esc(a.by) : '') + ' · <a href="#" data-askdel="' + esc(a.id) + '">remove</a></small></div>'; }).join('') : '<p class="dim">No question yet.</p>') + '</section>' +
-      '<section class="card" id="bx-grok"><h2><b>Grok takeover</b> · every job Grok did, and who does it now</h2><table><thead><tr><th>Job</th><th>Now done by</th><th>Status</th></tr></thead><tbody>' + GROK.map(function (g) { return '<tr><td><b>' + g[0] + '</b></td><td>' + g[1] + '</td><td><span class="dot" style="background:' + (g[3] === 'ok' ? '#4fd39a' : g[3] === 'wait' ? '#f0b341' : '#f2736a') + '"></span>' + g[2] + '</td></tr>'; }).join('') + '</tbody></table>' +
-        '<small style="margin-top:8px">Rules kept from Grok for MMM marketing: English only, no long dashes, never the word "course", no prices, P&L or member counts, win rates say what they measure, tracking codes 608 email, 609 X, 610 Facebook, 611 TikTok, 612 YouTube, 613 Instagram.</small></section>' +
-      '<div class="g2"><section class="card" id="bx-tools"><h2><b>Tools</b> · what you pay and the free route</h2><table><tbody>' + TOOLS.map(function (t) { return '<tr><td><b>' + t[0] + '</b><small>' + t[1] + '</small></td><td>' + t[2] + '</td></tr>'; }).join('') + '</tbody></table></section>' +
-      '<section class="card"><h2><b>Workers</b> · what runs by itself</h2><table><tbody>' + WORKERS.map(function (w) { return '<tr><td><b>' + w[0] + '</b></td><td class="n">' + w[1] + '</td></tr>'; }).join('') + '</tbody></table><small>Workers prepare. Sending, posting, paying and moving money wait for your tap.</small></section></div>' +
-      '<section class="card" id="bx-all"><h2><b>All pages</b></h2><div class="links">' + [['finance', 'Money'], ['whop', 'Whop'], ['crm', 'CRM'], ['tv', 'TradingView'], ['social', 'MMM Social+'], ['mail', 'Mail'], ['haiti', 'Ayiti P2P'], ['prop', 'Prop firms'], ['strat', 'Personal Strategy'], ['members', 'Members'], ['terminal', 'Backtest Terminal']].map(function (x) { return '<button type="button" data-go="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
-        '<a class="btn" href="https://claude.ai/artifact/Ao8njaJiAzF96SgTywspRr" target="_blank" rel="noopener">The plan</a><a class="btn" href="https://tablefifty.co.uk" target="_blank" rel="noopener">TableFifty</a></div></section></div>';
+    var q1 = T.filter(function (t) { return t.q === 'q1'; });
+    // verdict
+    var monthEnd = today().slice(0, 8) + String(M.dim).padStart(2, '0'), expM = (C.expect || []).filter(function (x) { return x.d > today() && x.d <= monthEnd; }).reduce(function (s, x) { return s + (+x.amt || 0); }, 0);
+    var proj = M.biz + M.perDay * (M.dim - M.dd) + expM, gap = M.target - proj;
+    var soon = F.short && daysTo(F.short.d) <= 14, st = soon ? ['CASH SHORT', '#f2736a'] : gap > M.target * 0.15 ? ['OFF TRACK', '#f0b341'] : ['ON TRACK', '#4fd39a'];
+    var act = q1.filter(function (t) { return t.biz === 'Kreyòl classes' || t.biz === 'MMM Trading'; })[0] || q1[0] || T.filter(function (t) { return t.q === 'q2'; })[0];
+    var line1 = soon ? 'On ' + dlabel(F.short.d) + ' the known bills are ' + gbp(F.short.by) + ' more than the cash you have.' : gap > 0 ? 'At your usual pace this month ends near ' + gbp(proj) + ', which is ' + gbp(gap) + ' under the ' + gbp(M.target) + ' target.' : 'At your usual pace this month ends near ' + gbp(proj) + ', above the ' + gbp(M.target) + ' target.';
+    var verdict = '<div class="card vd" style="border-color:' + st[1] + '88"><div class="vg"><div><div class="vs" style="color:' + st[1] + '">' + st[0] + '</div><div class="vl">' + line1 + '</div>' +
+      '<div class="dim">Usual pace = ' + gbp(M.perDay) + ' a day (your last 90 days). Lowest cash point in the next 30 days: <b class="' + (F.low.v < 0 ? 'bad' : '') + '">' + gbp(F.low.v) + '</b> on ' + dlabel(F.low.d) + '.</div></div>' +
+      '<div class="va"><span>Do this first</span>' + (act ? '<b>' + esc(act.title) + '</b><small>' + esc(act.biz) + (act.due ? ' · ' + (daysTo(act.due) <= 0 ? 'today' : dlabel(act.due)) : '') + '</small>' : '<b>Nothing urgent.</b>') + '</div></div></div>';
+    var views = [['focus', 'Focus', q1.length], ['money', 'Money'], ['growth', 'Growth'], ['system', 'System', conn.length + asks.filter(function (a) { return !a.a; }).length]];
+    var head = '<div class="card"><div class="hero"><div class="ask"><input id="bxQ" type="text" placeholder="Search anything, or ask: how much did Gregory send in October?" value="' + esc(UI.q) + '" autocomplete="off"><button type="button" id="bxFind">Search</button><button type="button" class="pri" id="bxAsk">Ask MiniMax</button></div><button type="button" class="gold" id="bxAdd">+ Add task</button></div>' +
+      (UI.add ? '<div style="margin-top:12px">' + editForm(null, true) + '</div>' : '') + resultsHtml() + '</div>' +
+      '<nav class="nav">' + views.map(function (v) { return '<a data-view="' + v[0] + '" class="' + (UI.view === v[0] ? 'on' : '') + '">' + v[1] + (v[2] ? '<i>' + v[2] + '</i>' : '') + '</a>'; }).join('') + '<a id="bxReload" style="margin-left:auto">↻ refresh</a></nav>';
+    var kpis = '<div class="card"><div class="k">' +
+      kpi('Business money in · this month', gbp(M.biz), 'target ' + gbp(M.target) + ' · ' + (M.biz >= M.pace ? 'on pace' : gbp(M.pace - M.biz) + ' behind pace'), M.biz >= M.pace ? 'ok' : 'bad', '<b>Where it came from</b><br>' + srcTip + '<br><br>Pace = the target spread evenly over the days of the month. Loans, refunds and money you pass on are not counted.') +
+      kpi('Cash now', gbp(M.cash), 'all GBP accounts', '', '<b>By account</b><br>' + (M.bal.map(function (b) { return esc(b.name) + ': <b>' + gbp(b.amt) + '</b>'; }).join('<br>') || 'No balance read.')) +
+      kpi('Bills · next 14 days', gbp(M.billsSum), M.bills.length + ' to pay', M.billsSum > M.cash ? 'bad' : '', M.bills.map(function (u) { return dlabel(u.date) + ' · ' + esc(u.title) + ': <b>£' + (+u.amt).toFixed(2) + '</b>'; }).join('<br>') || 'Nothing due.') +
+      kpi('Tax jar · move now', gbp(M.jarGap), Math.round(M.tax * 100) + '% of business money', M.jarGap > 1 ? 'warn' : 'ok', 'Business money since 1 Dec: <b>' + gbp(M.jarBase) + '</b><br>Share for tax: <b>' + gbp(M.jarBase * M.tax) + '</b><br>Already moved: <b>' + gbp(M.moved) + '</b>') +
+      kpi('You owe', gbp(M.debts.reduce(function (s, d) { return s + (+d.balance || 0); }, 0)), M.debts.length + ' debts', 'warn', M.debts.map(function (d) { return esc(d.name) + ': <b>' + gbp(d.balance) + '</b>' + (d.apr ? ' at ' + d.apr + '%' : ''); }).join('<br>') || 'No debt saved.') +
+      (C.dates || []).filter(function (x) { return x.d && daysTo(x.d) >= 0; }).slice(0, 3).map(function (x) { return kpi(esc(x.label), cd(x.d), esc(x.sub || dlabel(x.d)), '', dlabel(x.d) + '. Change key dates in System → Settings.'); }).join('') + '</div></div>';
+    var fc = '<section class="card"><h2><b>Cash · next 30 days</b> <span class="cnt"><span class="dot" style="background:#3ee8ff"></span>known money only &nbsp; <span class="dot" style="background:#4fd39a"></span>with income at your usual pace</span></h2>' + forecastSvg(F) +
+      '<small>Red dots are bills and weekly spending. Green dots are payments you expect. Hover any day to see what happens. Add expected payments (a class launch, a client) in System → Settings.</small></section>';
+    var matrix = '<section class="card" id="bx-now"><h2><b>Priorities</b> · urgent × important <span class="cnt">' + T.length + ' open · click a task to open it</span></h2>' +
+      '<div class="filters"><button type="button" data-biz="" class="' + (UI.biz ? '' : 'on') + '">All</button>' + bizList.map(function (b) { return '<button type="button" data-biz="' + esc(b) + '" class="' + (UI.biz === b ? 'on' : '') + '"><span class="dot" style="background:' + BCOL[b] + '"></span>' + esc(b) + ' ' + T.filter(function (t) { return t.biz === b; }).length + '</button>'; }).join('') + '</div>' +
+      '<div class="mx">' + QUAD.map(function (qd) {
+        var l = shown.filter(function (t) { return t.q === qd[0]; }).sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : 1; });
+        return '<div class="q" style="--c:' + qd[3] + '"><h3>' + qd[1] + ' · ' + l.length + '</h3><small>' + qd[2] + '</small>' + (l.map(taskHtml).join('') || '<div class="dim">Empty.</div>') + '</div>';
+      }).join('') + '</div><small style="margin-top:10px">Urgent = due today or tomorrow, or late. Important = it brings money in or stops money leaving. Change either with Edit.</small></section>';
+    var briefC = '<section class="card"><h2><b>Latest brief from Claude</b>' + (brief ? ' · ' + dlabel(brief.at) : '') + '</h2>' + (brief ? '<div style="white-space:pre-wrap">' + esc(brief.text) + '</div>' : '<p>The first daily brief arrives after the next 09:13 run.</p>') + '</section>';
+    var moneyC = '<section class="card"><h2><b>Bills, jars and debts</b></h2><div class="g2"><div><table><thead><tr><th>Due</th><th>Bill</th><th></th></tr></thead><tbody>' + (M.bills.map(function (u) { return '<tr><td style="white-space:nowrap">' + dlabel(u.date) + '</td><td>' + esc(u.title) + '</td><td class="n">£' + (+u.amt).toFixed(2) + '</td></tr>'; }).join('') || '<tr><td colspan="3" class="dim">Nothing due in 14 days.</td></tr>') + '</tbody></table></div>' +
+      '<div><table><tbody><tr><td><b>Tax jar</b><small>' + Math.round(M.tax * 100) + '% of every business payment</small></td><td class="n">' + gbp(M.jarGap) + ' to move</td></tr>' + M.debts.map(function (d) { return '<tr><td><b>' + esc(d.name) + '</b><small>' + (d.apr ? d.apr + '% interest' : '') + '</small></td><td class="n warn">' + gbp(d.balance) + '</td></tr>'; }).join('') + '</tbody></table><p><button type="button" data-go="finance">open the full Money page</button></p></div></div></section>';
+    var pipe = H && H.pipeline ? '<section class="card"><h2><b>Sales funnel</b> · MMM Trading <span class="cnt">hover a row for the detail</span></h2><div class="k">' + H.pipeline.slice(0, 8).map(function (r) { return kpi(esc(r[0]), esc(r[1]), '', '', esc(r[2] || '')); }).join('') + '</div></section>' : '';
+    var mkt = '<section class="card"><h2><b>Marketing analysis</b> <span class="cnt">' + esc((H && H.updated) || 'no data') + '</span></h2>' + (H ? '<p>' + esc(H.summary || '') + '</p>' : '<p>The marketing data file could not be read.</p>') +
+      moves.map(function (m) { return '<div class="t">' + esc(m) + '</div>'; }).join('') + watch.map(function (w) { return '<div class="t"><b class="bad">' + esc(w[2]) + '</b> · ' + esc(w[0]) + '<small>' + esc(w[1]) + '</small></div>'; }).join('') + '<p><button type="button" data-go="crm">open the full CRM</button></p></section>';
+    var learnC = '<section class="card"><h2><b>What the brain learned</b></h2>' + (learn.length ? learn.map(function (l) { return '<div class="t">' + esc(l.text) + '<small>' + esc(l.at) + '</small></div>'; }).join('') : '<p>Lessons from each week\'s results appear here.</p>') + '</section>';
+    var access = '<section class="card"><h2><b>Give Claude access</b> <span class="cnt">' + conn.length + ' left</span></h2>' + (conn.length ? conn.map(function (x) { return taskHtml({ title: x.title, detail: x.detail, link: x.link, id: x.id, key: x.id, biz: 'Connect' }); }).join('') : '<p class="ok">Everything is connected.</p>') + '</section>';
+    var asksC = '<section class="card"><h2><b>Your questions</b> <span class="cnt">ask in the bar at the top</span></h2>' + (asks.length ? asks.map(function (a) { return '<div class="t"><b>' + esc(a.q) + '</b>' + (a.a ? '<div class="body" style="margin-left:0">' + esc(a.a) + '</div>' : '<small class="warn">Waiting. Claude answers in the next daily run (09:13).</small>') + '<small>' + esc(a.at) + (a.by ? ' · answered by ' + esc(a.by) : '') + ' · <a href="#" data-askdel="' + esc(a.id) + '">remove</a></small></div>'; }).join('') : '<p class="dim">No question yet.</p>') + '</section>';
+    var grok = '<section class="card"><h2><b>Grok takeover</b> · every job Grok did, and who does it now</h2><table><thead><tr><th>Job</th><th>Now done by</th><th>Status</th></tr></thead><tbody>' + GROK.map(function (g) { return '<tr><td><b>' + g[0] + '</b></td><td>' + g[1] + '</td><td><span class="dot" style="background:' + (g[3] === 'ok' ? '#4fd39a' : g[3] === 'wait' ? '#f0b341' : '#f2736a') + '"></span>' + g[2] + '</td></tr>'; }).join('') + '</tbody></table></section>';
+    var tools = '<div class="g2"><section class="card"><h2><b>Tools</b> · what you pay and the free route</h2><table><tbody>' + TOOLS.map(function (t) { return '<tr><td><b>' + t[0] + '</b><small>' + t[1] + '</small></td><td>' + t[2] + '</td></tr>'; }).join('') + '</tbody></table></section>' +
+      '<section class="card"><h2><b>Workers</b> · what runs by itself</h2><table><tbody>' + WORKERS.map(function (w) { return '<tr><td><b>' + w[0] + '</b></td><td class="n">' + w[1] + '</td></tr>'; }).join('') + '</tbody></table><small>Workers prepare. Sending, posting, paying and moving money wait for your tap.</small></section></div>';
+    var settings = '<section class="card"><h2><b>Settings</b> · targets, expected money, weekly costs, key dates</h2>' + cfgForm(C) + '</section>';
+    var pages = '<section class="card"><h2><b>All pages</b></h2><div class="links">' + [['finance', 'Money'], ['whop', 'Whop'], ['crm', 'CRM'], ['tv', 'TradingView'], ['social', 'MMM Social+'], ['mail', 'Mail'], ['haiti', 'Ayiti P2P'], ['prop', 'Prop firms'], ['strat', 'Personal Strategy'], ['members', 'Members'], ['terminal', 'Backtest Terminal']].map(function (x) { return '<button type="button" data-go="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<a class="btn" href="https://claude.ai/artifact/Ao8njaJiAzF96SgTywspRr" target="_blank" rel="noopener">The plan</a></div></section>';
+    var body = UI.view === 'money' ? kpis + fc + moneyC
+      : UI.view === 'growth' ? pipe + '<div class="g2">' + tvCard(M) + audience() + '</div><div class="g2">' + mkt + learnC + '</div>'
+      : UI.view === 'system' ? '<div class="g2">' + access + asksC + '</div>' + settings + grok + tools + pages
+      : verdict + kpis + matrix + '<div class="g2">' + fc + briefC + '</div>';
+    var had = document.querySelector('#bx .nav'), sy = had ? window.scrollY : null;
+    $('bx').innerHTML = '<div class="bx">' + head + body + '</div>';
     var rail = document.getElementById('atabs'), root = document.querySelector('#bx .bx');
     if (rail && root) { var cs = getComputedStyle(rail); root.style.setProperty('--bx-top', ((cs.position === 'sticky' ? (parseInt(cs.top, 10) || 0) + rail.offsetHeight : 0) + 8) + 'px'); }
-    if (st != null) window.scrollTo(0, st);
+    if (sy != null) window.scrollTo(0, sy);
   }
 
   function csv(k) {
@@ -308,6 +374,14 @@
     }
     else if ((b = t.closest('[data-del]'))) { if (b.dataset.sure) { UI.edit = ''; plan({ brainItem: { id: b.dataset.del, status: 'delete' } }); } else { b.dataset.sure = 1; b.textContent = 'Press again to delete'; } }
     else if (t.closest('[data-cancel]')) { UI.edit = ''; UI.add = false; draw(); }
+    else if ((b = t.closest('[data-rowdel]'))) b.closest('.r').remove();
+    else if ((b = t.closest('[data-rowadd]'))) { var k = b.dataset.rowadd, box = $({ expect: 'cfgExpect', weekly: 'cfgWeekly', dates: 'cfgDates' }[k]), first = box.querySelector('.r'), row; if (first) { row = first.cloneNode(true); [].forEach.call(row.querySelectorAll('input'), function (i) { i.value = ''; }); } else { row = document.createElement('div'); row.className = 'r'; row.dataset.row = k; row.innerHTML = '<input type="text" data-k="label" placeholder="Name"><input type="date" data-k="d"><input type="text" data-k="' + (k === 'dates' ? 'sub' : 'amt') + '" placeholder="' + (k === 'dates' ? 'Small note' : '£') + '">' + (k === 'weekly' ? '<input type="text" data-k="dow" placeholder="Day 0-6 (6 = Saturday)">' : '') + '<button type="button" data-rowdel="1" style="flex:0 0 auto">remove</button>'; } box.appendChild(row); }
+    else if (t.id === 'cfgSave') {
+      var f2 = $('cfgForm'), C2 = { goal: +$('cfgGoal').value || 0, taxPct: +$('cfgTax').value || 0, steps: {}, expect: [], weekly: [], dates: [] };
+      [].forEach.call(f2.querySelectorAll('[data-step]'), function (i) { if (+i.value > 0) C2.steps[i.dataset.step] = +i.value; });
+      [].forEach.call(f2.querySelectorAll('[data-row]'), function (r) { var o = {}; [].forEach.call(r.querySelectorAll('[data-k]'), function (i) { o[i.dataset.k] = i.dataset.k === 'amt' || i.dataset.k === 'dow' ? +i.value || 0 : i.value.trim(); }); if (o.label) C2[r.dataset.row].push(o); });
+      plan({ brainCfg: C2 }).then(function () { b = $('cfgSave'); if (b) b.textContent = 'Saved ✓'; });
+    }
     else if (t.closest('.form') && t.id !== 'tvSave') return;
     else if ((b = t.closest('[data-bi]'))) plan({ brainItem: { id: b.dataset.bi, status: b.dataset.st } });
     else if ((b = t.closest('[data-cx]'))) plan({ cancelDone: b.dataset.cx });
@@ -318,6 +392,7 @@
     else if ((b = t.closest('[data-csv]'))) csv(b.dataset.csv);
     else if ((b = t.closest('[data-go]'))) { e.preventDefault(); if (window.MMMPick) window.MMMPick(b.dataset.go); }
     else if ((b = t.closest('[data-jump]'))) { var el = document.getElementById(b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if ((b = t.closest('[data-view]'))) { UI.view = b.dataset.view; draw(); window.scrollTo({ top: 0 }); }
     else if ((b = t.closest('[data-biz]'))) { UI.biz = b.dataset.biz; draw(); }
     else if ((b = t.closest('[data-askdel]'))) { e.preventDefault(); plan({ brainAskDelete: b.dataset.askdel }); }
     else if ((b = t.closest('[data-open]'))) { UI.open = UI.open === b.dataset.open ? '' : b.dataset.open; UI.edit = ''; draw(); }
