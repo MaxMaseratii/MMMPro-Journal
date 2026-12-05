@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>MMM Record</title>
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205c">
+<style>
+body{margin:0;background:var(--mm-bg);color:var(--mm-body);font:400 15px/1.55 var(--mm-font);-webkit-font-smoothing:antialiased}
+.w{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+h1{font:700 30px/1.1 var(--mm-font);color:var(--mm-ink);letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--mm-mute);margin:0 0 20px}
+.bar{position:sticky;top:0;background:var(--mm-bg);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--mm-line);z-index:2}
+#q{flex:1 1 280px;height:44px;border-radius:12px;border:1px solid var(--mm-line2);background:var(--mm-card);color:var(--mm-ink);padding:0 14px;font:500 15px var(--mm-font);outline:none}
+#q:focus{border-color:var(--mm-gold)}
+.f{height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--mm-line2);background:transparent;color:var(--mm-body);font:600 13px var(--mm-font);cursor:pointer}
+.f.on{background:var(--mm-ink);color:var(--mm-bg);border-color:var(--mm-ink)}
+h2{font:500 11px/1 var(--mm-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mm-gold-text);margin:30px 0 10px}
+.it{display:grid;grid-template-columns:96px 1fr auto;gap:14px;padding:13px 14px;border:1px solid var(--mm-line);border-radius:12px;background:var(--mm-card);margin-bottom:8px}
+.it time{font:500 12px var(--mm-mono);color:var(--mm-mute);padding-top:2px}
+.it b{color:var(--mm-ink);font-weight:600;display:block}
+.it p{margin:3px 0 0;font-size:14px}
+.tg{font:500 10px/1 var(--mm-mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--mm-line2);border-radius:999px;padding:5px 8px;height:max-content;color:var(--mm-mute);white-space:nowrap}
+.tg.EDGE,.tg.finding{color:var(--mm-sage)}.tg.NO,.tg.FAIL{color:var(--mm-clay)}.tg.todo,.tg.decide,.tg.WATCH{color:var(--mm-gold-text)}
+#none{color:var(--mm-mute);padding:24px 0}
+@media(max-width:640px){.it{grid-template-columns:1fr}.it time{order:-1}}
+</style></head><body><div class="w">
+<h1>MMM Record</h1><p class="sub" id="sub">What was done, what was found, what is still open.</p>
+<div class="bar"><input id="q" type="search" placeholder="Search the record: a strategy code, an indicator, a word" autofocus><span id="fs"></span></div>
+<div id="out"></div><p id="none" hidden>Nothing found. Try a shorter word.</p></div>
+<script>
+fetch('record.json?'+Date.now()).then(function(r){return r.json()}).then(function(R){
+ var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+ var q=document.getElementById('q'),out=document.getElementById('out'),fs=document.getElementById('fs'),cur='all';
+ document.getElementById('sub').textContent+=' Updated '+R.updated+'.';
+ fs.innerHTML='<button class="f on" data-s="all">All</button>'+R.sections.map(function(s){return '<button class="f" data-s="'+s.id+'">'+esc(s.title)+' ('+s.items.length+')</button>'}).join('');
+ function run(){var s=q.value.trim().toLowerCase(),h='',n=0;
+  R.sections.forEach(function(sec){if(cur!=='all'&&cur!==sec.id)return;
+   var L=sec.items.filter(function(i){return !s||i.join(' ').toLowerCase().indexOf(s)>=0});if(!L.length)return;n+=L.length;
+   h+='<h2>'+esc(sec.title)+'</h2>'+L.map(function(i){return '<div class="it"><time>'+esc(i[0]||'always')+'</time><div><b>'+esc(i[1])+'</b><p>'+esc(i[2])+'</p></div><span class="tg '+esc(String(i[3]).split(' ')[0])+'">'+esc(i[3])+'</span></div>'}).join('')});
+  out.innerHTML=h;document.getElementById('none').hidden=n>0}
+ q.addEventListener('input',run);fs.addEventListener('click',function(e){var b=e.target.closest('.f');if(!b)return;cur=b.dataset.s;fs.querySelectorAll('.f').forEach(function(x){x.classList.toggle('on',x===b)});run()});run();
+});
+</script></body></html>

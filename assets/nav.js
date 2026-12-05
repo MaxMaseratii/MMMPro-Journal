@@ -3,7 +3,10 @@
  * journal, course, discipline test, backtests). Change a menu title here and every page follows.
  */
 window.MMM_NAV = [
-  ['Indicators', '/indicators/'],
+  ['Indicators', [
+    ['MMM Pro indicators', '/indicators/', 'How the MMM Pro engines read order flow'],
+    ['Free indicator guide', '/indicators/guide/', 'Every free indicator and how to use it']
+  ]],
   ['Strategies', [
     ['Strategy Book', '/strategies/', 'Every MMM strategy, tested and ranked'],
     ['Backtests', '/backtests/', 'Full backtest results, market by market'],

@@ -1,0 +1,594 @@
+{
+ "updated": "2026-12-05",
+ "note": "The record: what was done, what was found, what is still open. Add new entries at the top of each list. Newest first.",
+ "sections": [
+  {
+   "id": "open",
+   "title": "Open now",
+   "items": [
+    [
+     "2026-12-05",
+     "Run Standard v3 on MMM Pro Edge and MMM Pro One",
+     "Not run yet. Request text: project doc MMM_V3_Retest_Request (in chat). Run it in the backtest chat of the project.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "MMM.3 does not match its page",
+     "Rebuild shows WR 44%, page shows 53%. Match it or mark it not judged.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "X.M4 has two sets of numbers",
+     "Book: 642 trades, PF 1.91, t 5.92. Terminal: 756 trades, PF 1.71, t 5.4.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "14 strategy-book rows say WORKS but miss a v3 mark",
+     "PF 1.30, t-score 3, max 12 losses in a row.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "V.I.P study uses a weak pass mark",
+     "WORKS there = 30 trades and t-score 2. Re-judge with v3.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "Visitor map",
+     "Track every visitor (signed in or not), time spent, daily journal use. Privacy page must say so.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "Journal inside",
+     "Premium redesign, daily limits per indicator, check against the method.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "39 free indicators still need a written guide",
+     "23 of 62 have one on /indicators/guide/.",
+     "todo"
+    ],
+    [
+     "2026-12-05",
+     "No free trial on Whop",
+     "No visible plan has trial days, but the Free Master Class text promises a 7-day trial of MMM Pro.",
+     "decide"
+    ]
+   ]
+  },
+  {
+   "id": "found",
+   "title": "What we found",
+   "items": [
+    [
+     "2026-12-05",
+     "Intraday split at 16:10",
+     "C.M8, C.M6, FVA.M13 are fully intraday. C.M4 (closed by 16:10: avg RR -0.08, PF 0.83) and FVA.M12 (+0.10, PF 1.17) live on trades held overnight. Project doc: MMM_Intraday_Split_1610.md.",
+     "finding"
+    ],
+    [
+     "2026-12-05",
+     "The old Game Plan Builder file holds every trade with its exit time",
+     "Project doc MMM_Game_Plan_Builder.html: 40 strategies, day, start minute, length, side, result. This unblocks own-exit re-runs.",
+     "finding"
+    ],
+    [
+     "2026-12-05",
+     "Pro Edge and Pro One were never run under Standard v3",
+     "v3 ran only on the 2 leads, every chart line and every MA type.",
+     "finding"
+    ],
+    [
+     "2026-12-02",
+     "Reassessment",
+     "C.M8 verified. MMM.4 strong, MMM.5 good, MMM.1 thin, MMM.2 / .6 / .7 fragile. FVA.M12 / M13 entries have no edge with a plain stop and target.",
+     "finding"
+    ],
+    [
+     "2026-12-05",
+     "Every MA type, triple MA stack and oscillator \u00b7 trend test",
+     "892 trend states \u00b7 best t-score 1.71 \u00b7 right 50\u201351% of the time \u00b7 84 of 892 beat their own luck level (about what chance gives) \u00b7 as filters on the Confluence 4h strategy, the best picks from 2023\u201324 did NOT hold in 2025\u201326 (586 filters, train/test link 0.07) Use: Give users every line as a map. No line or stack is a signal. Keep the tested 4h score as the trade trigger.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-04",
+     "Which lines really show trend? \u00b7 128 line states \u00d7 4 timeframes",
+     "Alone: NO. Best states earn +3 to +5 pts a day vs random, win 50\u201351% of the time, t \u2264 1.5 (luck level 1.3\u20132.4). As a FILTER on the Confluence 4h strategy, slow lines help: trade only with EMA 50 (4h) / EMA 200 (1h) \u2192 avg RR +0.34 \u2192 +0.43\u20130.44, and it held out of sample. \u00b7 UPDATE 2026-12-05: the filter gain did not hold in the bigger 586-filter test (see v3-all-ma-types). Use: Show slow lines as the trend map: EMA 200 \u00b7 1h, EMA 50 \u00b7 4h, SMA 200 \u00b7 4h. Use them to pick the side of a real signal, never as an entry.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-04",
+     "Every chart line tested \u00b7 25 lines \u00d7 bounce & break \u00b7 Standard v3",
+     "18,372 combos \u00b7 0 PASS \u00b7 bounces (limit at the line) lose money on almost every line, worse than random \u00b7 breaks are a little better but none beats its luck level (t 3.0\u20133.6) Use: Lines are maps. Do not buy / sell a touch. If anything, trade a 15m close through the 200 MA / upper Keltner / 20-bar high in NY hours, with the 4h score.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Standard v3 (prop-first intraday) \u00b7 the 2 leads",
+     "Neither is PROP PASS yet. Confluence 4h: 80% pass / 0% bust at 5% risk, but Monte Carlo bust 21% and worst month \u2212$1,137 on 50K. Volume strength 1h: 0% bust but only 46% pass (109 days) and Sidak p 0.98 (could be luck). Use: Confluence 4h = best bias filter we have; if traded, use 3.5\u20134% risk (not 5%) and max 1 trade a day. Volume strength = NY AM filter with the 4h bias.",
+     "WATCH"
+    ],
+    [
+     "2026-12-03",
+     "MMM Test Standard v2 \u00b7 re-test of every ported script",
+     "17 scripts \u00b7 0 PASS \u00b7 2 WATCH (Confluence Toolkit 4h, Volume strength % 1h) \u00b7 15 NO EDGE \u00b7 4 earlier WATCH/LEAD calls dropped after walk-forward Use: Only PASS becomes a paid strategy. WATCH = filter / bias. NO EDGE = sell as a map.",
+     "WATCH"
+    ],
+    [
+     "2026-12-03",
+     "Buy & Sell Confluence Toolkit 3.0 \u00b7 Standard v2",
+     "WATCH under Standard v2 \u00b7 270 combos \u00b7 PASS rows 0 \u00b7 luck level t 3.07 \u00b7 rows positive 81.5% \u00b7 mean avg RR +0.059 vs random -0.011 Use: Best lead of the program. 4h BUY/SELL, fixed 25\u201350 pt, 1:3. NQ only: MES loses and full-year 2026 MNQ is flat \u2014 trade small or use as 4h bias.",
+     "WATCH"
+    ],
+    [
+     "2026-12-03",
+     "Volume strength % Bias \u00b7 Standard v2",
+     "WATCH under Standard v2 \u00b7 780 combos \u00b7 PASS rows 0 \u00b7 luck level t 3.27 \u00b7 rows positive 68.1% \u00b7 mean avg RR +0.064 vs random -0.013 Use: 1h PERFECT ALIGNMENT (+) in NY 09:30\u201311:30 with fixed 50 / 1:2. Holds in full 2026 MNQ, flat on MES. Use as a filter, not alone.",
+     "WATCH"
+    ],
+    [
+     "2026-12-03",
+     "Chaos to Clarity \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 540 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.81 \u00b7 rows positive 70.2% \u00b7 mean avg RR +0.021 vs random -0.011 Use: Read the trend picture. The signals have no edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Daily / HTF Volume Profile 3.0 (prior POC / VAH / VAL) \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 180 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.27 \u00b7 rows positive 42.2% \u00b7 mean avg RR -0.010 vs random -0.027 Use: Map only. Fades and breaks of yesterday POC / VAH / VAL = random.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "HTF Quartile Pressure Conviction and Bias Flip \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 810 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.88 \u00b7 rows positive 64.9% \u00b7 mean avg RR +0.017 vs random -0.007 Use: Picture of who controls the candle. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "MMM Candle Bias 3.0 / Daily Candle Profit Target Bias \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 810 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.95 \u00b7 rows positive 53.6% \u00b7 mean avg RR +0.010 vs random -0.012 Use: 4h Body Close PLUS is real but small (PF 1.18). Use as bias, not as a trigger.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Price Delivery Bias + Volumetric PDB Pro \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 1488 combos \u00b7 PASS rows 0 \u00b7 luck level t 3.55 \u00b7 rows positive 53.6% \u00b7 mean avg RR +0.035 vs random -0.018 Use: LD1 / SD1 first continuation is the most stable family, but under the luck level. Context only.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Institutional Volume Toolkit (defense lines) \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 630 combos \u00b7 PASS rows 0 \u00b7 luck level t 3.0 \u00b7 rows positive 46.2% \u00b7 mean avg RR -0.029 vs random -0.018 Use: Line break 15m NY AM looked real (t 2.95) but its walk-forward pick lost \u2192 NO EDGE under v2.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Super Wick Volumized Rejection/Reversal \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 810 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.69 \u00b7 rows positive 38.8% \u00b7 mean avg RR +0.001 vs random -0.020 Use: 1h EXIT reversal t 2.85 but walk-forward pick lost \u2192 NO EDGE under v2 (was WATCH).",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Liquidity Sweep of Candle & Swing 3.0 \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 1080 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.71 \u00b7 rows positive 16.1% \u00b7 mean avg RR -0.056 vs random -0.040 Use: Map of sweeps. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Best Buying & Selling Flip Zone 3.0 \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 1620 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.56 \u00b7 rows positive 31.7% \u00b7 mean avg RR -0.041 vs random -0.032 Use: Map. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Candle Expansion Failure \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 1080 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.77 \u00b7 rows positive 25.8% \u00b7 mean avg RR -0.036 vs random -0.023 Use: Map. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "HTF Wicks OHLC & Key Defense Levels 3.0 \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 720 combos \u00b7 PASS rows 0 \u00b7 luck level t 3.36 \u00b7 rows positive 19.0% \u00b7 mean avg RR -0.037 vs random -0.009 Use: Map. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Buyers & Sellers Candle Control Dominance Zone \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 720 combos \u00b7 PASS rows 0 \u00b7 luck level t 3.32 \u00b7 rows positive 19.2% \u00b7 mean avg RR -0.058 vs random -0.031 Use: Map. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Momentum Range Flip \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 540 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.79 \u00b7 rows positive 51.3% \u00b7 mean avg RR +0.008 vs random -0.019 Use: Use RH / RL as targets. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Aggressive Pricing Gaps (FVG/UPG, VI, OG) 3.0 \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 810 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.64 \u00b7 rows positive 40.4% \u00b7 mean avg RR -0.018 vs random -0.029 Use: Map. No entry edge.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Auction Theory Support & Resistance Flipper 3.0 \u00b7 Standard v2",
+     "NO EDGE under Standard v2 \u00b7 540 combos \u00b7 PASS rows 0 \u00b7 luck level t 2.54 \u00b7 rows positive 41.3% \u00b7 mean avg RR -0.058 vs random -0.026 Use: 5m FLIP looked big (avg RR +0.45) but walk-forward lost \u2192 NO EDGE.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Momentum Range Flip \u00b7 real script rule",
+     "0 of 270 combos pass. Flip: mean avg RR \u22120.020. Continue: +0.014 (random \u22120.020). Use: Use RH / RL as targets and as a picture of the range. Not an entry signal.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Agressive Pricing Gaps 3.0 \u00b7 the 3-candle gap (UPG)",
+     "0 of 405 combos pass. Real mean avg RR \u22120.031, the same as random (\u22120.030). Use: A gap is a magnet picture, not an entry. Big gaps on 15m are the only part worth a second look.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Auction Theory Support & Resistance Flipper 3.0 \u00b7 real script rule",
+     "0 of 206 combos pass. Flip candle: mean avg RR +0.003. Limit at the zone middle after the flip: \u22120.072. Use: Volume map only. Zones older than 600 candles were dropped in the test (the script keeps them).",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Super Wick Volumized Rejection/Reversal \u00b7 real script rule",
+     "BUY / SELL: no edge (mean avg RR \u22120.02). EXIT signal on 1h, traded as a reversal: 41 of 45 rows make money, mean avg RR +0.092 against \u22120.020 random, 2026 mean +0.192. Use: Do not sell the BUY / SELL arrows as entries. The 1h EXIT signal (big wick against the candle colour, volume not low, next candle confirms) is worth a paper test as a reversal.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "HTF Wicks OHLC & Key Defense Levels 3.0 \u00b7 the wick levels",
+     "0 of 360 combos pass. Only 13% of rows make money. Real mean avg RR \u22120.039 against \u22120.013 random. Use: Wick levels are reference lines only.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Buyers & Sellers Candle Control Dominance Zone 3.0 \u00b7 real script rule",
+     "0 of 360 combos pass. Only 11% of rows make money. With the break: mean avg RR \u22120.044. Against the break: \u22120.108. Use: A picture of control, not an entry.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "ICT Killzones Bias & Volume Sweeps \u00b7 killzone highs and lows",
+     "0 of 432 combos pass. 32% of rows make money. Real mean avg RR \u22120.049 against \u22120.033 random. Use: Killzone highs and lows are a map. A sweep of them is not a signal.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Liquidity Sweep of Candle & Swing 3.0 \u00b7 real script rule",
+     "0 of 540 combos pass. Only 10% of rows make money. Real mean avg RR \u22120.060 against \u22120.036 for random entries. Use: A sweep is a picture, not an entry. Do not sell it as a signal.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Best Buying & Selling Flip Zone 3.0 \u00b7 real script rule",
+     "0 of 810 combos pass. The script trade loses for all 3 grades. A+++ is not better than A+. Use: Keep it as a map of who took control. Do not show the trade lines as a strategy.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Candle Expansion Failure \u00b7 real script rule",
+     "0 of 525 combos pass. Trap avg RR \u22120.040. Opposite expander \u22120.105. Close through the leg is flat (+0.009). Use: A failed expander alone is not a reversal trade. The X / X+ / X++ rating does not sort winners from losers.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Previous candle OHLC + 50% levels (OHLC Lines + 50% \u00b7 HTF OHLC Candle + 50% \u00b7 MTF OHLC Overlay)",
+     "0 of 1,008 combos pass. Real mean avg RR \u22120.012 against \u22120.017 for the random twin. Fading the previous day high is the worst (avg RR \u22120.210). Use: These lines are reference lines. Do not fade the previous day high. Paper watch the 08:00\u201309:00 high fade.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-03",
+     "Expected move levels (VXN) \u00b7 do options odds make support and resistance?",
+     "0 of 798 combos pass. Fade at the level loses (mean avg RR \u22120.065, 74% of rows lose). Break up looked good in 2023\u201325 (avg RR +0.278, t-score 2.82) and flipped to \u22120.433 in 2026. Use: Do not trade expected move levels as support or resistance. Use the expected move to judge how much of a normal day is already used up. MNQ 2026 has only 74 NY days, so 2026 numbers are thin.",
+     "FAIL"
+    ],
+    [
+     "2026-12-03",
+     "Stop placement \u00b7 obvious swing stop against a stop hidden past the crowd",
+     "No. A deeper stop lifts WR from 42.8% to 45.6% but avg RR stays flat (+0.020 \u2192 +0.023). 0 of 306 combos pass. Fixed 50 pt has the best avg RR of the six stops. Use: Do not widen a stop to hide it. It buys a few more wins and costs the same in risk. Keep the fixed 50 pt NQ stop for tests. The lead is still WATCH: 2026 has under 30 trades.",
+     "FAIL"
+    ],
+    [
+     "2026-12-03",
+     "Institutional Volume Toolkit \u00b7 tested with the REAL script rule",
+     "Bounce at the line LOSES (avg RR \u22120.12). Break of the line in the NY morning is a lead: 317 trades, WR 46.4%, avg RR +0.215, PF 1.42, t-score 2.84, random twin \u22120.02. Use: Do not buy or sell the bounce at a defense line. Use the line as a tripwire: a 15m close through it in the New York morning says the move keeps going. Paper trade it until 2026 has 30+ trades.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "Five signal families from the Whop list",
+     "0 of 1,020 combos passed on 5m, 15m and 1h. Best real t-score against the random twin: UPG continuation 2.94 vs 2.31 \u00b7 high-volume BC 2.39 vs 2.63 \u00b7 UPG wick retest 2.32 vs 2.61 \u00b7 HMA flip 2.16 vs 2.17 \u00b7 expansion origin 1.15 vs 1.57. Random matched or beat four of the five. Use: None of these is a trigger on its own. Use them as context around a tested rule. Power Block is the one open item: I tested my own definition of a tight box, not the published script logic.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "Session behaviour - who makes the high and low, and does direction carry over",
+     "Direction does NOT carry over: Asia to London 50.9%, London to NY AM 50.1%, Asia + London agreeing then NY AM the same way 49.9%. All coin flips over 765 days. NY PM makes the day HIGH most often (24.6%), Asia makes the day LOW most often (22.9%). NY AM is the biggest session: 177 pts average against 98 for Asia. Use: Use the Session Time indicator for SIZE and TIMING, never for direction. This backs MMM.5 (afternoon high-of-day break, longs): a third of day highs are made after 13:30.",
+     "WATCH"
+    ],
+    [
+     "2026-12-02",
+     "HVC, quartile and HTF 50% levels as entries",
+     "0 of 1,344 combos passed. Best real t-score 2.51 against 2.47 for the random twin - the same. Closest row (Q75 break long) scored +0.256 avg RR while the SAME rule on a level moved 40 pts at random scored +0.209. Use: Keep all of them as chart context. The level is not what makes the money - see the \"levels are the trend in disguise\" test.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "HTF Structural Trend Streak - odds and traded",
+     "A longer streak does NOT raise the odds - it lowers them slightly. 15m bullish: 35.5% continuation after 1 body close, 34.5% after 2, 33.1% after 3, 31.0% after 5. Traded: 0 of 599 combos passed, and the random twin had the higher best t-score (2.90 against 2.73). Use: Do not pay for streak length. If you want the long-side tilt, it is already inside every MMM strategy that trades long.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "Foundation counts refreshed - what happens after every break",
+     "Mean points are positive, MEDIAN points are negative on every timeframe and both sides. 4h bullish: +20.7 pts average but -23.5 pts median. 1h bullish: +4.2 average, -12.8 median. So most breaks lose points and a few big ones carry everything - that is why every winning row in every level test needs a 1:5 or 1:6 target. Use: Use this as the sizing and exit rule for every MMM break strategy: expect most trades to lose points, so the target has to be wide and the stop has to survive the streak. It also explains the 15-34 losses in a row seen across the level tests.",
+     "WATCH"
+    ],
+    [
+     "2026-12-02",
+     "Why every level test keeps \"almost\" passing",
+     "Across 4 grids and 4,239 combos (overnight profile, HVC, quartiles, HTF 50%, trend streak) EVERY best row is the same thing: break LONG, small stop, 1:5 or 1:6 target. Replace the level with a random price +-40 pts and the score is the same or better in 3 of the 4 tests. The rule is not reading a level - it is buying an uptrend with a fat tail. Use: Before any new level indicator goes on the TRADE list, it has to beat its own random twin, not just beat zero. Add the random-twin line to every future test - it is the only thing that caught this.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "Overnight volume profile levels as entries",
+     "0 of 1,344 combos passed the bar. The random twin did BETTER: best real avg RR +0.407 vs +0.522 with the levels moved +-40 pts at random. 0 combos reached t per day 3 in either. Use: Keep the profile as a map on the chart, the same as the engine lines and the gamma walls. The best rows are only the index uptrend: every one of them is long, and moving the level 40 points at random scores the same or better. Do not build a strategy on it.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "MMPD as its own entry (not a filter)",
+     "0 of 1,152 combos passed the bar. MMPD does beat random (avg RR +0.011 across all combos vs -0.030 for the same number of signals at random bars), and 1h MMPD crossing ABOVE 80 long is the strongest single signal (t 3.15, PF 1.45, avg RR +0.26 on 332 trades) - but it loses money in at least one year, so it fails the bar. Use: Leave MMPD where it is: a filter, not a trigger. It earns its place on C.M4 and nowhere else yet. If you want a follow-up, test ONLY 1h cross-above-80 long with a daily-trend filter and a session window.",
+     "NO EDGE"
+    ],
+    [
+     "2026-12-02",
+     "MMM Sequence Edge \u00b7 indicator vs backtest",
+     "MNQ 5m, Oct\u2013Nov 2026: every Plan C trade matched (entry time, price, avg RR) \u00b7 11-13 XP.5 differs only because the test data ends Use: Safe to run live on a demo account with the webhook; compare its LIVE 'Since' line with the stats.",
+     "EDGE"
+    ],
+    [
+     "2026-12-01",
+     "MMM 3.0 Candle Sequence \u00b7 full backtest",
+     "1h XP beats random in 95% of combos (+0.13 avg RR better) \u00b7 screen pass 16% vs 1.6% random \u00b7 Plan C 81% prop pass / 0% fail Use: Trade XP.2 / XP.3 or Plan C as a second engine next to the MMM day plan.",
+     "EDGE"
+    ],
+    [
+     "2026-11-30",
+     "Pro Edge Release 2026-11 bar",
+     "5 pass: C.M8 t 3.7 \u00b7 C.M4 t 3.7 \u00b7 FVA.M13 t 3.4 \u00b7 C.M6 t 3.3 \u00b7 FVA.M12 t 3.0 \u00b7 Highest Pass mix 92% / 4% Use: Sell Pro Edge on the bar itself: only rules that beat random.",
+     "EDGE"
+    ],
+    [
+     "2026-11-01",
+     "Prop survival \u00b7 all 40 strategies alone",
+     "25 safe alone \u00b7 9 not safe (DD too deep) \u00b7 6 lose in one period \u00b7 biggest lever = risk per trade (most only safe at 5\u20138% of DD) Use: Use the Risk column as the starting size for each strategy.",
+     "EDGE"
+    ],
+    [
+     "2026-11-01",
+     "Indicator lines alone + signals standalone",
+     "On their own they hold about as often as random levels Use: The edge is in the RULES. Sell engines as maps.",
+     "NO EDGE"
+    ],
+    [
+     "2026-11-01",
+     "EDGE PRO runner exit test",
+     "See doc",
+     "WATCH"
+    ],
+    [
+     "2026-10-30",
+     "XB zones (XBS / XBB / Balanced / FVA)",
+     "0 of 3,168 pairings passed \u00b7 49% coin flip \u00b7 wrong-zone control did as well Use: Use the XB as a map only.",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-30",
+     "XB range trade odds",
+     "Hits 66\u201381% but the loss is ~3\u00d7 the win \u00b7 loses on 15m and 1h Use: High hit rate \u2260 money. Good teaching example.",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-30",
+     "XB box direction",
+     "0 passes, coin flip both ways",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-30",
+     "XB break by kind (CDLx / CDSx / LDx)",
+     "CDLx / CDSx: 0 of 19,852 passed \u00b7 lead: LDx 5m longs 1:10, t 3.0 / 2.9 (rides the uptrend)",
+     "WATCH"
+    ],
+    [
+     "2026-10-30",
+     "HTF XB as a filter on EDGE PRO",
+     "1,143 filter tests: 4 better, 7 worse (\u2248 luck) \u00b7 applied 2 avoid rules (X.M4, C.M1)",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-30",
+     "Opening Range Breakout 09:30\u201310:00",
+     "108 rows: best t 1.2 \u00b7 avg win 56 pts \u2248 avg loss 58 pts Use: Ship as a free map (Opening Auction), not a strategy.",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-30",
+     "Gamma walls \u00b7 NQ / ES",
+     "Wall bounce 49% vs 56% at round numbers \u00b7 next hour +60% bigger below the 90D VWAP (NQ) Use: Sell Gamma Bias as a map + speedometer.",
+     "WATCH"
+    ],
+    [
+     "2026-10-30",
+     "Speed rule on strategies",
+     "Rejected as a filter (Pro Edge rejected list) Use: Use speed for size, not for entries.",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-29",
+     "All markets \u00b7 NQ / ES / Gold / Crude",
+     "NQ 15m = home of the edges \u00b7 1h/daily nothing beats luck \u00b7 gold 4H = trend, not edge \u00b7 blocks = read, not edge Use: Trade NQ / MNQ edges; others = Watch.",
+     "WATCH"
+    ],
+    [
+     "2026-10-29",
+     "Candle bias daily / weekly odds",
+     "See doc",
+     "WATCH"
+    ],
+    [
+     "2026-10-28",
+     "PRO f level test (rounds 1\u20133)",
+     "FVA.M17 (UPG 15m wick retest) t 3.2 \u00b7 ALL levels together = nothing \u00b7 NBC after a break \u2192 retested 76\u201386%",
+     "WATCH"
+    ],
+    [
+     "2026-10-28",
+     "10AM study \u00b7 09:30\u201311:30 studies",
+     "Fed MMM.2 / MMM.3 / MMM.6 timing",
+     "WATCH"
+    ],
+    [
+     "2026-10-25",
+     "FVA Break \u00b7 the 2 best edges",
+     "Only box FAILURE works (1h). A: box fail long t 3.02, $546/mo \u00b7 B: Asia flip zone fail t 4.00, PF 2.12, max DD \u2212$361 Use: Treat as leads; FVA.M12/M13 carried the edge into Pro Edge.",
+     "EDGE"
+    ],
+    [
+     "2026-10-21",
+     "Liquidity: sweeps, breaks, inside the stop",
+     "3 of 4,110 combos passed (\u2248 luck) \u00b7 4H sweep reversal \u22120.07 \u2192 \u22120.13 \u00b7 liquidity inside the stop does not hurt",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-21",
+     "Flip confirm test",
+     "Flip + confirmation BC: 1 vs 0.1 luck on NQ, 0 elsewhere",
+     "NO EDGE"
+    ],
+    [
+     "2026-10-20",
+     "FVA strategy grid + ranking check",
+     "89 still pass, 72 positive every NQ year \u00b7 failure = the only edge (1h Fail+C 3.3%, random 0%)",
+     "EDGE"
+    ],
+    [
+     "2026-10-19",
+     "Blocks by timeframe",
+     "Hit 1:2 \u2248 33% with or without the block; random boxes hold as often Use: Keep blocks as chart context.",
+     "NO EDGE"
+    ]
+   ]
+  },
+  {
+   "id": "built",
+   "title": "What was built or changed",
+   "items": [
+    [
+     "2026-12-05",
+     "Free indicator guide",
+     "/indicators/guide/ : 62 free indicators, 23 with use / do not / test note. In the Indicators menu.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "Warm palette, no teal",
+     "Whole public site: softer dark paper, sand highlight, sage and clay for up and down.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "Backtests page",
+     "Plain-words left menu, one search for pages and MMM words, short-codes card, hover help.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "Indicator cards match the book",
+     "C.M1, C.M2, C.M3, X.M1, X.M4 changed from TRADE to WATCH on the backtests page.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "New homepage live",
+     "One goal: free account. Topstep TV section. Old homepage kept at /classic/.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "One header and footer on every page",
+     "Gold bar removed, test popup removed.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "Short links",
+     "/prop-scale/, /game-plan/, /safe-size/ open the tools.",
+     "site"
+    ],
+    [
+     "2026-12-05",
+     "Project cleaned",
+     "8 old Pine files removed. Research map and intraday split saved in the project.",
+     "project"
+    ],
+    [
+     "2026-12-05",
+     "Admin: Brain v3, Money tab, Dark / Light / Classic skins, authenticator lock (not switched on)",
+     "See the Brain, System view.",
+     "admin"
+    ]
+   ]
+  },
+  {
+   "id": "rules",
+   "title": "Standing rules and facts",
+   "items": [
+    [
+     "",
+     "Test standard",
+     "MMM Test Standard v3: prop-first, intraday, flat by 16:10 New York, 1 pt cost, one trade at a time, breakeven = entry + fees. Full steps: Backtest Terminal, Template.",
+     "rule"
+    ],
+    [
+     "",
+     "Lessons already learned",
+     "A map is not an edge. Edges live on 15m / 1h / 4h. Close entry beats limits. Wide stops only. Levels are trend in disguise: always run the random twin.",
+     "rule"
+    ],
+    [
+     "",
+     "Marketing rules",
+     "English only, no long dashes, never the word course in posts, no prices or P&L or member counts, win rates say what they measure, every trading post ends: Education only. Not financial advice.",
+     "rule"
+    ],
+    [
+     "",
+     "Design rules",
+     "Gold has one job: the main action. No yellow in the admin. No teal. Premium, calm, easy to read.",
+     "rule"
+    ],
+    [
+     "",
+     "Where things live",
+     "Backtest Terminal = every test card. Project MMM PRO FINAL BACKTESTING = full result documents. Website backtests/ = public numbers and trade list. Backtest chat = the 1-minute data and test code.",
+     "rule"
+    ]
+   ]
+  }
+ ]
+}
