@@ -4298,16 +4298,26 @@ function JournalSkin() {
   );
 }
 
+// If one card breaks, the journal stays up: the card shows a short note instead of a blank page.
+class SafeCard extends React.Component {
+  constructor(props) { super(props); this.state = { bad: false }; }
+  static getDerivedStateFromError() { return { bad: true }; }
+  componentDidCatch(e) { try { console.error('journal card error', e); } catch (x) {} }
+  render() { return this.state.bad ? (<div className="border border-gray-800 rounded-xl p-4 text-sm text-gray-400">This card could not load. The rest of your journal is fine.</div>) : this.props.children; }
+}
+
 // ---- The journal, the Game Plan Builder, the Safe Risk Calculator and the Prop Scale Planner work as one.
 // The Builder saves the chosen plan on this device ("Send this plan to my journal"). The journal reads it here,
 // can put it on an account, and sends the account's real numbers to the calculator and the planner.
-const readGamePlan = function() { try { const p = JSON.parse(localStorage.getItem('mmm-gameplan') || 'null'); return p && p.sets ? p : null; } catch (e) { return null; } };
+// A plan is only used when it has the Builder's shape. Anything else (an older field, a half-saved plan) is ignored, never shown.
+const goodPlan = function(p) { return p && Array.isArray(p.sets) && p.stats && p.rules && typeof p.title === 'string' ? p : null; };
+const readGamePlan = function() { try { const p = JSON.parse(localStorage.getItem('mmm-gameplan') || 'null'); return goodPlan(p); } catch (e) { return null; } };
 const MARKET_PV = { nasdaq100: ['MNQ', 2], sp500: ['MES', 5], russell2000: ['M2K', 5], dow: ['MYM', 0.5], gold: ['MGC', 10], crudeoil: ['MCL', 100], silver: ['SIL', 1000] };
 function GamePlanCard(props) {
   const account = props.account;
   const [plan, setPlan] = useState(readGamePlan);
   useEffect(function() { const f = function() { setPlan(readGamePlan()); }; window.addEventListener('focus', f); return function() { window.removeEventListener('focus', f); }; }, []);
-  const onAcc = account.gamePlan || null;
+  const onAcc = goodPlan(account.builderPlan);
   const show = onAcc || plan;
   const fresh = plan && (!onAcc || onAcc.ts !== plan.ts);
   const st = props.stats;
@@ -7547,7 +7557,7 @@ function MMMJournal(props) {
 
                 {activePage === 'strategy' && (
                   <div className="space-y-4">
-                    <GamePlanCard account={activeAccount} buffer={currentBuffer} maxStop={maxStopPoints} contracts={effectiveContracts} rules={dayRules}
+                    <SafeCard><GamePlanCard account={activeAccount} buffer={currentBuffer} maxStop={maxStopPoints} contracts={effectiveContracts} rules={dayRules}
                       stats={(function() {
                         const ts = tradedAccountEntries.flatMap(function(e) { return e.trades; });
                         const w = ts.filter(function(t) { return t.result === 'win'; }), l = ts.filter(function(t) { return t.result === 'loss'; });
@@ -7557,14 +7567,14 @@ function MMMJournal(props) {
                       })()}
                       canFillRules={(activeAccount.longRules || []).length === 0 && (activeAccount.shortRules || []).length === 0}
                       onUse={function(p) {
-                        const up = { gamePlan: p, dayRules: { indicator: p.indicator, maxTrades: p.rules.maxTrades, stopWins: p.rules.stopWins, stopLosses: p.rules.stopLosses } };
+                        const up = { builderPlan: p, dayRules: { indicator: p.indicator, maxTrades: p.rules.maxTrades, stopWins: p.rules.stopWins, stopLosses: p.rules.stopLosses } };
                         if ((activeAccount.longRules || []).length === 0 && (activeAccount.shortRules || []).length === 0) {
                           const lines = p.sets.map(function(x) { return x.label + ' (' + x.when + '): ' + x.rule; });
                           up.longRules = lines; up.shortRules = lines; if (!activeAccount.strategyName) up.strategyName = p.title;
                         }
                         accountsRef.doc(activeAccount.id).update(up);
                         setEntrySavedToast('Game Plan is on this account: indicator and day rules are set.'); setTimeout(function() { setEntrySavedToast(''); }, 4000);
-                      }} />
+                      }} /></SafeCard>
                     <StrategyCard account={activeAccount} onManage={function() { setNewStrategy(emptyStrategyForm); setShowManageStrategies(true); }} />
                     <StrategyBacktestReference />
                   </div>

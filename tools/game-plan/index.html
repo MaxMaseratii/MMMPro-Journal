@@ -81,9 +81,15 @@ tr.on{background:#161307}
 tbody tr:last-child td{border-bottom:0}
 .tw{overflow-x:auto}
 .set{display:grid;gap:10px;counter-reset:s}
-.set li{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start}
-.set li::before{counter-increment:s;content:counter(s);font:700 12px var(--mono);color:#111;background:var(--gold);border-radius:5px;padding:2px 7px;margin-top:2px}
-.set b{color:var(--gold2)}
+.set li{list-style:none;display:block;position:relative;padding-left:40px;line-height:1.75}
+.set li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:3px;width:26px;text-align:center;font:700 12px/20px var(--mono);color:#140d03;background:var(--gold2);border-radius:6px}
+.set b{color:#fff;font-weight:700}
+.set li{color:var(--fg)}
+.set code{color:#a3e9c0;background:rgba(127,214,160,.10);border-color:rgba(127,214,160,.32)}
+.set .w{color:var(--up);font-weight:700}.set .l{color:var(--dn);font-weight:700}
+.set .tf{color:#f0b07a;font-weight:700}
+.setkey{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 12px;font-size:12.5px;color:var(--mute)}
+.setkey b{color:#fff}.setkey code{color:#a3e9c0;background:rgba(127,214,160,.10);border-color:rgba(127,214,160,.32)}
 code{font:500 12.5px var(--mono);background:var(--row);border:1px solid var(--line2);border-radius:5px;padding:1px 5px}
 .note{font-size:12.5px;color:var(--mute);border-left:2px solid var(--line2);padding-left:11px;margin-top:12px}
 .warn{background:var(--y);border:1px solid #5a4a10;border-radius:8px;padding:12px 14px;font-size:13px}
@@ -180,6 +186,7 @@ footer{color:var(--faint);font-size:12px;border-top:1px solid var(--line);paddin
     <section class="panel sec">
       <h3>Set up TradingView</h3>
       <p class="sub" id="setSub"></p>
+      <div class="setkey"><span><b>White bold</b> = where to click</span><span><code>Green box</code> = what to pick or type</span><span><span style="color:#f0b07a;font-weight:700">Orange</span> = the chart timeframe</span></div>
       <ol class="set" id="tSteps"></ol>
       <div class="note" id="setNote"></div>
     </section>
@@ -314,7 +321,7 @@ function render(){
     ? 'Two indicators on one chart, talking to each other. Do it once and it stays.'
     : 'One indicator. Two minutes.';
   var st = '';
-  st += '<li>Open a <b>' + S.mkt + '</b> chart on the <b>1-minute</b> timeframe. MMM.5 needs 1-minute, so do not use anything slower.</li>';
+  st += '<li>Open a <b>' + S.mkt + '</b> chart on the <span class="tf">1-minute</span> timeframe. MMM.5 needs 1-minute, so do not use anything slower.</li>';
   st += '<li>Add <b>MMM ONE</b> from your Invite-only scripts.</li>';
   if (anyEdge) st += '<li>Add <b>MMM Pro Edge</b> to the <b>same chart</b>. Both must be on one chart or they cannot talk.</li>';
   st += '<li>In <b>MMM ONE</b> settings, group <b>1. Account &amp; Risk</b>: type your drawdown <code>' + money(S.dd) + '</code> and set risk to <code>' + (S.risk * 100).toFixed(1).replace('.0','') + '%</code>.</li>';
@@ -327,10 +334,10 @@ function render(){
   if (anyEdge){
     st += '<li>Group <b>15. Referee · Talk to MMM Pro Edge</b>: set <b>Edge Referee</b> to <code>Edge First · stand down when Edge fires</code>. This is the mode the numbers above were tested with.</li>';
     st += '<li>Still in group 15, fill the 4 lines. <b>Edge · entry strategy</b>: pick <code>MMM Pro Edge: Log · entry strategy</code>. <b>Edge · entry side</b>: <code>Log · entry side</code>. <b>Edge · entry price</b>: <code>Log · entry price</code>. <b>Edge · stop</b>: <code>Log · stop</code>.</li>';
-    st += '<li>Check the guide box on your chart. Line <b>0b</b> must say <b>LINKED</b>. If it says NOT LINKED, one of the 4 lines still says close. Pick it again.</li>';
+    st += '<li>Check the guide box on your chart. Line <b>0b</b> must say <span class="w">LINKED</span>. If it says <span class="l">NOT LINKED</span>, one of the 4 lines still says close. Pick it again.</li>';
   }
   st += '<li>Right-click the chart, <b>Add alert</b>, condition <b>MMM ONE</b>, <code>Any alert() function call</code>. Leave the message empty.</li>';
-  st += '<li>Trade the ENTRY tag exactly: that price, that stop, that size. Stop for the day after 2 wins or 2 losses.</li>';
+  st += '<li>Trade the ENTRY tag exactly: that price, that stop, that size. Stop for the day after <span class="w">2 wins</span> or <span class="l">2 losses</span>.</li>';
   $('tSteps').innerHTML = st;
   $('setNote').innerHTML = anyEdge
     ? 'The Edge sends only on closed candles, so nothing moves after the fact. If you ever remove MMM Pro Edge from the chart, set Edge Referee back to <code>Off</code> or MMM ONE will keep waiting for a signal that never comes.'
