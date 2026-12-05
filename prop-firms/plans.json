@@ -1,8 +1,8 @@
 {
  "title": "One-Pay Futures Prop Plans",
  "summary": "Only plans with no activation fee and an end-of-day or static drawdown in both the evaluation and the funded account. One row per account size, lowest to highest.",
- "verified": "2026-12-04",
- "verified_label": "4 Dec 2026 (London time)",
+ "verified": "2026-12-05",
+ "verified_label": "5 Dec 2026 (London time)",
  "criteria": [
   "No activation fee",
   "One-time payment (monthly-billed plans hidden behind a toggle)",
@@ -1825,8 +1825,8 @@
     },
     {
      "k": 50,
-     "list": null,
-     "promo": null,
+     "list": 204,
+     "promo": "$112.20 with FFONE (TruTik, first 5; fundedfamilyone.com 5 Dec 2026)",
      "dd": 2000,
      "target": 3000,
      "dll": "None"
@@ -4076,7 +4076,7 @@
    "consistency": "40% for withdrawals",
    "payout": "Min $200; 90%",
    "maxAcc": "5",
-   "notes": "Monthly until funded, no fee once qualified. From 3 Dec 2026 the Daily Loss Guard can be removed on new Zero Eval purchases (+$20 / +$40 / +$60 for 25K / 50K / 100K). 40% off with DEC40 on the site banner (4 Dec 2026).",
+   "notes": "Monthly until funded, no fee once qualified. From 3 Dec 2026 the Daily Loss Guard can be removed on new Zero Eval purchases (+$20 / +$40 / +$60 for 25K / 50K / 100K). 40% off with ALPHA40 per Alpha on X (to 31 Dec 2026); the DEC40 site banner is gone (5 Dec 2026).",
    "src": "https://alpha-futures.com/product/zero",
    "sizes": [
     {
@@ -4822,7 +4822,7 @@
    "consistency": "40% in evaluation (monitored, does not fail the account); none funded",
    "payout": "Weekly, paid Wednesdays; 5 winning days of $100+ net per cycle; 50% of the approved request is withdrawn, you keep 90% of that; max request $1,000 (payouts 1-2) then $1,250 (25K); min gross $250",
    "maxAcc": "Not stated",
-   "notes": "Launched 1 Dec 2026. 60 days to pass; at least one trade per trading week. $0 activation fee for LiveSim or Live. Only the 25K rules were readable on the page; 50K/100K/150K drawdown and target not read. Reset on 25K $60.40.",
+   "notes": "Launched 1 Dec 2026. 60 days to pass; at least one trade every 7 calendar days (site wording changed 5 Dec 2026). $0 activation fee for LiveSim or Live. Only the 25K rules were readable on the page; 50K/100K/150K drawdown and target not read. Reset on 25K $60.40.",
    "src": "https://www.earn2trade.com/access",
    "sizes": [
     {
@@ -4861,6 +4861,214 @@
    "fCons": 0,
    "payDays": 5,
    "payNote": "Withdrawal requests by Friday 2 PM CT, paid the following Wednesday."
+  },
+  {
+   "id": "fundedcore-core",
+   "firm": "FundedCore Futures",
+   "plan": "CORE",
+   "kind": "Evaluation",
+   "dd": "EOD",
+   "billing": "One-time",
+   "status": "Verified",
+   "ddNote": "EOD trailing (follows end-of-day balance), soft daily loss limit; funded account has no time limit.",
+   "consistency": "40%",
+   "payout": "5 winning days (>= $100/$150/$200/$250); caps $1,250 / $2,500 / $3,000 / $3,500; 90% split",
+   "maxAcc": "Not stated",
+   "notes": "Launched 30 Nov 2026. $0 activation, no subscription. Funded account has no time limit. Reset 65% of programme price. Prices shown with DXtrade Futures; Volumetrica +$20, Rithmic +$40.",
+   "src": "https://fundedcore.uk/futures/",
+   "sizes": [
+    {
+     "k": 25,
+     "list": 104,
+     "promo": "",
+     "dd": 1000,
+     "target": 1250,
+     "dll": "$500 (soft)"
+    },
+    {
+     "k": 50,
+     "list": 168,
+     "promo": "",
+     "dd": 2000,
+     "target": 3000,
+     "dll": "$1,000 (soft)"
+    },
+    {
+     "k": 100,
+     "list": 345,
+     "promo": "",
+     "dd": 3000,
+     "target": 6000,
+     "dll": "$1,500 (soft)"
+    },
+    {
+     "k": 150,
+     "list": 473,
+     "promo": "",
+     "dd": 4500,
+     "target": 9000,
+     "dll": "$2,250 (soft)"
+    }
+   ],
+   "fCons": 40,
+   "payDays": 5,
+   "payNote": null
+  },
+  {
+   "id": "fundedcore-static",
+   "firm": "FundedCore Futures",
+   "plan": "STATIC",
+   "kind": "Evaluation",
+   "dd": "Static",
+   "billing": "One-time",
+   "status": "Verified",
+   "ddNote": "Static max drawdown that never trails; hard daily loss limit (breach).",
+   "consistency": "Not stated",
+   "payout": "5 winning days; caps $2,500 / $5,000 / $6,000 / $7,500; 90% split",
+   "maxAcc": "Not stated",
+   "notes": "Launched 30 Nov 2026. $0 activation, no subscription. Funded account has no time limit. Reset 65% of programme price. Prices shown with DXtrade Futures; Volumetrica +$20, Rithmic +$40.",
+   "src": "https://fundedcore.uk/futures/",
+   "sizes": [
+    {
+     "k": 25,
+     "list": 100,
+     "promo": "",
+     "dd": 1000,
+     "target": 2000,
+     "dll": "$500 (hard)"
+    },
+    {
+     "k": 50,
+     "list": 140,
+     "promo": "",
+     "dd": 2000,
+     "target": 4000,
+     "dll": "$1,000 (hard)"
+    },
+    {
+     "k": 100,
+     "list": 340,
+     "promo": "",
+     "dd": 3000,
+     "target": 8000,
+     "dll": "$1,500 (hard)"
+    },
+    {
+     "k": 150,
+     "list": 450,
+     "promo": "",
+     "dd": 4500,
+     "target": 12000,
+     "dll": "$2,250 (hard)"
+    }
+   ],
+   "fCons": null,
+   "payDays": 5,
+   "payNote": null
+  },
+  {
+   "id": "fundedcore-daily",
+   "firm": "FundedCore Futures",
+   "plan": "DAILY",
+   "kind": "Evaluation",
+   "dd": "EOD",
+   "billing": "One-time",
+   "status": "Verified",
+   "ddNote": "EOD trailing; soft optional daily loss limit (removable for +25% at checkout).",
+   "consistency": "40%",
+   "payout": "Daily payouts above buffer ($1,100 / $2,100 / $3,100 / $4,600), caps per day $750 / $1,500 / $2,000 / $2,500; 90% split",
+   "maxAcc": "Not stated",
+   "notes": "Launched 30 Nov 2026. $0 activation, no subscription. Funded account has no time limit. Reset 65% of programme price. Prices shown with DXtrade Futures; Volumetrica +$20, Rithmic +$40.",
+   "src": "https://fundedcore.uk/futures/",
+   "sizes": [
+    {
+     "k": 25,
+     "list": 88,
+     "promo": "",
+     "dd": 1000,
+     "target": 1250,
+     "dll": "$600 (soft, optional)"
+    },
+    {
+     "k": 50,
+     "list": 121,
+     "promo": "",
+     "dd": 2000,
+     "target": 3000,
+     "dll": "$1,200 (soft, optional)"
+    },
+    {
+     "k": 100,
+     "list": 203,
+     "promo": "",
+     "dd": 3000,
+     "target": 6000,
+     "dll": "$1,800 (soft, optional)"
+    },
+    {
+     "k": 150,
+     "list": 286,
+     "promo": "",
+     "dd": 4500,
+     "target": 9000,
+     "dll": "$2,700 (soft, optional)"
+    }
+   ],
+   "fCons": 40,
+   "payDays": 1,
+   "payNote": null
+  },
+  {
+   "id": "fundedcore-direct",
+   "firm": "FundedCore Futures",
+   "plan": "DIRECT",
+   "kind": "Instant funded",
+   "dd": "EOD",
+   "billing": "One-time",
+   "status": "Verified",
+   "ddNote": "EOD trailing; hard daily loss limit; no evaluation, no resets.",
+   "consistency": "25%",
+   "payout": "Payout each time 5% profit goal is reached; caps $1,000-$1,250 / $2,000-$2,500 / $2,500-$3,000 / $3,000-$3,500; 90% split",
+   "maxAcc": "Not stated",
+   "notes": "Launched 30 Nov 2026. $0 activation, no subscription. Funded account has no time limit. Target column = profit goal per payout. No resets. Prices shown with DXtrade Futures; Volumetrica +$20, Rithmic +$40.",
+   "src": "https://fundedcore.uk/futures/",
+   "sizes": [
+    {
+     "k": 25,
+     "list": 249,
+     "promo": "",
+     "dd": 1000,
+     "target": 1250,
+     "dll": "$600 (hard)"
+    },
+    {
+     "k": 50,
+     "list": 449,
+     "promo": "",
+     "dd": 2000,
+     "target": 2500,
+     "dll": "$1,200 (hard)"
+    },
+    {
+     "k": 100,
+     "list": 649,
+     "promo": "",
+     "dd": 3500,
+     "target": 5000,
+     "dll": "$2,100 (hard)"
+    },
+    {
+     "k": 150,
+     "list": 849,
+     "promo": "",
+     "dd": 5000,
+     "target": 7500,
+     "dll": "$3,000 (hard)"
+    }
+   ],
+   "fCons": 25,
+   "payDays": null,
+   "payNote": null
   }
  ],
  "excluded": [
@@ -7492,6 +7700,49 @@
    },
    "logo": {
     "site": "https://www.earn2trade.com"
+   }
+  },
+  "FundedCore Futures": {
+   "tp": {
+    "score": null,
+    "n": null,
+    "url": null,
+    "note": null
+   },
+   "copy": {
+    "s": null,
+    "note": null
+   },
+   "proc": null,
+   "banned": null,
+   "bannedNote": null,
+   "bannedSrc": null,
+   "aff": {
+    "url": "",
+    "code": ""
+   },
+   "prof": {
+    "platforms": [
+     "DXtrade Futures",
+     "Volumetrica",
+     "Rithmic"
+    ],
+    "payout": [],
+    "programs": [
+     "CORE",
+     "STATIC",
+     "DAILY",
+     "DIRECT"
+    ],
+    "hq": null,
+    "founded": null,
+    "maxAlloc": null,
+    "src": "fundedcore.uk",
+    "srcUrl": "https://fundedcore.uk/futures/",
+    "checked": "2026-12-05"
+   },
+   "logo": {
+    "site": "https://fundedcore.uk"
    }
   }
  },

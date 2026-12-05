@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04T06:39:32Z",
+  "updated": "2026-12-05T06:45:00Z",
   "note": "Direct buy link for each account size: {plan id: {size in K: url}}. Filled by the daily offers check from prop-firms/scan/latest.json.",
   "links": {
     "tradeify-select": {
@@ -68,6 +68,30 @@
     },
     "e2t-access": {
       "25": "https://www.earn2trade.com/purchase?plan=ACC25"
+    },
+    "fundedcore-core": {
+      "25": "https://fundedcore.uk/futures/#pricing",
+      "50": "https://fundedcore.uk/futures/#pricing",
+      "100": "https://fundedcore.uk/futures/#pricing",
+      "150": "https://fundedcore.uk/futures/#pricing"
+    },
+    "fundedcore-static": {
+      "25": "https://fundedcore.uk/futures/#pricing",
+      "50": "https://fundedcore.uk/futures/#pricing",
+      "100": "https://fundedcore.uk/futures/#pricing",
+      "150": "https://fundedcore.uk/futures/#pricing"
+    },
+    "fundedcore-daily": {
+      "25": "https://fundedcore.uk/futures/#pricing",
+      "50": "https://fundedcore.uk/futures/#pricing",
+      "100": "https://fundedcore.uk/futures/#pricing",
+      "150": "https://fundedcore.uk/futures/#pricing"
+    },
+    "fundedcore-direct": {
+      "25": "https://fundedcore.uk/futures/#pricing",
+      "50": "https://fundedcore.uk/futures/#pricing",
+      "100": "https://fundedcore.uk/futures/#pricing",
+      "150": "https://fundedcore.uk/futures/#pricing"
     }
   }
 }

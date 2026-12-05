@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-04T06:39:32Z",
-  "updated_label": "4 Dec 2026, 06:39 London",
+  "updated": "2026-12-05T06:45:00Z",
+  "updated_label": "5 Dec 2026, 06:45 London",
   "offers": [
     {
       "firm": "Apex Trader Funding",
@@ -46,7 +46,7 @@
       "ends": "2026-12-10",
       "src": "https://phidiaspropfirm.com/accounts",
       "via": "site",
-      "checked": "2026-12-04"
+      "checked": "2026-12-05"
     },
     {
       "firm": "FundedHero Futures",
@@ -101,11 +101,11 @@
       ],
       "code": "FFONE",
       "pct": 55,
-      "text": "December sale on TruTik: 55% off Prime, Premier+ and S2F with code FFONE (90% off Velocity)",
+      "text": "December sale on TruTik with code FFONE: 90% off your first 5 Velocity and S2F Payday (then 80%); 45% off your first 5 Prime, Premier+ and S2F (then 35%). Prime 50K $204 list to $112.20 monthly",
       "ends": null,
       "src": "https://fundedfamilyone.com",
       "via": "site",
-      "checked": "2026-12-04"
+      "checked": "2026-12-05"
     },
     {
       "firm": "TX3 Futures",
@@ -130,6 +130,21 @@
       "src": "https://fundedfuturesnetwork.com/",
       "via": "site",
       "checked": "2026-12-04"
+    },
+    {
+      "firm": "Alpha Futures",
+      "plans": [
+        "alpha-std",
+        "alpha-adv",
+        "alpha-direct"
+      ],
+      "code": "ALPHA50",
+      "pct": 50,
+      "text": "50% off the Standard, Direct and Advanced plans with code ALPHA50",
+      "ends": "2026-12-31",
+      "src": "https://x.com/Alpha_Futures_/status/2128838699014070286",
+      "via": "x",
+      "checked": "2026-12-05"
     },
     {
       "firm": "FundedNext Futures",
@@ -218,17 +233,6 @@
       "checked": "2026-12-04"
     },
     {
-      "firm": "Alpha Futures",
-      "plans": [],
-      "code": "DEC40",
-      "pct": 40,
-      "text": "40% off all accounts with code DEC40",
-      "ends": null,
-      "src": "https://alpha-futures.com/product/zero",
-      "via": "site",
-      "checked": "2026-12-04"
-    },
-    {
       "firm": "Aqua Futures (AquaFunded)",
       "plans": [
         "aqua-flex"
@@ -239,18 +243,7 @@
       "ends": null,
       "src": "https://x.com/AquaFunded/status/2128511441212776752",
       "via": "x",
-      "checked": "2026-12-04"
-    },
-    {
-      "firm": "Tradeify",
-      "plans": [],
-      "code": "FORTY",
-      "pct": 40,
-      "text": "40% off all accounts (Growth, Select, Lightning, Miami) with code FORTY, one use per trader, until 4 Dec 8:00 AM ET",
-      "ends": "2026-12-04",
-      "src": "https://x.com/Tradeify/status/2128580029038702831",
-      "via": "x",
-      "checked": "2026-12-04"
+      "checked": "2026-12-05"
     },
     {
       "firm": "Earn2Trade",
@@ -275,6 +268,19 @@
       "src": "https://futureify.com/",
       "via": "site",
       "checked": "2026-12-04"
+    },
+    {
+      "firm": "Alpha Futures",
+      "plans": [
+        "alpha-zero"
+      ],
+      "code": "ALPHA40",
+      "pct": 40,
+      "text": "40% off the Zero plan with code ALPHA40",
+      "ends": "2026-12-31",
+      "src": "https://x.com/Alpha_Futures_/status/2128838699014070286",
+      "via": "x",
+      "checked": "2026-12-05"
     },
     {
       "firm": "Aqua Futures (AquaFunded)",
@@ -355,7 +361,7 @@
       "ends": null,
       "src": "https://tradeify.co/",
       "via": "site",
-      "checked": "2026-12-04"
+      "checked": "2026-12-05"
     },
     {
       "firm": "Bizi Futures",
@@ -377,7 +383,7 @@
       "ends": null,
       "src": "https://x.com/GuardianFutures/status/2128476603806314993",
       "via": "x",
-      "checked": "2026-12-04"
+      "checked": "2026-12-05"
     },
     {
       "firm": "Phoenix Trader Funding",
