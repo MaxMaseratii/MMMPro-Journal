@@ -38,6 +38,7 @@
     '#fin .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}',
     '@media (max-width:1050px){#fin .g2{grid-template-columns:1fr}}',
     '#fin .ins{display:grid;gap:8px}',
+    '#fin .in1>:not(.dot){grid-column:2}',
     '#fin .in1{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:11px 12px;border:1px solid var(--rule);border-left:3px solid var(--jc);border-radius:5px;background:var(--well,rgba(2,8,12,.55))}',
     '#fin .in1 .dot{grid-row:1/3;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px "JetBrains Mono",monospace;color:var(--on-accent,#02131a);background:var(--jc)}',
     '#fin .in1 b{font-size:14.5px;color:var(--hi,#effcff)}#fin .in1 p{margin:0;font-size:13.5px;line-height:1.5;color:var(--body,#b8d3db)}',

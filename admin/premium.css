@@ -7,7 +7,7 @@
 html[data-skin=dark]{
   --paper:#0a0b0d; --sheet:#121317; --sheet2:#181a1f; --rule:rgba(255,255,255,.075); --rule2:rgba(255,255,255,.14);
   --ink:#f3f3f5; --mute:#9b9ca8; --faint:#6d6e7a; --hi:#ffffff; --body:#c9cad3;
-  --gold:#e2bf6b; --teal:#e2bf6b; --win:#3fcf8e; --amber:#e9a53d; --loss:#f06a6e; --in:#3fcf8e; --out:#f06a6e;
+  --gold:#e2bf6b; --win:#3fcf8e; --amber:#e9a53d; --loss:#f06a6e; --in:#3fcf8e; --out:#f06a6e;
   --jc:#e2bf6b; --jc-rgb:226 191 107; --jc-soft:rgba(226,191,107,.12); --jglow:none;
   --pri-bg:#e2bf6b; --pri-fg:#17130a; --on-accent:#17130a; --well:rgba(255,255,255,.03); --row:rgba(255,255,255,.035);
   --p-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 24px 48px -32px rgba(0,0,0,.9);
@@ -17,7 +17,7 @@ html[data-skin=dark]{
 html[data-skin=light]{
   --paper:#f4f3ef; --sheet:#ffffff; --sheet2:#f8f7f4; --rule:#e8e5de; --rule2:#d6d2c8;
   --ink:#15151a; --mute:#6b6b78; --faint:#9c9ca8; --hi:#0c0c10; --body:#3a3a45;
-  --gold:#15151a; --teal:#3451c6; --win:#0b8f63; --amber:#a86b12; --loss:#cf3a48; --in:#0b8f63; --out:#cf3a48;
+  --gold:#15151a; --win:#0b8f63; --amber:#a86b12; --loss:#cf3a48; --in:#0b8f63; --out:#cf3a48;
   --jc:#15151a; --jc-rgb:21 21 26; --jc-soft:rgba(21,21,26,.06); --jglow:none;
   --pri-bg:#15151a; --pri-fg:#ffffff; --on-accent:#ffffff; --well:#f8f7f4; --row:rgba(21,21,26,.035);
   --p-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 32px -22px rgba(20,20,30,.22);
@@ -160,3 +160,10 @@ html[data-skin=dark] #bxFab,html[data-skin=light] #bxFab{background:var(--pri-bg
 #skinSw button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;color:var(--mute)}
 #skinSw button:hover{color:var(--ink)}
 #skinSw button[aria-pressed=true]{background:var(--pri-bg,var(--jc));color:var(--pri-fg,#02131a)}
+
+/* links inside the admin only (the site's gold top bar keeps its own colours) */
+html[data-skin=dark] main.desk,html[data-skin=dark] .jv-pal{--teal:#e2bf6b}
+html[data-skin=light] main.desk,html[data-skin=light] .jv-pal{--teal:#3451c6}
+html[data-skin=light] .bx .chip,html[data-skin=light] .bx .q h3,html[data-skin=light] .bx .vs,html[data-skin=light] .bx .va span,html[data-skin=light] .bx .nav a i{filter:saturate(1.3) brightness(.68)}
+html[data-skin=dark] #tvx,html[data-skin=light] #tvx{color:var(--ink)}
+html[data-skin=dark] #fin .hscroll,html[data-skin=light] #fin .hscroll{border-radius:12px}

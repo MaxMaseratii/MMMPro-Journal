@@ -107,7 +107,7 @@
     '.bx .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}',
     '.bx .res{margin-top:12px;display:grid;gap:12px}.bx .res h4{margin:0 0 4px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f5c518}',
     '.bx .ansr{padding:12px 14px;border-radius:10px;border:1px solid rgba(245,197,24,.4);background:rgba(245,197,24,.05);white-space:pre-wrap;color:var(--hi,#eef6f9)}',
-    '#bxFab{position:fixed;right:18px;bottom:18px;z-index:60;font:700 13px system-ui;padding:11px 16px;border-radius:999px;border:0;background:var(--pri-bg,#3ee8ff);color:var(--pri-fg,#06222b);cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}#bxFab:hover{filter:brightness(1.1)}'
+    '#bxFab{position:fixed;left:18px;bottom:18px;z-index:60;font:700 13px system-ui;padding:11px 16px;border-radius:999px;border:0;background:var(--pri-bg,#3ee8ff);color:var(--pri-fg,#06222b);cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}#bxFab:hover{filter:brightness(1.1)}'
   ].join('');
 
   function user() { return window.MMM && window.MMM.user && window.MMM.user(); }
