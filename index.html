@@ -24,14 +24,14 @@
 <link rel="preconnect" href="https://i.ytimg.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/tw.css?v=20261108">
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205c">
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205d">
 <script>try{var t=localStorage.getItem('mmm.theme');if(t!=='light')t='dark';document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 /* ---- tokens: gold is kept for ONE job, the main action. Everything else is quiet. ---- */
-:root{--gold:#e2b23a;--gold-hi:#f0c659;--gold-ink:#1a1405;--r:14px;--max:1160px;
+:root{--gold:#d6a35c;--gold-hi:#e8c48f;--gold-ink:#140d03;--r:14px;--max:1160px;
   --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--serif:'Instrument Serif',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,monospace}
-html[data-theme=dark]{--bg:#16130f;--bg2:#1b1813;--card:#221e18;--card2:#2a251e;--line:rgba(255,240,214,.09);--line2:rgba(255,240,214,.17);
-  --ink:#f5f0e6;--body:#cbc3b4;--mute:#998f7e;--gold-text:#ecc35a;--good:#8fd19e;--shadow:0 24px 60px -24px rgba(0,0,0,.65);--glow:rgba(226,178,58,.11)}
+html[data-theme=dark]{--bg:#070707;--bg2:#0d0d0d;--card:#131313;--card2:#1a1a1a;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.17);
+  --ink:#f4f4f4;--body:#c2c2c2;--mute:#8e8e8e;--gold-text:#e8c48f;--good:#7fd6a0;--shadow:0 24px 60px -24px rgba(0,0,0,.8);--glow:rgba(214,163,92,.13)}
 html[data-theme=light]{--bg:#fbfaf7;--bg2:#f4f2ec;--card:#ffffff;--card2:#f7f5f0;--line:rgba(20,18,10,.09);--line2:rgba(20,18,10,.16);
   --ink:#14130f;--body:#4a4a44;--mute:#77766d;--gold-text:#8a6410;--good:#1f8a57;--shadow:0 24px 50px -28px rgba(40,30,0,.28);--glow:rgba(226,178,58,.16)}
 *{box-sizing:border-box}
@@ -54,8 +54,8 @@ section{padding:96px 0}
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 26px;border-radius:12px;font:700 16px/1 var(--font);border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s,border-color .15s;white-space:nowrap}
 .btn:active{transform:translateY(1px)}
-.btn-gold{background:var(--gold);color:var(--gold-ink)!important;box-shadow:0 10px 30px -12px rgba(226,178,58,.6)}
-.btn-gold:hover{background:var(--gold-hi)}
+.btn-gold{background:linear-gradient(100deg,#fae0bd 0%,#d6a35c 48%,#b8873f 100%);color:var(--gold-ink)!important;box-shadow:0 12px 32px -14px rgba(214,163,92,.7)}
+.btn-gold:hover{filter:brightness(1.07)}
 .btn-ghost{background:transparent;border-color:var(--line2);color:var(--ink)!important}
 .btn-ghost:hover{border-color:var(--ink)}
 .btn-sm{height:40px;padding:0 16px;font-size:14px;border-radius:10px}
@@ -346,8 +346,8 @@ section{padding:96px 0}
     <div class="reveal"><img src="/mmm-crest.png" alt="MMM crest" width="420" height="420" loading="lazy"></div>
     <div class="reveal">
       <p class="eyebrow"><b>Who teaches this</b></p>
-      <h2>A doctor's habit: <em>read first, then act.</em></h2>
-      <p>Max Maserati trained as a medical doctor and holds a Master in Public Health from the University of Tokyo. He brought the same habit to futures: look at the evidence on the chart before you make a call.</p>
+      <h2>A doctor's habit: <em>get the facts, practice, then act.</em></h2>
+      <p>Max Maserati trained as a medical doctor and holds a Master in Public Health from the University of Tokyo. He brought the same habit to futures. Read the chart. Get the facts. Practice the plan until it is second nature. Only then act.</p>
       <p>He trades NQ through prop firms, builds every MMM indicator himself in Pine Script, and tests each idea on years of data before it goes in front of you.</p>
       <div class="creds"><span class="chip">Topstep TV guest</span><span class="chip">60+ public TradingView scripts</span><span class="chip">Live on YouTube, Twitch, X</span></div>
     </div>
