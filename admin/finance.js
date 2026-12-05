@@ -294,7 +294,7 @@
 
 
   /* ---------- Prop firms: every pound in and out, by firm, year and month ---------- */
-  var FIRMS = [[/topstep|patak/i, 'Topstep'], [/fast ?track|\bftt\b/i, 'Fast Track Trading (FTT)'], [/apex/i, 'Apex Trader Funding'], [/phidias/i, 'Phidias'], [/my ?funded|mffu/i, 'MyFundedFutures'], [/tradeify/i, 'Tradeify'], [/tradeday/i, 'TradeDay'], [/take ?profit/i, 'Take Profit Trader'], [/funding ?ticks/i, 'FundingTicks'], [/lucid/i, 'Lucid Trading'], [/alpha ?futures/i, 'Alpha Futures'], [/bulenox/i, 'Bulenox'], [/earn2trade/i, 'Earn2Trade'], [/funded ?next/i, 'FundedNext'], [/top ?one/i, 'Top One Futures'], [/goat/i, 'GOAT Funded'], [/atlas ?funded/i, 'Atlas Funded'], [/rise/i, 'Rise (payout)']];
+  var FIRMS = [[/topstep|patak/i, 'Topstep'], [/fast ?track|\bftt\b/i, 'Fast Track Trading (FTT)'], [/apex/i, 'Apex Trader Funding'], [/phidias/i, 'Phidias'], [/my ?funded|mffu/i, 'MyFundedFutures'], [/tradeify/i, 'Tradeify'], [/tradeday/i, 'TradeDay'], [/take ?profit/i, 'Take Profit Trader'], [/funding ?ticks/i, 'FundingTicks'], [/lucid/i, 'Lucid Trading'], [/alpha ?futures/i, 'Alpha Futures'], [/bulenox/i, 'Bulenox'], [/earn2trade/i, 'Earn2Trade'], [/funded ?next/i, 'FundedNext'], [/top ?one/i, 'Top One Futures'], [/goat/i, 'GOAT Funded'], [/atlas ?funded/i, 'Atlas Funded'], [/the ?5ers/i, 'The5ers'], [/tick ?tick/i, 'Tick Tick Trader'], [/rise/i, 'Rise (payout)']];
   function firmOf(r) { var t = r.n + ' ' + (r.x || ''); for (var i = 0; i < FIRMS.length; i++) if (FIRMS[i][0].test(t)) return FIRMS[i][1]; return r.n; }
   var PF = { firm: '' };
   function propRows() { return D.rows.filter(function (r) { return !r.hidden && (r.cat === 'Prop firms' || (r.cat === 'Income' && r.it === 'Prop firm payouts')); }); }

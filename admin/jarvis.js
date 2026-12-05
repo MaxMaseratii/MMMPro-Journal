@@ -9,7 +9,7 @@
     crm: '/admin/crm.js?v=20261126k',
     haiti: '/admin/haiti.js?v=20261202a',
     mail: '/admin/mail.js?v=20261204h',
-    finance: '/admin/finance.js?v=20261205a',
+    finance: '/admin/finance.js?v=20261205b',
     strat: '/admin/strategy.js?v=20261203a',
     tv: '/admin/tv.js?v=20261203b',
     whop: '/admin/whop.js?v=' + V
