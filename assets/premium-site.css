@@ -7,13 +7,13 @@
 
 /* ---------- 1 tokens ---------- */
 :root{--mm-gold:#e2b23a;--mm-gold-hi:#f0c659;--mm-gold-ink:#1a1405;
-  --mm-bg:#0a0b0d;--mm-bg2:#0f1114;--mm-card:#14171b;--mm-card2:#191d22;--mm-line:rgba(255,255,255,.08);--mm-line2:rgba(255,255,255,.14);
-  --mm-ink:#f3f4f6;--mm-body:#b9bec7;--mm-mute:#868d98;--mm-gold-text:#e9bd4f;
+  --mm-bg:#16130f;--mm-bg2:#1b1813;--mm-card:#221e18;--mm-card2:#2a251e;--mm-line:rgba(255,240,214,.09);--mm-line2:rgba(255,240,214,.17);
+  --mm-ink:#f5f0e6;--mm-body:#cbc3b4;--mm-mute:#998f7e;--mm-gold-text:#ecc35a;--mm-sand:#d8c49a;--mm-sage:#8fd19e;--mm-clay:#ef8e7d;
   --mm-font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--mm-serif:'Instrument Serif',Georgia,serif;--mm-mono:'JetBrains Mono',ui-monospace,monospace}
 html[data-theme=light]{--mm-bg:#fbfaf7;--mm-bg2:#f4f2ec;--mm-card:#fff;--mm-card2:#f7f5f0;--mm-line:rgba(20,18,10,.09);--mm-line2:rgba(20,18,10,.16);
   --mm-ink:#14130f;--mm-body:#4a4a44;--mm-mute:#77766d;--mm-gold-text:#8a6410}
 /* the old brand variables, toned down, so every older page follows without being rewritten */
-html:root{--mmm-gold:#e2b23a;--mmm-gold-light:#f0c659;--mmm-black:#0a0b0d;--mmm-dark:#0f1114;--mmm-surface:#14171b;--mmm-tiffany:#5cc8c0;--mmm-tiffany-light:#7fd8d1}
+html:root{--mmm-gold:#e2b23a;--mmm-gold-light:#f0c659;--mmm-black:#16130f;--mmm-dark:#1b1813;--mmm-surface:#221e18;--mmm-tiffany:#d8c49a;--mmm-tiffany-light:#e6d6b3;--mmm-green:#8fd19e}
 
 /* ---------- 2 header ---------- */
 .mmh{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--mm-bg) 84%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--mm-line);font-family:var(--mm-font);color:var(--mm-body)}
@@ -83,18 +83,18 @@ html[data-theme=dark] .mmh .i-sun,html[data-theme=light] .mmh .i-moon{display:no
 
 /* ---------- 4 account box ---------- */
 #mmm-auth{font-family:var(--mm-font)}
-#mmm-auth>.relative{background:#14171b!important;border-color:rgba(255,255,255,.12)!important;border-radius:20px!important}
+#mmm-auth>.relative{background:#221e18!important;border-color:rgba(255,255,255,.12)!important;border-radius:20px!important}
 #mmm-auth .mmh-logo img{width:40px;height:40px;border-radius:10px;display:block}
-#mmm-auth input,#mmm-auth select{background:#0c0e11!important;border-color:rgba(255,255,255,.14)!important;border-radius:12px!important}
+#mmm-auth input,#mmm-auth select{background:#16130f!important;border-color:rgba(255,255,255,.14)!important;border-radius:12px!important}
 #mmm-auth input:focus,#mmm-auth select:focus{border-color:#e2b23a!important}
-#mmm-auth .tab[aria-selected=true]{background:#262b32!important;color:#fff!important}
+#mmm-auth .tab[aria-selected=true]{background:#3a3327!important;color:#fff!important}
 #mmm-auth-go{background:#e2b23a!important;background-image:none!important;color:#1a1405!important;border-radius:12px!important}
 #mmm-auth-go:hover{background:#f0c659!important}
 #mmm-dtb{display:none!important}
 
 /* ---------- 5 skin for the older pages ---------- */
 /* 5a pages built on the "Barlow" kit (indicators, strategy book, prop firms, free tools): html carries data-skin="b" */
-html[data-skin=b]:root{--display:'Inter',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--gold:#e2b23a;--gold2:#e9bd4f;--bg:#0a0b0d;--panel:#14171b;--panel2:#0f1114;--row:#191d22;--line:#23272e;--line2:#333942;--fg:#eceef1;--mute:#979ea9}
+html[data-skin=b]:root{--display:'Inter',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--gold:#e2b23a;--gold2:#ecc35a;--bg:#16130f;--panel:#221e18;--panel2:#1b1813;--row:#2a251e;--row2:#241f19;--line:#322c23;--line2:#473f32;--fg:#f1ebdf;--mute:#a59b89;--faint:#7d7465;--teal:#d8c49a;--up:#8fd19e;--dn:#ef8e7d;--g:#1d2d21;--r:#34201b;--y:#33290f}
 html[data-skin=b] body{line-height:1.55}
 html[data-skin=b] :is(h1,h2,h3,h4){text-transform:none!important;letter-spacing:-.02em!important;font-family:var(--mm-font)!important}
 html[data-skin=b] :is(h1,h2){color:var(--mm-ink)!important;line-height:1.08!important}
@@ -112,5 +112,10 @@ html[data-skin=b] .btn-ghost:hover{border-color:var(--mm-ink)!important}
 .crown-badge{border-width:1px!important;border-color:var(--mm-line2)!important}
 /* 5c app pages (backtests desk): same paper, same type, calmer gold */
 html:root{--mag:#e2b23a;--f-ui:'Inter',system-ui,sans-serif}
+html:root:not([data-theme]):not([data-skin]){--bg:#16130f;--panel:#1f1b16;--head:#221e18;--neutral:#221e18;--fg:#f1ebdf;--muted:#a59b89;--line:#342e25;--teal:#d8c49a;--teal-soft:#2c271d;--mag-soft:#33290f;--sel:#3a3115;--good:#8fd19e;--good-bg:#1f3024;--good-bg2:#1b261e;--bad:#ef8e7d;--bad-bg:#3a241f;--bad-bg2:#2a1e1a;--warn:#e9b455;--warn-bg:#33290f}
 /* 5d small leftovers */
 html[data-skin=b] :is(a,button)[class*=offer],html[data-skin=b] .tabs button{border-radius:10px}
+
+/* 5e warm paper for the Tailwind pages + no cold teal anywhere */
+.teal-text{background-image:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--mm-sand)!important}
+html:not([data-theme=light]) body.text-white,html:not([data-theme=light]) body.bg-black{background:var(--mm-bg)!important}

@@ -85,7 +85,7 @@
     '.mmm-lang-m select{background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;padding:8px 10px}'
   ].join('\n');
   document.head.appendChild(css);
-  if (!document.querySelector('link[href*="premium-site.css"]')) { var pl = document.createElement('link'); pl.rel = 'stylesheet'; pl.href = '/assets/premium-site.css?v=20261205a'; document.head.appendChild(pl); }
+  if (!document.querySelector('link[href*="premium-site.css"]')) { var pl = document.createElement('link'); pl.rel = 'stylesheet'; pl.href = '/assets/premium-site.css?v=20261205c'; document.head.appendChild(pl); }
 
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function here(href) {

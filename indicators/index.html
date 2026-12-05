@@ -25,7 +25,7 @@
    → the five order-flow engines (switcher, interactive staircase, what you see on the chart) → which one fits you → try it. */
 :root{
   --bg:#07080a; --panel:#0f1114; --panel2:#0b0d10; --row:#14171b; --row2:#101317; --line:#252a31; --line2:#323942;
-  --fg:#d9dde3; --mute:#8f97a1; --faint:#5f6873; --gold:#e1b31a; --gold2:#f2cf5b; --teal:#4fd1c5; --up:#3ddc97; --dn:#ff5c6c;
+  --fg:#d9dde3; --mute:#8f97a1; --faint:#5f6873; --gold:#e1b31a; --gold2:#f2cf5b; --teal:#d8c49a; --up:#3ddc97; --dn:#ff5c6c;
   --bu:#d7ffb2; --be:#c86bd6;
   --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
   color-scheme:dark;
@@ -43,7 +43,7 @@ a{color:inherit}
 .sec h3{font-family:var(--display);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:20px;color:var(--fg);margin:0 0 6px}
 
 /* hero */
-.hero{border-bottom:1px solid var(--line);background:radial-gradient(1200px 400px at 85% -10%,rgba(79,209,197,.10),transparent 60%),radial-gradient(900px 400px at 0% 0%,rgba(225,179,26,.08),transparent 60%)}
+.hero{border-bottom:1px solid var(--line);background:radial-gradient(1200px 400px at 85% -10%,rgba(216,196,154,.10),transparent 60%),radial-gradient(900px 400px at 0% 0%,rgba(225,179,26,.08),transparent 60%)}
 .hero .desk{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-block:56px 48px;align-items:center}
 .hero h1{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--fg);font-size:clamp(40px,5.6vw,70px);line-height:.98;margin:12px 0 16px;text-wrap:balance}
 .hero h1 em{font-style:normal;color:var(--gold)}
@@ -126,7 +126,7 @@ ol.how li b{color:var(--fg)}
 .best{margin:0;font-size:15px;color:var(--mute);line-height:1.5} .best b{color:var(--fg)}
 .dia{background:var(--panel2);border:1px solid var(--line);overflow-x:auto}
 .dia svg{display:block;width:100%;min-width:440px;height:auto}
-.dia .bx{fill:rgba(79,209,197,.09);stroke:rgba(79,209,197,.55)} .dia .lv{stroke:var(--teal);stroke-width:1.2;stroke-dasharray:4 3} .dia .lvm{stroke:var(--line2);stroke-width:1;stroke-dasharray:3 4}
+.dia .bx{fill:rgba(216,196,154,.09);stroke:rgba(216,196,154,.55)} .dia .lv{stroke:var(--teal);stroke-width:1.2;stroke-dasharray:4 3} .dia .lvm{stroke:var(--line2);stroke-width:1;stroke-dasharray:3 4}
 .dia .ln{fill:none;stroke:var(--fg);stroke-width:2;stroke-linejoin:round}
 .dia text{font:500 12px var(--mono)} .dia .mg{fill:var(--ec)} .dia .tl{fill:var(--teal)} .dia .mut{fill:var(--mute)}
 .dinfo{border:2px solid var(--ec);background:color-mix(in srgb,var(--ec) 9%,transparent);padding:10px 14px;min-height:58px;box-shadow:0 0 22px -8px var(--ec)}
@@ -258,7 +258,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
 </style>
 <link rel="stylesheet" href="/assets/tw.css?v=20261108">
 <script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="trading"></script>
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205a">
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205c">
 </head>
 <body>
 <div id="mmm-header"></div>
@@ -283,7 +283,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
         <text x="340" y="208" fill="#d7ffb2" font-family="IBM Plex Mono,monospace" font-size="11">H4 MMCB box</text>
         <line x1="150" x2="470" y1="72" y2="72" stroke="#3ddc97" stroke-width="1.5" stroke-dasharray="6 4"/><text x="404" y="66" fill="#3ddc97" font-family="IBM Plex Mono,monospace" font-size="11">BuBC+ H1H TGT</text>
         <line x1="150" x2="470" y1="214" y2="214" stroke="#ff5c6c" stroke-width="1.5"/><text x="420" y="230" fill="#ff5c6c" font-family="IBM Plex Mono,monospace" font-size="11">H1L protected</text>
-        <rect x="24" y="230" width="100" height="36" fill="rgba(79,209,197,.10)" stroke="rgba(79,209,197,.6)"/><text x="28" y="282" fill="#4fd1c5" font-family="IBM Plex Mono,monospace" font-size="11">T1 · eBlock</text>
+        <rect x="24" y="230" width="100" height="36" fill="rgba(216,196,154,.10)" stroke="rgba(216,196,154,.6)"/><text x="28" y="282" fill="#d8c49a" font-family="IBM Plex Mono,monospace" font-size="11">T1 · eBlock</text>
         <g stroke-width="1.6">
           <line x1="40" x2="40" y1="150" y2="200" stroke="#ff5c6c"/><rect x="33" y="156" width="14" height="36" fill="#ff5c6c"/>
           <line x1="64" x2="64" y1="186" y2="240" stroke="#ff5c6c"/><rect x="57" y="192" width="14" height="38" fill="#ff5c6c"/>
@@ -301,7 +301,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
         </g>
         <text x="200" y="124" fill="#e1b31a" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="600">CDL</text>
         <text x="268" y="92" fill="#e1b31a" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="600">LD1</text>
-        <rect x="246" y="140" width="40" height="18" fill="rgba(79,209,197,.08)" stroke="rgba(79,209,197,.45)" stroke-dasharray="3 3"/><text x="290" y="160" fill="#4fd1c5" font-family="IBM Plex Mono,monospace" font-size="10">P1 → T2</text>
+        <rect x="246" y="140" width="40" height="18" fill="rgba(216,196,154,.08)" stroke="rgba(216,196,154,.45)" stroke-dasharray="3 3"/><text x="290" y="160" fill="#d8c49a" font-family="IBM Plex Mono,monospace" font-size="10">P1 → T2</text>
         <text x="24" y="316" fill="#8f97a1" font-family="Barlow,sans-serif" font-size="12">Drawing: candle bias, flip (CDL), continuation (LD), origin zones.</text>
       </svg>
     </div>
@@ -599,7 +599,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
     var zA = bearS ? 0 : (half ? 50 : 75), zB = bearS ? (half ? 50 : 25) : 100;
     s += '<rect x="' + (lx + 2) + '" y="' + Yp(lo + (hi - lo) * zB / 100) + '" width="20" height="' + (Yp(lo + (hi - lo) * zA / 100) - Yp(lo + (hi - lo) * zB / 100)) + '" fill="rgba(225,179,26,.22)" stroke="rgba(225,179,26,.6)"/>';
     s += '<text x="' + (lx + 12) + '" y="' + (Yp(lo + (hi - lo) * (zA + zB) / 200) + 4) + '" text-anchor="middle" fill="#e1b31a" ' + M + ' font-size="11" font-weight="700">+</text>';
-    [[0, 'XD 0'], [25, 'MD 25'], [50, 'BAL 50'], [75, 'MP 75'], [100, 'XP 100']].forEach(function (q) { var py = Yp(lo + (hi - lo) * q[0] / 100); s += '<line x1="' + lx + '" x2="' + (lx + 24) + '" y1="' + py + '" y2="' + py + '" stroke="#4fd1c5"/><text x="' + (lx + 28) + '" y="' + (py + 4) + '" fill="#4fd1c5" ' + M + ' font-size="10" paint-order="stroke" stroke="#0b0d10" stroke-width="3">' + q[1] + '</text>'; });
+    [[0, 'XD 0'], [25, 'MD 25'], [50, 'BAL 50'], [75, 'MP 75'], [100, 'XP 100']].forEach(function (q) { var py = Yp(lo + (hi - lo) * q[0] / 100); s += '<line x1="' + lx + '" x2="' + (lx + 24) + '" y1="' + py + '" y2="' + py + '" stroke="#d8c49a"/><text x="' + (lx + 28) + '" y="' + (py + 4) + '" fill="#d8c49a" ' + M + ' font-size="10" paint-order="stroke" stroke="#0b0d10" stroke-width="3">' + q[1] + '</text>'; });
     s += '<circle cx="' + (lx + 12) + '" cy="' + Yp(c) + '" r="4.5" fill="#fff" stroke="#e1b31a" stroke-width="2"/>';
     if (!box) s += '<text x="' + (x1 - 26) + '" y="' + (Yp(c) + (up ? -8 : 16)) + '" text-anchor="end" fill="#e1b31a" ' + M + ' font-size="11">close ' + pct + '%</text>';
     else s += '<text x="262" y="' + (up ? Yp(hi) - 20 : Yp(lo) + 16) + '" text-anchor="middle" fill="#e1b31a" ' + M + ' font-size="11" paint-order="stroke" stroke="#0b0d10" stroke-width="3">close ' + pct + '%</text>';
@@ -644,7 +644,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
       row('takes the TGT', r[1], '#3ddc97') +
       row('takes the TGT before the protected end' + sup, r[2], '#3ddc97') +
       row('takes the protected end', r[3], '#ff5c6c') +
-      row('comes back to the 50% before the TGT' + sup, r[4], '#4fd1c5') +
+      row('comes back to the 50% before the TGT' + sup, r[4], '#d8c49a') +
       '<div class="lab" style="margin-top:4px">It closes as…</div>' +
       row('a BC on the lean side', r[5], '#3ddc97') +
       row('a BC on the other side', r[6], '#ff5c6c') +
@@ -655,8 +655,8 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
   function wickHTML() {
     var sh = shape(), rg = sh.hi - sh.lo, tw = Math.round((sh.hi - Math.max(sh.o, sh.c)) / rg * 100), bwk = Math.round((Math.min(sh.o, sh.c) - sh.lo) / rg * 100), bd = 100 - tw - bwk;
     var w = CB[cbKey].wick; if (cbSide === 'be') w = swapSide(w);
-    return '<div class="wk"><div class="lab">Wick strength (share of the range)</div><div class="bar" aria-hidden="true"><i style="width:' + tw + '%;background:#ff9e57"></i><i style="width:' + bd + '%;background:' + (sh.c >= sh.o ? '#3ddc97' : '#ff5c6c') + '"></i><i style="width:' + bwk + '%;background:#4fd1c5"></i></div>' +
-      '<div class="lg"><span><b style="background:#ff9e57"></b>top wick ' + tw + '%</span><span><b style="background:' + (sh.c >= sh.o ? '#3ddc97' : '#ff5c6c') + '"></b>body ' + bd + '%</span><span><b style="background:#4fd1c5"></b>bottom wick ' + bwk + '%</span></div>' +
+    return '<div class="wk"><div class="lab">Wick strength (share of the range)</div><div class="bar" aria-hidden="true"><i style="width:' + tw + '%;background:#ff9e57"></i><i style="width:' + bd + '%;background:' + (sh.c >= sh.o ? '#3ddc97' : '#ff5c6c') + '"></i><i style="width:' + bwk + '%;background:#d8c49a"></i></div>' +
+      '<div class="lg"><span><b style="background:#ff9e57"></b>top wick ' + tw + '%</span><span><b style="background:' + (sh.c >= sh.o ? '#3ddc97' : '#ff5c6c') + '"></b>body ' + bd + '%</span><span><b style="background:#d8c49a"></b>bottom wick ' + bwk + '%</span></div>' +
       '<p style="margin:0;color:#d4dae0;line-height:1.5">' + esc(w) + '</p></div>';
   }
   function cbPaint(flash) {
@@ -714,11 +714,11 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
     var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="MMM chain: swing, BC, gap, NBC, expander block, balance zone, fair value area, break, retest. Tap a point.">';
     var z = function (x0, x1, a, b, f, st, da) { var y0 = Math.min(Y(a), Y(b)), y1 = Math.max(Y(a), Y(b)); return '<rect x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '" fill="' + f + '" stroke="' + st + '"' + (da ? ' stroke-dasharray="' + da + '"' : '') + ' stroke-width="' + (CHK === arguments[7] ? 2.2 : 1.1) + '"/>'; };
     s += z(X(4) - 13, X(7) + 13, 54, 76, 'rgba(61,220,151,.05)', 'rgba(61,220,151,.75)', '5 3', 'block');
-    s += z(X(5) - 11, X(7) + 11, 64, 72, 'rgba(79,209,197,.16)', 'rgba(79,209,197,.7)', '', 'balance');
+    s += z(X(5) - 11, X(7) + 11, 64, 72, 'rgba(216,196,154,.16)', 'rgba(216,196,154,.7)', '', 'balance');
     s += z(X(5) - 11, 432, 60, 72, 'rgba(200,107,214,.16)', 'rgba(200,107,214,.85)', '', 'fva');
     s += z(X(3) + 10, X(5) + 10, 56, 62, 'rgba(225,179,26,.28)', 'rgba(225,179,26,.8)', '2 2', 'gap');
     s += '<line x1="' + X(2) + '" x2="432" y1="' + Y(36) + '" y2="' + Y(36) + '" stroke="#5f6873" stroke-dasharray="3 4"/>';
-    s += '<line x1="' + (X(7) + 13) + '" x2="436" y1="' + Y(76) + '" y2="' + Y(76) + '" stroke="rgba(61,220,151,.5)" stroke-dasharray="2 3"/><line x1="' + (X(7) + 11) + '" x2="436" y1="' + Y(68) + '" y2="' + Y(68) + '" stroke="rgba(79,209,197,.5)" stroke-dasharray="2 3"/>';
+    s += '<line x1="' + (X(7) + 13) + '" x2="436" y1="' + Y(76) + '" y2="' + Y(76) + '" stroke="rgba(61,220,151,.5)" stroke-dasharray="2 3"/><line x1="' + (X(7) + 11) + '" x2="436" y1="' + Y(68) + '" y2="' + Y(68) + '" stroke="rgba(216,196,154,.5)" stroke-dasharray="2 3"/>';
     CHC.forEach(function (c, i) {
       var o = P(c[0]), cl = P(c[3]), up = cl >= o, col = up ? '#3ddc97' : '#ff5c6c', x = X(i);
       s += '<line x1="' + x + '" x2="' + x + '" y1="' + Y(c[1]) + '" y2="' + Y(c[2]) + '" stroke="' + col + '" stroke-width="1.5"/><rect x="' + (x - 9) + '" y="' + Math.min(Y(c[0]), Y(c[3])) + '" width="18" height="' + Math.max(2, Math.abs(Y(c[0]) - Y(c[3]))) + '" fill="' + col + '"/>';
@@ -757,7 +757,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
       how: ['Every closed candle is checked. A <b>body close</b> (BC) past the previous high or low = <b>urgency</b>: one side took everything on offer and price expanded. In the trend direction it is momentum control (MC).', 'When the next candle leaves a gap behind it (a 3-candle gap), the close upgrades to a <b>GMC</b> = <b>extreme urgency</b>: one side was in such a hurry it left price the other side never traded.', 'A candle that closes back inside (an <b>NBC</b>) is <b>negotiation</b>: the market rests and lets the other side fill the urgent orders. Those NBC areas are where price comes back to reload.', 'A counter-trend close is a pullback (MP#). The close that restarts the trend is a resumption (MCR#), and it becomes the next origin <b>T#</b>.', 'A close through the last T# is the <b>flip</b> (CDLc / CDSc). A close past the numbered pullback is the <b>continuation</b> (LDc / SDc).', 'Each flip leaves an <b>eBlock</b>, each continuation an <b>iBlock</b>: the zones where the winners started their push.'],
       see: [['BC / NBC', 'Body close = urgency, price expands. NBC = negotiation, price rests inside while the other side fills the orders.'], ['MC / GMC', 'The raw trend body close, and the gap-confirmed one: c1 → c2 body close → c3 leaves a void.'], ['MP# / GMP#', 'Pullbacks: a counter-trend body close (raw / gap-confirmed).'], ['MCR# / GMCR#', 'Resumptions after the pullback. They become the next T#.'], ['BuPO4 / BePO4 T#', 'The origin of each leg. T1 from a flip, T2+ from a continuation.'], ['CDLc / CDSc', 'Flips: a close through the last T#.'], ['LDc / SDc', 'Continuations: a close past the numbered pullback.'], ['eBlock / iBlock', 'Zones behind flips (T1) and continuations (T2+).'], ['Urgency lines', 'The edge a gap must clear. Crossed out when price trades back through.']],
       best: 'precise, early entries on lower timeframes, and traders who want to see every change in control.' },
-    s: { name: 'MMM Pro', letter: 'S', full: 'Swing OrderFlow', color: '#4fd1c5', L: 's',
+    s: { name: 'MMM Pro', letter: 'S', full: 'Swing OrderFlow', color: '#d8c49a', L: 's',
       idea: 'Reads the turning points. In MMM a swing is made by a body close that flips the urgency: sellers were in a hurry (BeBCs), then a BuBC closes above the candle before it. The urgency flipped to the buyers, and the low before that flip is the swing low. That turning point is where the losing side last defended. MMM Pro S watches every swing and waits for a body close through one.',
       how: ['A swing is born from a <b>BC flip</b>: the first body close the other way after a run of body closes. The high or low before the flip is marked (sh / sl). The swings that start a leg become the <b>PO4</b> origins.', 'A wick through a swing is a <b>sweep</b>: the orders were taken, but the market refused the new price. A close through it is a <b>break</b>: the defenders were absorbed.', 'Every break is graded by the order flow behind it: how much volume came in and whether delta (aggressive buying minus selling) agreed.', 'Flips (CDLs / CDSs) and continuations (LDs / SDs) build the swing staircase.'],
       see: [['sh / sl → PO4', 'Swing highs and lows. The ones that start a leg become PO4s.'], ['CDLs / CDSs · LDs / SDs', 'Flips and continuations of the swing structure.'], ['Stars ★', 'Break quality 1–4 from volume, delta and an accelerator candle.'], ['SWP+', 'Strong sweep: a wick takes a swing and closes back, with strong volume pushing back.'], ['BuAx / BeAx', 'Accelerator candles: big range + delta + strong volume.'], ['UOG / UDG / ULG', 'Unfair opening, distribution and liquidity gaps.'], ['News dots', 'High / medium / low impact news, 15 or 30 minutes before.']],
