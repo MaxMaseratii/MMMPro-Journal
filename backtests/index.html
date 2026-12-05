@@ -231,7 +231,7 @@ table.g tbody tr:hover td{background:var(--sel)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="trading"></script>
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205f">
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205g">
 </head>
 <body>
 
@@ -723,7 +723,7 @@ function stairSVG(e){
  const path='M20,232 L45,210 L60,224 L80,190 L100,200 L118,160 L132,176 L146,164 L160,180 L174,168 L190,128 L214,112 L232,128 L246,118 L262,132 L276,120 L292,84 L316,70 L332,86 L346,76 L362,90 L376,78 L392,46 L430,26';
  const boxes=[[124,158,58,26],[226,110,58,26],[326,68,58,26]];
  const nodes=[['flip',62,226,'CDL'+L,1],['T1',45,210,'T1',0],['P1',182,158,'P1',2],['LD1',190,128,'LD'+L+'1',1],['R1',124,184,'R1 → T2',3],['P2',284,110,'P2',2],['LD2',292,84,'LD'+L+'2 ★',1],['R2',226,136,'R2 → T3',3],['LD3',392,46,'LD'+L+'3',1]];
- let s=`<svg viewBox="0 0 470 250" width="470" height="250" role="img" aria-label="MMM trend staircase: flip, pullback boxes, continuations">`;
+ let s=`<svg class="bu" viewBox="0 0 470 250" width="470" height="250" role="img" aria-label="MMM trend staircase: flip, pullback boxes, continuations">`;
  boxes.forEach(b=>s+=`<rect class="bx" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/>`);
  s+=`<line class="lvm" x1="45" x2="460" y1="210" y2="210"/><line class="lv" x1="124" x2="200" y1="158" y2="158"/><line class="lvm" x1="124" x2="460" y1="184" y2="184"/><line class="lv" x1="226" x2="300" y1="110" y2="110"/><line class="lvm" x1="226" x2="460" y1="136" y2="136"/><line class="lv" x1="326" x2="400" y1="68" y2="68"/>`;
  s+=`<path class="ln" d="${path}"/>`;
@@ -1897,9 +1897,9 @@ show(TABS.some(t=>t.id===start)?start:'start');
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id===h))show(h)});
 
 </script>
-<script src="/backtests/ux.js?v=20261205d"></script>
+<script src="/backtests/ux.js?v=20261205g"></script>
 <script src="/i18n.js"></script>
 <script src="/assets/nav.js"></script>
-<script src="/assets/topbar.js" defer></script>
+<script src="/assets/topbar.js?v=20261205g" defer></script>
 </body>
 </html>

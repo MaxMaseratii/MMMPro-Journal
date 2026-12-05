@@ -68,7 +68,7 @@
   ].join('\n');
   document.head.appendChild(css);
 
-  var CROWN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="hsl(45,100%,55%)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7Zm3 15h14"/></svg>';
+  var CROWN = '<img src="/logo-icon-192.png" alt="Max Maserati" width="34" height="34" style="width:100%;height:100%;border-radius:8px;display:block;object-fit:cover">';
 
   function mount() {
     var zone = document.createElement('div'); zone.id = 'mmm-tb-zone'; zone.setAttribute('aria-hidden', 'true');

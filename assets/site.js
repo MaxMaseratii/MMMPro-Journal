@@ -44,7 +44,7 @@
     ['X', 'https://x.com/Emaxmaserati'],
     ['Facebook', 'https://www.facebook.com/MaxMaserati']
   ];
-  var CROWN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="var(--mmm-gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7Zm3 15h14"/></svg>';
+  var CROWN = '<img src="/logo-icon-192.png" alt="Max Maserati" width="34" height="34" style="width:100%;height:100%;border-radius:8px;display:block;object-fit:cover">';
 
   /* ---------- shared style (brand tokens + the few things Tailwind does not cover) ---------- */
   var css = document.createElement('style');
@@ -52,7 +52,7 @@
     ':root{--mmm-black:hsl(0,0%,4%);--mmm-dark:hsl(0,0%,9%);--mmm-surface:hsl(0,0%,12%);--mmm-gold:hsl(45,100%,55%);--mmm-gold-light:hsl(45,100%,65%);--mmm-tiffany:hsl(180,70%,55%);--mmm-tiffany-light:hsl(180,80%,65%);--mmm-green:hsl(142,76%,36%);--mmm-red:hsl(0,72%,60%)}',
     '.gold-text{background-image:linear-gradient(90deg,var(--mmm-gold),var(--mmm-gold-light));-webkit-background-clip:text;background-clip:text;color:transparent}',
     '.teal-text{background-image:linear-gradient(90deg,var(--mmm-tiffany),var(--mmm-tiffany-light));-webkit-background-clip:text;background-clip:text;color:transparent}',
-    '.crown-badge{background:var(--mmm-black);border:2px solid var(--mmm-tiffany)}',
+    '.crown-badge{background:var(--mmm-black);border:0;overflow:hidden}',
     '.mmm-nav a.active{color:#000;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}',
     '#mmm-auth input{background:#0b0b0b;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:11px 12px;width:100%;color:#fff;outline:none}',
     '#mmm-auth input:focus{border-color:var(--mmm-tiffany)}',
@@ -85,7 +85,7 @@
     '.mmm-lang-m select{background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;padding:8px 10px}'
   ].join('\n');
   document.head.appendChild(css);
-  if (!document.querySelector('link[href*="premium-site.css"]')) { var pl = document.createElement('link'); pl.rel = 'stylesheet'; pl.href = '/assets/premium-site.css?v=20261205f'; document.head.appendChild(pl); }
+  if (!document.querySelector('link[href*="premium-site.css"]')) { var pl = document.createElement('link'); pl.rel = 'stylesheet'; pl.href = '/assets/premium-site.css?v=20261205g'; document.head.appendChild(pl); }
 
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function here(href) {

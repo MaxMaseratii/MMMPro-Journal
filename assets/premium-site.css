@@ -122,3 +122,11 @@ html:not([data-theme=light]) body.text-white,html:not([data-theme=light]) body.b
 
 /* 5f clearer highlight: the chosen tab / chip is champagne with dark text */
 html[data-skin=b] :is(.on,.active,[aria-selected=true]):is(button,a):not(.mmh *):not(.mmf *):not(.f){background:var(--mm-gold-hi)!important;color:#140d03!important;border-color:var(--mm-gold-hi)!important}
+
+/* ---------- pictures explain: they keep meaning colours (green = up / with the trend, red = down), never the brand gold ---------- */
+html:root .dia{--teal:#7fd6a0;--teal-soft:rgba(127,214,160,.13);--mag:#f08a7a;--mag-soft:rgba(240,138,122,.13);--ec:#7fd6a0!important}
+html:root .dia svg.bu{--mag:#7fd6a0;--ec:#7fd6a0}
+html:root .dia svg.be{--teal:#f08a7a;--mag:#f08a7a;--ec:#f08a7a}
+html:root .dia svg.bu .tl,html:root .dia svg.be .tl{fill:#a9b6cc}
+html:root .dia .bx{fill:rgba(169,182,204,.10);stroke:rgba(169,182,204,.5)}
+html:root .dia .lv{stroke:var(--teal)}

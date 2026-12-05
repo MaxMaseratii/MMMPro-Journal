@@ -16,8 +16,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/tw.css?v=20261108">
 <script src="/assets/nav.js"></script>
-<script src="/assets/site.js?v=20261205f" defer></script>
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205f">
+<script src="/assets/site.js?v=20261205g" defer></script>
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205g">
 </head>
 <body>
 <div id="mmm-header"></div>
@@ -88,10 +88,15 @@ code{font:500 12.5px var(--mono);background:var(--row);border:1px solid var(--li
 .note{font-size:12.5px;color:var(--mute);border-left:2px solid var(--line2);padding-left:11px;margin-top:12px}
 .warn{background:var(--y);border:1px solid #5a4a10;border-radius:8px;padding:12px 14px;font-size:13px}
 footer{color:var(--faint);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+.next{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.next .nx{font:600 13.5px var(--body);border-radius:9px;padding:10px 14px;border:1px solid var(--line2);background:transparent;color:var(--fg);text-decoration:none;cursor:pointer}
+.next .nx:hover{border-color:var(--gold);color:var(--gold2)}
+.next .nx.go{background:var(--gold2);border-color:var(--gold2);color:#140d03;font-weight:700}
+.next .nxm{font:400 12.5px var(--body);color:var(--mute)}
 </style>
 <div class="desk">
 <header>
-  <div class="kicker">MMM V.I.P · Game Plan Builder</div>
+  <div class="kicker">MMM · Game Plan Builder</div>
   <h1>Three questions. One plan.</h1>
   <p>Answer three things and this page tells you exactly which indicator to load, which setups to tick, how many contracts to trade, and what to expect. Every number comes from one test on real NQ 1-minute candles with your own day rules switched on.</p>
   <div class="chips"><span id="cTest"></span><span>1 trade at a time</span><span>Max 3 trades a day</span><span>Stop at 2 wins or 2 losses</span><span>1 pt cost a trade</span></div>
@@ -152,6 +157,12 @@ footer{color:var(--faint);font-size:12px;border-top:1px solid var(--line);paddin
       <span class="pill" id="vPill">PLAN</span>
       <h3 id="vTitle"></h3>
       <p id="vLine"></p>
+      <div class="next" id="vNext">
+        <button type="button" id="toJournal" class="nx go">Send this plan to my journal</button>
+        <a class="nx" id="toSize" href="/tools/safe-size/">Check my safe size</a>
+        <a class="nx" href="/tools/prop-scale/">Plan more accounts</a>
+        <span id="toMsg" class="nxm"></span>
+      </div>
     </div>
 
     <section class="panel sec">
@@ -383,6 +394,26 @@ function group(id, key, cast){
     render();
   });
 }
+/* ---------- the plan travels: to the journal (saved on this device) and to the calculator ---------- */
+function planOut(){
+  var x = pick(), p = x.p, cs = codes(x), m = D.mkt[S.mkt], pr = S.risk === 0.10 ? p.p10 : p.p75;
+  return { ts: Date.now(), title: $('vTitle').textContent, dd: S.dd, mkt: S.mkt, time: S.time, goal: S.goal, riskPct: S.risk, edge: x.src === 'edge' ? 1 : 0,
+    indicator: x.src === 'edge' ? 'MMM One + MMM Pro Edge' : 'MMM One',
+    rules: { maxTrades: 3, stopWins: 2, stopLosses: 2 },
+    stats: { n: p.n, WR: p.WR, avgRR: p.avgRR, PF: p.PF, t: p.t, pass: pr[0] },
+    sets: cs.map(function(c){ var i = info(c) || [], sp = stopPts(c), q = sp === null ? null : qty(sp);
+      return { code: c, label: isEdge(c) ? c : 'MMM.' + c.slice(1), when: i[0] || '', tf: i[1] || '', stop: sp === null ? 'follows structure' : sp + ' pts', target: i[3] || '',
+               size: q === null ? 'sized live' : q + ' ' + S.mkt, rule: i[4] || '' }; }) };
+}
+$('toJournal').addEventListener('click', function(){
+  try { localStorage.setItem('mmm-gameplan', JSON.stringify(planOut())); } catch (e) { $('toMsg').textContent = 'Could not save on this device.'; return; }
+  $('toMsg').textContent = 'Saved. Opening your journal…';
+  setTimeout(function(){ location.href = '/journal/#strategy'; }, 500);
+});
+$('toSize').addEventListener('click', function(){
+  var m = D.mkt[S.mkt], st = null; codes(pick()).forEach(function(c){ var sp = stopPts(c); if (sp !== null && (st === null || sp > st)) st = sp; });
+  this.href = '/tools/safe-size/?dd=' + S.dd + '&pv=' + m.pv + '&cost=' + m.cost + (st !== null ? '&stop=' + st : '') + '&wr=' + Math.round(pick().p.WR) + '&lday=2&from=builder';
+});
 group('qTime','time'); group('qGoal','goal'); group('qEdge','edge', Number);
 ['r75','r10'].forEach(function(id){
   $(id).addEventListener('click', function(){

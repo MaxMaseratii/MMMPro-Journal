@@ -1584,7 +1584,7 @@ const DAY_RULE_PRESETS = [
   { key: 'one', label: 'One and done', maxTrades: 1, stopWins: 1, stopLosses: 1 },
   { key: 'active', label: 'Active day', maxTrades: 5, stopWins: 3, stopLosses: 2 },
 ];
-const RULE_INDICATORS = ['MMM Pro c', 'MMM Pro s', 'MMM Pro x', 'MMM Pro f', 'MMM Pro Edge', 'MMM One', 'MMM Pro Plus', 'Other'];
+const RULE_INDICATORS = ['MMM One', 'MMM One + MMM Pro Edge', 'MMM Pro Edge', 'MMM Pro c', 'MMM Pro s', 'MMM Pro x', 'MMM Pro f', 'MMM Pro Plus', 'Other'];
 const getDayRules = function(account) {
   const r = (account && account.dayRules) || {};
   const maxTrades = Math.min(10, Math.max(1, parseInt(r.maxTrades, 10) || 3));
@@ -4277,9 +4277,12 @@ function sectionForPage(pageKey) {
 // The journal has its own colour skins. The choice is kept on this device.
 const JOURNAL_SKINS = [
   { key: 'iris', label: 'Iris', dot: '#ab99ff' },
+  { key: 'champagne', label: 'MMM Gold (same as the site)', dot: '#e8c48f' },
+  { key: 'espresso', label: 'Espresso (warm dark, gold)', dot: '#8a5a2b' },
+  { key: 'ember', label: 'Ember (warm dark, copper)', dot: '#d9743a' },
+  { key: 'wine', label: 'Wine (deep red-brown, rose gold)', dot: '#8e3b46' },
   { key: 'rose', label: 'Rose copper', dot: '#eca087' },
   { key: 'pearl', label: 'Pearl', dot: '#e9e6de' },
-  { key: 'champagne', label: 'Champagne', dot: '#e8c48f' },
 ];
 function JournalSkin() {
   const [skin, setSkin] = useState(function() { try { return localStorage.getItem('mmm-journal-skin') || 'iris'; } catch (e) { return 'iris'; } });
@@ -4291,6 +4294,80 @@ function JournalSkin() {
   return (
     <div className="jr-skin" title="Journal colour">
       {JOURNAL_SKINS.map(function(k) { return (<button key={k.key} onClick={function() { pick(k.key); }} title={k.label} aria-label={k.label} className={skin === k.key ? 'on' : ''} style={{ background: k.dot }}></button>); })}
+    </div>
+  );
+}
+
+// ---- The journal, the Game Plan Builder, the Safe Risk Calculator and the Prop Scale Planner work as one.
+// The Builder saves the chosen plan on this device ("Send this plan to my journal"). The journal reads it here,
+// can put it on an account, and sends the account's real numbers to the calculator and the planner.
+const readGamePlan = function() { try { const p = JSON.parse(localStorage.getItem('mmm-gameplan') || 'null'); return p && p.sets ? p : null; } catch (e) { return null; } };
+const MARKET_PV = { nasdaq100: ['MNQ', 2], sp500: ['MES', 5], russell2000: ['M2K', 5], dow: ['MYM', 0.5], gold: ['MGC', 10], crudeoil: ['MCL', 100], silver: ['SIL', 1000] };
+function GamePlanCard(props) {
+  const account = props.account;
+  const [plan, setPlan] = useState(readGamePlan);
+  useEffect(function() { const f = function() { setPlan(readGamePlan()); }; window.addEventListener('focus', f); return function() { window.removeEventListener('focus', f); }; }, []);
+  const onAcc = account.gamePlan || null;
+  const show = onAcc || plan;
+  const fresh = plan && (!onAcc || onAcc.ts !== plan.ts);
+  const st = props.stats;
+  const pv = MARKET_PV[account.market || 'nasdaq100'] || MARKET_PV.nasdaq100;
+  const q = [];
+  q.push('dd=' + Math.round(Math.max(props.buffer, 0) || parseFloat(account.maxDrawdown) || 0));
+  if (account.dailyLossLimit) q.push('dll=' + Math.round(account.dailyLossLimit));
+  q.push('pv=' + pv[1]); q.push('stop=' + Math.round(props.maxStop)); q.push('lday=' + props.rules.stopLosses); q.push('mine=' + (props.contracts || 1));
+  if (st.trades >= 20) q.push('wr=' + Math.round(st.winRate));
+  const sizeUrl = '../tools/safe-size/?' + q.join('&') + '&from=journal';
+  const h = ['j=1', 'dd=' + Math.round(parseFloat(account.maxDrawdown) || 0)];
+  if (account.profitTarget) h.push('tg=' + Math.round(account.profitTarget));
+  if (account.dailyLossLimit) h.push('dl=' + Math.round(account.dailyLossLimit));
+  if (st.trades >= 20) { h.push('wr=' + Math.round(st.winRate)); if (st.avgWinR) h.push('win=' + st.avgWinR.toFixed(2)); h.push('tpd=' + Math.max(0.2, st.tradesPerDay).toFixed(1)); }
+  const planUrl = '../tools/prop-scale/#' + h.join('&');
+  return (
+    <div className="bg-gradient-to-br from-gray-900 to-black border border-gray-800 rounded-2xl p-6 space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Icon name="Map" className="h-5 w-5 text-yellow-400" />
+          <h2 className="text-lg font-semibold text-white">Your Game Plan</h2>
+          {onAcc && <span className="text-[11px] px-2 py-0.5 rounded-full border border-green-500/40 bg-green-500/10 text-green-300">On this account</span>}
+        </div>
+        <a href="../tools/game-plan/" className="jr-ghost" style={{ textDecoration: 'none' }}><Icon name="Compass" className="h-4 w-4" /><span>{show ? 'Change my plan' : 'Build my plan'}</span></a>
+      </div>
+      {!show && (
+        <p className="text-sm text-gray-400">No plan yet. The Game Plan Builder asks three questions and tells you which setups to switch on, how many contracts, and what to expect. Press <span className="text-white font-medium">"Send this plan to my journal"</span> there and it shows up here.</p>
+      )}
+      {show && (
+        <div className="space-y-3">
+          <div>
+            <p className="text-white font-semibold">{show.title}</p>
+            <p className="text-xs text-gray-500 mt-0.5">{show.indicator} · {show.mkt} · {fmt(show.dd)} drawdown · risk {(show.riskPct * 100).toFixed(1).replace('.0', '')}% a trade ({fmt(show.dd * show.riskPct)})</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <MiniStat label="WR (win rate)" value={show.stats.WR + '%'} color="text-white" />
+            <MiniStat label="avg RR (per trade)" value={'+' + show.stats.avgRR} color="text-green-400" />
+            <MiniStat label="PF (profit factor)" value={String(show.stats.PF)} color="text-white" />
+            <MiniStat label="Passed, out of 100 tests" value={String(show.stats.pass)} color="text-green-400" />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="text-left text-gray-500 uppercase tracking-wide border-b border-gray-800"><th className="pb-1.5 pr-3">Setup</th><th className="pb-1.5 pr-3">When (New York)</th><th className="pb-1.5 pr-3">Chart</th><th className="pb-1.5 pr-3">Stop</th><th className="pb-1.5 pr-3">Size</th><th className="pb-1.5">Rule</th></tr></thead>
+              <tbody>
+                {show.sets.map(function(x, i) { return (<tr key={i} className="border-b border-gray-800/50 last:border-0 align-top"><td className="py-1.5 pr-3 font-semibold text-white whitespace-nowrap">{x.label}</td><td className="py-1.5 pr-3 whitespace-nowrap text-gray-300">{x.when}</td><td className="py-1.5 pr-3 text-gray-300">{x.tf}</td><td className="py-1.5 pr-3 num text-red-300 whitespace-nowrap">{x.stop}</td><td className="py-1.5 pr-3 num text-gray-200 whitespace-nowrap">{x.size}</td><td className="py-1.5 text-gray-400">{x.rule}</td></tr>); })}
+              </tbody>
+            </table>
+          </div>
+          {fresh && (
+            <div className="flex items-center gap-3 flex-wrap border border-yellow-500/30 bg-yellow-500/10 rounded-xl p-3">
+              <p className="text-xs text-gray-300 flex-1 min-w-[220px]">{onAcc ? 'You built a newer plan in the Builder.' : 'This plan comes from the Builder and is not on this account yet.'} Putting it on the account sets the indicator and the day rules ({show.rules.maxTrades} trades, stop at {show.rules.stopWins} wins or {show.rules.stopLosses} losses){props.canFillRules ? ' and fills your setup checklist' : ''}.</p>
+              <button onClick={function() { props.onUse(plan); }} className="jr-cta"><Icon name="Check" className="h-4 w-4" /><span>Use on this account</span></button>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="grid md:grid-cols-2 gap-3 pt-1">
+        <a href={sizeUrl} target="_blank" rel="noopener" className="jr-tool"><Icon name="Ruler" className="h-4 w-4" /><span><b>Check my safe size</b><i>Opens the Safe Risk Calculator with this account: {fmt(Math.max(props.buffer, 0))} buffer, {Math.round(props.maxStop)} pt stop{st.trades >= 20 ? ', your ' + Math.round(st.winRate) + '% win rate' : ''}.</i></span></a>
+        <a href={planUrl} target="_blank" rel="noopener" className="jr-tool"><Icon name="Layers" className="h-4 w-4" /><span><b>Plan more accounts</b><i>Opens the Prop Scale Planner with this firm's drawdown{st.trades >= 20 ? ' and your real results (' + st.trades + ' trades)' : '. Your own results are sent after 20 logged trades'}.</i></span></a>
+      </div>
     </div>
   );
 }
@@ -5618,7 +5695,7 @@ function parseCSV(text) {
   });
 }
 
-async function importCSV(text, accountId, entriesRef) {
+async function importCSV(text, accountId, entriesRef, maxTrades) {
   const rows = parseCSV(text);
   // A Tradovate Orders export has completely different columns (B/S, Filled Qty,
   // Avg Fill Price...) - without this check, none of those match our expected
@@ -5643,7 +5720,7 @@ async function importCSV(text, accountId, entriesRef) {
     if (entry.tradedToday === 'no') {
       await entriesRef.add({ accountId: accountId, date: entry.date, tradedToday: 'no', noTradeReason: entry.noTradeReason, notes: entry.notes, dailyBias: 'neutral', exercised: entry.exercised, trades: [] });
     } else {
-      await entriesRef.add({ accountId: accountId, date: entry.date, tradedToday: 'yes', dailyBias: entry.dailyBias, exercised: entry.exercised, trades: entry.trades, notes: entry.notes, matrixAdherent: entry.trades.length <= 3 });
+      await entriesRef.add({ accountId: accountId, date: entry.date, tradedToday: 'yes', dailyBias: entry.dailyBias, exercised: entry.exercised, trades: entry.trades, notes: entry.notes, matrixAdherent: entry.trades.length <= (maxTrades || 3) });
     }
   }
   return dates.length;
@@ -5732,7 +5809,7 @@ function CsvImportFields(props) {
         setStatus('Importing...');
         try {
           const text = await file.text();
-          const count = await importCSV(text, account.id, entriesRef);
+          const count = await importCSV(text, account.id, entriesRef, getDayRules(account).maxTrades);
           setStatus('Imported ' + count + ' day(s).');
           e.target.value = '';
           if (onDone) setTimeout(onDone, 900);
@@ -6045,7 +6122,7 @@ function MMMJournal(props) {
   const setLanguage = props.setLanguage;
   const [accountFilter, setAccountFilter] = useState('active');
   const [viewMode, setViewMode] = useState('dollars');
-  const [activePage, setActivePage] = useState(props.wantsDiagnostic ? 'discipline' : 'overview');
+  const [activePage, setActivePage] = useState(function() { const h = (location.hash || '').slice(1); return props.wantsDiagnostic ? 'discipline' : (['strategy', 'dailyplan', 'history', 'accounts', 'finances'].indexOf(h) !== -1 ? h : 'overview'); });
   const [diagnostic, setDiagnostic] = useState(null);
   const [diagnosticReady, setDiagnosticReady] = useState(false);
   const [dtest, setDtest] = useState(null);
@@ -6679,7 +6756,7 @@ function MMMJournal(props) {
         await entriesRef.add({
           accountId: activeAccountId, date: date, tradedToday: 'yes',
           dailyBias: 'neutral', exercised: false, strategyId: 'default',
-          trades: trades, notes: 'Imported from Tradovate', matrixAdherent: trades.length <= 3
+          trades: trades, notes: 'Imported from Tradovate', matrixAdherent: trades.length <= dayRules.maxTrades
         });
       }
       setBrokerImportPreview(null);
@@ -6869,8 +6946,8 @@ function MMMJournal(props) {
         <div className="jr-bar">
           <a className="jr-brand" href="../" title="Back to maxmaserati.com"><img src="./logo-shield.png" alt="MMM" /><span>MMM Pro <b>Journal</b></span></a>
           <nav className="jr-links">
-            <a href="../">Site</a>
             <a href="course/index.html" target="_blank" rel="noopener noreferrer">Course</a>
+            <a href="../tools/">Prop tools</a>
             <a href="../live/"><i className="jr-live"></i>Live Room</a>
             <a href="../replay/">Replay</a>
           </nav>
@@ -6923,65 +7000,7 @@ function MMMJournal(props) {
               })()}
             </div>
           )}
-          {shouldShowAccountDetail && (
-            <div className="bg-gradient-to-br from-gray-900/60 to-black border border-gray-800 rounded-xl px-5 py-4">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <button onClick={toggleAccountWidget} title={accountWidgetOpen ? 'Collapse' : 'Expand'} className="h-7 w-7 rounded-lg border border-gray-700 text-gray-400 hover:text-yellow-300 hover:border-yellow-500/40 flex items-center justify-center flex-shrink-0"><Icon name={accountWidgetOpen ? 'ChevronUp' : 'ChevronDown'} className="h-4 w-4" /></button>
-                  <Icon name="Scale" className="h-4 w-4 text-yellow-400" />
-                  <h3 className="text-white font-semibold">General Calculation</h3>
-                  <span className="text-xs text-gray-500 truncate">{activeAccount.name}</span>
-                  <span className={"text-[11px] px-2 py-0.5 rounded-full font-medium border " + STATUS_STYLES[activeStatus].cls}>{STATUS_STYLES[activeStatus].label}</span>
-                </div>
-                <button onClick={function() { setActivePage('accounts'); }} className="text-xs text-gray-500 hover:text-yellow-300 flex items-center gap-1"><Icon name="Wallet" className="h-3.5 w-3.5" /><span>Manage accounts</span></button>
-              </div>
-              {!accountWidgetOpen && (
-                <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 mt-3">
-                  <span>Capital <span className="num text-gray-200">{fmt(activeAccount.startingBalance)}</span></span>
-                  <span>Buffer <span className="num text-gray-200">{fmt(Math.max(currentBuffer, 0))}</span></span>
-                  <span>Target <span className="num text-gray-200">{fmt(activeAccount.profitTarget)}</span></span>
-                  <span>Risk / trade (max) <span className="num text-gray-200">{fmt(riskPerTrade)}</span></span>
-                </div>
-              )}
-              {accountWidgetOpen && (
-                <div className="mt-4 space-y-5">
-                  <div className="flex flex-wrap gap-2 text-[11px]">
-                    <span className="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">{activeCfg.label} - {activeCfg.mode} - {(activeCfg.riskPct * 100)}% risk</span>
-                    <span className="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">{(MARKET_SPECS[activeAccount.market || 'nasdaq100'] || {}).label} {activeTicker}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">Target {fmt(activeAccount.profitTarget)}</span>
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <MiniStat label="Contracts Unlocked (max)" value={contractPlan.label} color="text-yellow-400" />
-                    <MiniStat label="Risk / Trade (max)" value={fmt(riskPerTrade)} color="text-blue-400" />
-                    <MiniStat label="Locked Max Stop" value={maxStopPoints.toFixed(0) + " pts"} color="text-red-400" />
-                    <MiniStat label={dayRules.stopWins === 2 ? "Daily Target (max, 2 wins)" : "Daily Target (max, " + dayRules.stopWins + (dayRules.stopWins === 1 ? " win)" : " wins)")} value={fmt(riskPerTrade * activeRR * dayRules.stopWins)} color="text-green-400" />
-                    <MiniStat label="Max Loss / Day (max)" value={fmt(riskPerTrade * dayRules.stopLosses)} color="text-red-400" />
-                    <PropFirmRuleStats account={activeAccount} entries={entries} />
-                    <GeneralPlanStats account={activeAccount} riskPerTrade={riskPerTrade} totalPnl={totalPnl} avgTradesPerDay={avgTradesPerDay} maxTradesInDay={maxTradesInDay} />
-                  </div>
-                  <DayRulesCard rules={dayRules} risk={riskPerTrade} rr={activeRR} onSave={function(n) { accountsRef.doc(activeAccount.id).update({ dayRules: n }); }} />
-                  <PropFirmRuleNote account={activeAccount} entries={entries} />
-                  <ConsistencyRebalanceWidget account={activeAccount} accountEntries={accountEntries} />
-
-                  <SystemExplainer />
-                </div>
-              )}
-            </div>
-          )}
-          {shouldShowAccountDetail && (
-                  <div className="bg-gradient-to-br from-gray-900/60 to-black border border-gray-800 rounded-xl px-5 py-4">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Icon name="UserCheck" className="h-4 w-4 text-blue-400" /><h4 className="text-sm font-semibold text-white">Your Plan</h4>
-                      <span className="text-xs text-gray-500">trader's final decision</span>
-                    </div>
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                      <StatCard label="Risk Per Trade" value={fmt(effectiveRiskPerTrade)} icon="Target" color="text-blue-400" sub={toleranceIsActive ? "Tolerance (system max " + fmt(riskPerTrade) + ")" : activeCfg.mode + " (" + (activeCfg.riskPct * 100) + "%)"} />
-                      <StatCard label="Current Capital (Buffer)" value={fmt(Math.max(currentBuffer, 0))} icon="Shield" color={activeStatus === 'breached' ? 'text-red-400' : currentBuffer < (parseFloat(activeAccount.maxDrawdown) || 0) * 0.5 ? 'text-yellow-400' : 'text-green-400'} />
-                      <PersonalPlanStats account={activeAccount} riskPerTrade={effectiveRiskPerTrade} totalPnl={totalPnl} />
-                    </div>
-                  </div>
-
-          )}
+          {shouldShowAccountDetail && activeAccount && <MainNav activePage={activePage} setActivePage={setActivePage} />}
         </div>
 
         {accounts.length === 0 ? (
@@ -7060,8 +7079,6 @@ function MMMJournal(props) {
                   </div>
                 )}
 
-                <MainNav activePage={activePage} setActivePage={setActivePage} />
-
                 {activeAccount.accountType === 'paper' && (
                   <div className="border border-blue-500/30 bg-blue-500/10 rounded-xl p-3 flex items-center gap-3">
                     <Icon name="FlaskConical" className="h-4 w-4 text-blue-400 flex-shrink-0" />
@@ -7094,6 +7111,68 @@ function MMMJournal(props) {
                   loggedToday={!!todaysEntryForAccount} mentalDone={!!todaysMentalCheckSource} mentalCheck={todaysMentalCheckSource || mentalCheckDraft}
                   planSet={!!(activeAccount.dailyPlanTemplate && (activeAccount.dailyPlanTemplate.targetProfit || activeAccount.dailyPlanTemplate.maxLossPerDay))}
                   onGo={setActivePage} />
+
+                <div className="space-y-4">
+          {shouldShowAccountDetail && (
+            <div className="bg-gradient-to-br from-gray-900/60 to-black border border-gray-800 rounded-xl px-5 py-4">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <button onClick={toggleAccountWidget} title={accountWidgetOpen ? 'Collapse' : 'Expand'} className="h-7 w-7 rounded-lg border border-gray-700 text-gray-400 hover:text-yellow-300 hover:border-yellow-500/40 flex items-center justify-center flex-shrink-0"><Icon name={accountWidgetOpen ? 'ChevronUp' : 'ChevronDown'} className="h-4 w-4" /></button>
+                  <Icon name="Scale" className="h-4 w-4 text-yellow-400" />
+                  <h3 className="text-white font-semibold">General Calculation</h3>
+                  <span className="text-xs text-gray-500 truncate">{activeAccount.name}</span>
+                  <span className={"text-[11px] px-2 py-0.5 rounded-full font-medium border " + STATUS_STYLES[activeStatus].cls}>{STATUS_STYLES[activeStatus].label}</span>
+                </div>
+                <button onClick={function() { setActivePage('accounts'); }} className="text-xs text-gray-500 hover:text-yellow-300 flex items-center gap-1"><Icon name="Wallet" className="h-3.5 w-3.5" /><span>Manage accounts</span></button>
+              </div>
+              {!accountWidgetOpen && (
+                <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500 mt-3">
+                  <span>Capital <span className="num text-gray-200">{fmt(activeAccount.startingBalance)}</span></span>
+                  <span>Buffer <span className="num text-gray-200">{fmt(Math.max(currentBuffer, 0))}</span></span>
+                  <span>Target <span className="num text-gray-200">{fmt(activeAccount.profitTarget)}</span></span>
+                  <span>Risk / trade (max) <span className="num text-gray-200">{fmt(riskPerTrade)}</span></span>
+                </div>
+              )}
+              {accountWidgetOpen && (
+                <div className="mt-4 space-y-5">
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">{activeCfg.label} - {activeCfg.mode} - {(activeCfg.riskPct * 100)}% risk</span>
+                    <span className="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">{(MARKET_SPECS[activeAccount.market || 'nasdaq100'] || {}).label} {activeTicker}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">Target {fmt(activeAccount.profitTarget)}</span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <MiniStat label="Contracts Unlocked (max)" value={contractPlan.label} color="text-yellow-400" />
+                    <MiniStat label="Risk / Trade (max)" value={fmt(riskPerTrade)} color="text-blue-400" />
+                    <MiniStat label="Locked Max Stop" value={maxStopPoints.toFixed(0) + " pts"} color="text-red-400" />
+                    <MiniStat label={dayRules.stopWins === 2 ? "Daily Target (max, 2 wins)" : "Daily Target (max, " + dayRules.stopWins + (dayRules.stopWins === 1 ? " win)" : " wins)")} value={fmt(riskPerTrade * activeRR * dayRules.stopWins)} color="text-green-400" />
+                    <MiniStat label="Max Loss / Day (max)" value={fmt(riskPerTrade * dayRules.stopLosses)} color="text-red-400" />
+                    <PropFirmRuleStats account={activeAccount} entries={entries} />
+                    <GeneralPlanStats account={activeAccount} riskPerTrade={riskPerTrade} totalPnl={totalPnl} avgTradesPerDay={avgTradesPerDay} maxTradesInDay={maxTradesInDay} />
+                  </div>
+                  <DayRulesCard rules={dayRules} risk={riskPerTrade} rr={activeRR} onSave={function(n) { accountsRef.doc(activeAccount.id).update({ dayRules: n }); }} />
+                  <PropFirmRuleNote account={activeAccount} entries={entries} />
+                  <ConsistencyRebalanceWidget account={activeAccount} accountEntries={accountEntries} />
+
+                  <SystemExplainer />
+                </div>
+              )}
+            </div>
+          )}
+          {shouldShowAccountDetail && (
+                  <div className="bg-gradient-to-br from-gray-900/60 to-black border border-gray-800 rounded-xl px-5 py-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Icon name="UserCheck" className="h-4 w-4 text-blue-400" /><h4 className="text-sm font-semibold text-white">Your Plan</h4>
+                      <span className="text-xs text-gray-500">trader's final decision</span>
+                    </div>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <StatCard label="Risk Per Trade" value={fmt(effectiveRiskPerTrade)} icon="Target" color="text-blue-400" sub={toleranceIsActive ? "Tolerance (system max " + fmt(riskPerTrade) + ")" : activeCfg.mode + " (" + (activeCfg.riskPct * 100) + "%)"} />
+                      <StatCard label="Current Capital (Buffer)" value={fmt(Math.max(currentBuffer, 0))} icon="Shield" color={activeStatus === 'breached' ? 'text-red-400' : currentBuffer < (parseFloat(activeAccount.maxDrawdown) || 0) * 0.5 ? 'text-yellow-400' : 'text-green-400'} />
+                      <PersonalPlanStats account={activeAccount} riskPerTrade={effectiveRiskPerTrade} totalPnl={totalPnl} />
+                    </div>
+                  </div>
+
+          )}
+                </div>
 
                 <p className="text-xs text-gray-600">
                   {accountsForOverview.length === accounts.filter(function(a) { return getAccountStatus(a) !== 'breached'; }).length ? 'Stats below show all selected accounts, combined.' :
@@ -7468,6 +7547,24 @@ function MMMJournal(props) {
 
                 {activePage === 'strategy' && (
                   <div className="space-y-4">
+                    <GamePlanCard account={activeAccount} buffer={currentBuffer} maxStop={maxStopPoints} contracts={effectiveContracts} rules={dayRules}
+                      stats={(function() {
+                        const ts = tradedAccountEntries.flatMap(function(e) { return e.trades; });
+                        const w = ts.filter(function(t) { return t.result === 'win'; }), l = ts.filter(function(t) { return t.result === 'loss'; });
+                        const aw = w.length ? w.reduce(function(a, t) { return a + Math.abs(parseFloat(t.pnl) || 0); }, 0) / w.length : 0;
+                        const al = l.length ? l.reduce(function(a, t) { return a + Math.abs(parseFloat(t.pnl) || 0); }, 0) / l.length : 0;
+                        return { trades: totalTrades, winRate: winRate, avgWinR: al > 0 && aw > 0 ? aw / al : 0, tradesPerDay: avgTradesPerDay };
+                      })()}
+                      canFillRules={(activeAccount.longRules || []).length === 0 && (activeAccount.shortRules || []).length === 0}
+                      onUse={function(p) {
+                        const up = { gamePlan: p, dayRules: { indicator: p.indicator, maxTrades: p.rules.maxTrades, stopWins: p.rules.stopWins, stopLosses: p.rules.stopLosses } };
+                        if ((activeAccount.longRules || []).length === 0 && (activeAccount.shortRules || []).length === 0) {
+                          const lines = p.sets.map(function(x) { return x.label + ' (' + x.when + '): ' + x.rule; });
+                          up.longRules = lines; up.shortRules = lines; if (!activeAccount.strategyName) up.strategyName = p.title;
+                        }
+                        accountsRef.doc(activeAccount.id).update(up);
+                        setEntrySavedToast('Game Plan is on this account: indicator and day rules are set.'); setTimeout(function() { setEntrySavedToast(''); }, 4000);
+                      }} />
                     <StrategyCard account={activeAccount} onManage={function() { setNewStrategy(emptyStrategyForm); setShowManageStrategies(true); }} />
                     <StrategyBacktestReference />
                   </div>

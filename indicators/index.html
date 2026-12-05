@@ -258,7 +258,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
 </style>
 <link rel="stylesheet" href="/assets/tw.css?v=20261108">
 <script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="trading"></script>
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205f">
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205g">
 </head>
 <body>
 <div id="mmm-header"></div>
@@ -843,7 +843,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
     var boxes = [[124, 158, 58, 26], [226, 110, 58, 26], [326, 68, 58, 26]];
     var F = bear ? 'CDS' : 'CDL', D = bear ? 'SD' : 'LD';
     var nodes = [['flip', 62, 226, F + L, 1], ['T1', 45, 210, 'T1', 0], ['P1', 182, 158, 'P1', 2], ['LD1', 190, 128, D + L + '1', 1], ['R1', 124, 184, 'R1 → T2', 3], ['P2', 284, 110, 'P2', 2], ['LD2', 292, 84, D + L + '2', 1], ['R2', 226, 136, 'R2 → T3', 3], ['LD3', 392, 46, D + L + '3', 1]];
-    var s = '<svg viewBox="0 0 470 250" role="img" aria-label="MMM trend staircase (' + (bear ? 'bear' : 'bull') + ' example): flip, pullbacks, continuations. Tap a point.">';
+    var s = '<svg class="' + (bear ? 'be' : 'bu') + '" viewBox="0 0 470 250" role="img" aria-label="MMM trend staircase (' + (bear ? 'bear' : 'bull') + ' example): flip, pullbacks, continuations. Tap a point.">';
     boxes.forEach(function (b) { var y = bear ? 258 - b[1] - b[3] : b[1]; s += '<rect class="bx" x="' + b[0] + '" y="' + y + '" width="' + b[2] + '" height="' + b[3] + '"/>'; });
     [['lvm', 45, 460, 210], ['lv', 124, 200, 158], ['lvm', 124, 460, 184], ['lv', 226, 300, 110], ['lvm', 226, 460, 136], ['lv', 326, 400, 68]].forEach(function (l) { s += '<line class="' + l[0] + '" x1="' + l[1] + '" x2="' + l[2] + '" y1="' + my(l[3]) + '" y2="' + my(l[3]) + '"/>'; });
     s += '<path class="ln" d="' + path + '"/>';
@@ -970,7 +970,7 @@ table.cmp{width:100%;border-collapse:collapse;min-width:1040px;font-size:14.5px}
 })();
 </script>
 <script src="/assets/nav.js"></script>
-<script src="/assets/site.js?v=20261205f"></script>
+<script src="/assets/site.js?v=20261205g"></script>
 <script src="/i18n.js"></script>
 </body>
 </html>

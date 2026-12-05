@@ -83,12 +83,12 @@ p{margin:0}
 <meta property="og:url" content="https://www.maxmaserati.com/tools/safe-size/">
 <link rel="stylesheet" href="/assets/tw.css?v=20261108">
 <script src="/assets/nav.js"></script>
-<script src="/assets/site.js?v=20261205f" defer></script>
+<script src="/assets/site.js?v=20261205g" defer></script>
 <style>.mmmfoot{max-width:1320px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left,0px)) 40px;border-top:1px solid #252a31;color:#5f6873;font:400 12.5px Barlow,system-ui,sans-serif}
 .mmmfoot a{color:#8f97a1}.mmmfoot .nx{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .mmmfoot .nx a{text-decoration:none;color:#d9dde3;font:600 13px Barlow,system-ui,sans-serif;background:#0f1114;border:1px solid #323942;border-radius:8px;padding:9px 13px}
 .mmmfoot .nx a:hover{border-color:#d6a35c;color:#e8c48f}.mmmfoot .nx a.go{background:#d6a35c;border-color:#d6a35c;color:#111}</style>
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205f">
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205g">
 </head><body>
 <div id="mmm-header"></div>
 
@@ -334,6 +334,10 @@ p{margin:0}
   if(q.get("embed")==="1"){document.body.classList.add("embed");const post=()=>{try{parent.postMessage({mmmPropSize:document.documentElement.scrollHeight},location.origin)}catch(e){}};new ResizeObserver(post).observe(document.body);post();}
   if(q.get("theme")==="dark"||q.get("theme")==="light")document.documentElement.dataset.theme=q.get("theme");
   load(P[q.get("p")]?q.get("p"):"h4");
+  /* numbers sent by the journal or the Game Plan Builder (?dd=..&stop=..&wr=..) */
+  (function(){var hit=false;ids.forEach(function(i){var v=q.get(i);if(v!==null&&v!==""&&isFinite(+v)&&$(i)){$(i).value=v;hit=true;}});
+    if(!hit)return;if(q.get("pv")){var o=[].find.call($("inst").options,function(x){return x.value!=="custom"&&parseFloat(x.value.split(":")[1])===+q.get("pv")});$("inst").value=o?o.value:"custom";}
+    calc();var n=$("bookNote");if(n){n.textContent=q.get("from")==="journal"?"Loaded with the numbers from your journal account. Change anything you want.":"Loaded with the numbers from your Game Plan. Change anything you want.";}})();
 })();
 </script>
 <div id="mmm-footer"></div>
