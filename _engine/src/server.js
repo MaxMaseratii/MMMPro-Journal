@@ -328,6 +328,7 @@ api.post('/fin/monzo/finish', run(async (req) => {
 api.post('/fin/monzo/remove', run(async (req) => fin.monzoRemove(req.fin)));
 api.post('/fin/bank/remove', run(async (req) => fin.bankRemove(req.fin, req.body?.id)));
 api.post('/fin/plan', run(async (req) => ({ plan: await fin.editPlan(req.fin, req.body || {}) })));
+api.post('/fin/ask', run(async (req) => fin.ask(req.fin, req.body?.q)));
 api.post('/fin/import', run(async (req) => fin.importRows(req.fin, req.body || {})));
 api.post('/fin/import/remove', run(async (req) => fin.removeImport(req.fin, req.body?.id)));
 
