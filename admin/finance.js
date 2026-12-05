@@ -397,7 +397,7 @@
     var past = ms.slice(0, 6), avg = function (k) { return past.reduce(function (s2, m) { return s2 + (S[k][m] || 0); }, 0) / 6; };
     var thisM = tot(S, now), stepT = IN_STEP[now] || IN_GOAL, tgSum = keys.reduce(function (s2, k) { return s2 + (tg[k] || 0); }, 0);
     var day0 = new Date(), dim = new Date(day0.getFullYear(), day0.getMonth() + 1, 0).getDate(), dd = day0.getDate(), pace = stepT * dd / dim;
-    var bar = function (v, t) { var p = t ? Math.min(100, v / t * 100) : 0; return '<div style="height:7px;background:rgb(var(--jc-rgb,62 232 255)/.12);border-radius:4px;min-width:80px"><div style="height:7px;border-radius:4px;width:' + p + '%;background:' + (p >= 100 ? '#36f1a1' : p >= 60 ? '#ffd27a' : '#ff7a86') + '"></div></div>'; };
+    var bar = function (v, t) { var p = t ? Math.min(100, v / t * 100) : 0; return '<div style="height:7px;background:rgb(var(--jc-rgb,62 232 255)/.12);border-radius:4px;min-width:80px"><div style="height:7px;border-radius:4px;width:' + p + '%;background:' + (p >= 100 ? '#36f1a1' : p >= 60 ? '#9db8ff' : '#ff7a86') + '"></div></div>'; };
     var head = '<tr><th>Source</th>' + past.map(function (m) { return '<th class="n">' + monthName(m).split(' ')[0] + '</th>'; }).join('') + '<th class="n">6-mo avg</th><th class="n">' + monthName(now) + '</th><th class="n">Target / month</th><th style="min-width:110px">This month vs target</th></tr>';
     var body = keys.map(function (k) {
       var v = S[k][now] || 0, t = tg[k] || 0;
@@ -448,8 +448,8 @@
       ys.map(function (y) { var o = Y[y], pn = o.pp - o.ps, all = pn + o.biz; tp += pn; tb += o.biz; return '<tr><td><b>' + y + '</b></td><td class="n">' + gbp(o.ps) + '</td><td class="n pos">' + gbp(o.pp) + '</td><td class="n ' + (pn >= 0 ? 'ok' : 'bad') + '">' + gbp(pn, true) + '</td><td class="n pos">' + gbp(o.biz) + '</td><td class="n ' + (all >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(all, true) + '</b></td></tr>'; }).join('') +
       '<tr><td><b>All</b></td><td></td><td></td><td class="n ' + (tp >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(tp, true) + '</b></td><td class="n pos"><b>' + gbp(tb) + '</b></td><td class="n ' + (tp + tb >= 0 ? 'ok' : 'bad') + '"><b>' + gbp(tp + tb, true) + '</b></td></tr></tbody></table></div>';
     var maxY = Math.max.apply(null, [10].concat(ys.map(function (y) { return Math.max(Math.abs(Y[y].pp - Y[y].ps), Y[y].biz); })));
-    var ch = '<div class="bars">' + ys.map(function (y) { var o = Y[y], pn = o.pp - o.ps; return '<div class="bar" style="grid-template-columns:50px minmax(0,1fr) 110px;cursor:default"><span>' + y + '</span><div><div style="height:9px;margin:2px 0;width:' + Math.max(1, Math.abs(pn) / maxY * 100) + '%;background:' + (pn >= 0 ? '#ffd27a' : '#ff7a86') + '" title="Prop net ' + gbp(pn, true) + '"></div><div style="height:9px;margin:2px 0;width:' + Math.max(1, o.biz / maxY * 100) + '%;background:#36f1a1" title="Courses & indicators ' + gbp(o.biz) + '"></div></div><span class="n">' + gbp0(pn + o.biz) + '</span></div>'; }).join('') + '</div>' +
-      '<div class="legend"><span><i style="background:#ffd27a"></i>Prop firm net (red if negative)</span><span><i style="background:#36f1a1"></i>Courses, classes & indicators</span></div>';
+    var ch = '<div class="bars">' + ys.map(function (y) { var o = Y[y], pn = o.pp - o.ps; return '<div class="bar" style="grid-template-columns:50px minmax(0,1fr) 110px;cursor:default"><span>' + y + '</span><div><div style="height:9px;margin:2px 0;width:' + Math.max(1, Math.abs(pn) / maxY * 100) + '%;background:' + (pn >= 0 ? '#9db8ff' : '#ff7a86') + '" title="Prop net ' + gbp(pn, true) + '"></div><div style="height:9px;margin:2px 0;width:' + Math.max(1, o.biz / maxY * 100) + '%;background:#36f1a1" title="Courses & indicators ' + gbp(o.biz) + '"></div></div><span class="n">' + gbp0(pn + o.biz) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="legend"><span><i style="background:#9db8ff"></i>Prop firm net (red if negative)</span><span><i style="background:#36f1a1"></i>Courses, classes & indicators</span></div>';
     return '<div class="wp"><div class="lb"><b>Your journey</b> · from prop firms to your own business</div>' + tl + '</div>' +
       '<div class="wp"><div class="lb"><b>Prop firms + teaching, year by year</b> · what trading led to</div>' + ch + yt +
       '<p class="note">Topstep gave you the results people could see. That visibility became courses, classes and indicators. This table shows both together.</p></div>' +
@@ -489,9 +489,9 @@
     var line = cum.map(function (v, i) { return (i ? 'L' : 'M') + (padL + i * bw + bw / 2).toFixed(1) + ' ' + yC(v).toFixed(1); }).join(' ');
     var axis = '<line x1="' + padL + '" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="rgba(239,252,255,.35)"/>' +
       '<text x="2" y="' + (yB(maxBar) + 4) + '">+' + gbp0(maxBar) + '</text><text x="2" y="' + (mid + 4) + '">£0</text><text x="2" y="' + (yB(-maxBar) + 4) + '">−' + gbp0(maxBar) + '</text>';
-    var chart = '<div class="legend"><span><i style="background:#36f1a1"></i>Payouts (month)</span><span><i style="background:#ff7a86"></i>Costs: accounts, resets, fees (month)</span><span><i style="background:#ffd27a"></i>Running total (all months so far)</span></div>' +
-      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" style="height:auto;aspect-ratio:' + W + '/' + H + '">' + axis + bars + '<path d="' + line + '" fill="none" stroke="#ffd27a" stroke-width="2.5"/>' +
-      '<text x="' + (W - 4) + '" y="' + (yC(run) - 6) + '" text-anchor="end" style="fill:#ffd27a;font-weight:700">' + gbp0(run) + '</text></svg>' +
+    var chart = '<div class="legend"><span><i style="background:#36f1a1"></i>Payouts (month)</span><span><i style="background:#ff7a86"></i>Costs: accounts, resets, fees (month)</span><span><i style="background:#9db8ff"></i>Running total (all months so far)</span></div>' +
+      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" style="height:auto;aspect-ratio:' + W + '/' + H + '">' + axis + bars + '<path d="' + line + '" fill="none" stroke="#9db8ff" stroke-width="2.5"/>' +
+      '<text x="' + (W - 4) + '" y="' + (yC(run) - 6) + '" text-anchor="end" style="fill:#9db8ff;font-weight:700">' + gbp0(run) + '</text></svg>' +
       '<p class="note">Tap or hover any month to see its numbers. Every month since your first prop firm payment fits on the screen.</p><div id="pmPick" class="note"></div>';
     var fl = Object.keys(firms).map(function (k) { return firms[k]; }).sort(function (a, b) { return (b.spent + b.paid) - (a.spent + a.paid); });
     var firmT = '<div class="tw"><table><thead><tr><th>Firm</th><th class="n">Bought</th><th class="n">Spent</th><th class="n">Payouts</th><th class="n">Paid you</th><th class="n">Net</th><th class="n">Back per £1</th><th>First → last</th></tr></thead><tbody>' +
@@ -831,7 +831,7 @@
     var subs = (D.recurring || []).filter(function (q) { return !q.stopped; });
     var subT = subs.reduce(function (s, q) { return s + q.monthly_gbp; }, 0);
     var dn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], wmax = Math.max.apply(null, wd.concat([1]));
-    var colour = function (i) { return ['#3ee8ff', '#36f1a1', '#ffb23e', '#c9b5ff', '#ff7a86', '#7ff3ff', '#f5c518', '#8fd3ff', '#b3ff7a', '#ff9de2', '#9aa7ff', '#ffd27a', '#6ee7c8', '#f08f5a'][i % 14]; };
+    var colour = function (i) { return ['#3ee8ff', '#36f1a1', '#ffb23e', '#c9b5ff', '#ff7a86', '#7ff3ff', '#f5c518', '#8fd3ff', '#b3ff7a', '#ff9de2', '#9aa7ff', '#9db8ff', '#6ee7c8', '#f08f5a'][i % 14]; };
     var donut = (function () {
       var C = 2 * Math.PI * 54, off = 0;
       return '<svg viewBox="0 0 140 140" width="150" height="150" style="flex:none">' + gl.slice(0, 14).map(function (g, i) {
@@ -954,7 +954,7 @@
     if (t.id === 'tmGo') { var am = +(($('tmAmt') || {}).value || 0); if (am > 0) plan({ taxMoved: { amt: am } }).then(function () { toast(gbp(am) + ' marked as moved to the Tax jar.'); }); return; }
     if ((b = t.closest('[data-hs]'))) { var wp0 = b.closest('.wp'), hs = wp0 && wp0.querySelector('.hscroll'); if (hs) hs.scrollBy({ left: +b.dataset.hs * hs.clientWidth * 0.8, behavior: 'smooth' }); return; }
     if ((b = t.closest('[data-pf]'))) { PF.firm = b.dataset.pf; draw(); setTimeout(function () { var el = document.getElementById('pfList'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
-    if ((b = t.closest('[data-pm]'))) { var pm = b.dataset.pm, row = document.getElementById('pm-' + pm), pick = document.getElementById('pmPick'); if (pick) pick.innerHTML = '<b>' + monthName(pm, true) + '</b>: ' + ((b.querySelector('title') || {}).textContent || '').split(' · ').slice(1).join(' · '); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); row.style.outline = '1px solid #ffd27a'; setTimeout(function () { row.style.outline = ''; }, 2500); } return; }
+    if ((b = t.closest('[data-pm]'))) { var pm = b.dataset.pm, row = document.getElementById('pm-' + pm), pick = document.getElementById('pmPick'); if (pick) pick.innerHTML = '<b>' + monthName(pm, true) + '</b>: ' + ((b.querySelector('title') || {}).textContent || '').split(' · ').slice(1).join(' · '); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); row.style.outline = '1px solid #9db8ff'; setTimeout(function () { row.style.outline = ''; }, 2500); } return; }
     if ((b = t.closest('[data-gopf]'))) { go('prop'); return; }
     if ((b = t.closest('[data-gowhop]'))) { if (window.MMMPick) window.MMMPick('whop'); setTimeout(function () { var el = document.getElementById('wvPlan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 700); return; }
     if ((b = t.closest('[data-gov]'))) { e.preventDefault(); go(b.dataset.gov); return; }

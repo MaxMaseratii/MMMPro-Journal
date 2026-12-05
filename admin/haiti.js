@@ -112,9 +112,9 @@
       '<a class="btn sm" href="' + esc(BASE) + '" target="_blank" rel="noopener">Open the app</a>' +
       '<a class="btn sm" href="https://dashboard.render.com" target="_blank" rel="noopener">Render</a>' +
       '<button class="btn sm" id="hpOut" type="button">Log out</button></span></div>' +
-      '<div id="hpWarn"></div><div class="kpis" id="hpK"></div>' +
+      '<div id="hpWarn"></div><div class="hsub" style="margin:10px 0 6px"><b>Right now</b> · what needs you, and money held by the platform</div><div class="kpis" id="hpK"></div>' +
       '<section class="panel ideas" id="hpIdeasP" style="display:none"><h2>💡 Ideas for your next ads</h2><div id="hpIdeas"></div></section>' +
-      '<section class="panel"><div class="ph"><h2>Insights · who uses Ayiti P2P</h2><small id="hpInsU"></small></div><div class="kpis" id="hpIK"></div><div id="hpIns"><p class="more">loading…</p></div></section>' +
+      '<section class="panel"><div class="ph"><h2>People and money</h2><small id="hpInsU"></small></div><div class="kpis" id="hpIK"></div><p class="more" style="margin:6px 0 0">Every user, exchange, volume and fee number lives here only, so two boxes can never disagree. Your own owner account is not counted as a user.</p><div id="hpIns"><p class="more">loading…</p></div></section>' +
       '<section class="panel"><div class="ph"><h2>🔔 Nudge people</h2><small>One note in the app bell. Max one every 3 days per person.</small></div><div id="hpNudge"></div></section>' +
       '<section class="panel"><div class="ph"><h2>Contract &amp; money on BNB Chain</h2><span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm gold" id="hpOwnTab" target="_blank" rel="noopener" href="#">Open Owner tools (new tab)</a><button class="btn sm" id="hpOwnShow" type="button">Show Owner tools here</button></span></div>' +
       '<div class="kv" id="hpChain"><span>Status</span><b class="dim">loading…</b></div>' +
@@ -158,13 +158,10 @@
   function loadOverview() {
     return api('GET', '/admin/overview').then(function (o) {
       var K = [
-        [n0(o.users.verified) + '<small> / ' + n0(o.users.total) + '</small>', 'Users with ID checked', '+' + o.users.new_7d + ' new in 7 days'],
         [o.users.kyc_pending, 'ID checks waiting', o.users.kyc_pending ? 'Approve below' : 'Nothing waiting', o.users.kyc_pending ? 'amb' : ''],
         [o.disputes.open, 'Open disputes', o.disputes.total + ' ever', o.disputes.open ? 'bad' : ''],
         [o.orders.open, 'Open orders', o.orders.waiting_release + ' waiting for the seller'],
-        [o.orders.done_24h + '<small> / ' + o.orders.done_7d + '</small>', 'Trades done', '24 h / 7 days · ' + o.orders.done_all + ' ever'],
-        [n0(o.volume.htg_7d) + '<small> HTG</small>', 'Volume, 7 days', n2(o.volume.usd_7d) + ' USDT'],
-        [n2(o.wallets.fees) + '<small> USDT</small>', 'Fees earned', 'Fee ' + (Number(o.server.fee_rate) * 100).toFixed(2) + '% from sellers'],
+        [n2(o.wallets.fees) + '<small> USDT</small>', 'In the platform wallet', 'Exchange fees plus the cover fund. Fee ' + (Number(o.server.fee_rate) * 100).toFixed(2) + '% from sellers'],
         [n2(o.wallets.locked) + '<small> USDT</small>', 'Held in escrow now', n2(o.wallets.available) + ' free in user wallets'],
         [(o.ads.best_sell ? n2(o.ads.best_sell) : '—') + '<small> / ' + (o.ads.best_buy ? n2(o.ads.best_buy) : '—') + '</small>', 'Best price HTG', 'sell / buy · ' + o.ads.sell + ' sell, ' + o.ads.buy + ' buy ads'],
       ];
@@ -377,7 +374,7 @@
         kp(n0(u.online), 'Online now', n0(u.active_1d) + ' today · ' + n0(u.active_7d) + ' this week · ' + n0(u.active_30d) + ' this month'),
         kp(n0(m.n_30d), 'Exchanges, 30 days', n0(m.n_today) + ' today · ' + n0(m.n_7d) + ' in 7 days'),
         kp(n2(m.usd_30d), 'USDT volume, 30 days', n0(m.htg_30d) + ' HTG · avg ' + n2(m.avg_usd) + ' USDT'),
-        kp(n2(m.fees_30d), 'Fees earned, 30 days (USDT)', 'all time volume ' + n2(m.usd_all) + ' USDT', 'ok'),
+        kp(n2(m.fees_30d), 'Exchange fees, 30 days (USDT)', 'all time volume ' + n2(m.usd_all) + ' USDT', 'ok'),
         kp(n0(a.sell) + ' / ' + n0(a.buy), 'Live ads (sell / buy)', (a.best_sell ? 'best sell ' + a.best_sell : 'no seller') + (a.best_buy ? ' · best buy ' + a.best_buy : '') + ' · ' + n0(a.new_7d) + ' new in 7 d', a.sell ? '' : 'bad'),
         kp(n0(u.diaspora), 'Diaspora users', n0(u.entrepreneurs) + ' Entrepreneurs · ' + n0(u.agents) + ' agents'),
         kp(n0(u.referred), 'Joined by an affiliate link', d.refTop[0] ? 'top: ' + d.refTop[0].who + ' (' + d.refTop[0].joined + ')' : '')

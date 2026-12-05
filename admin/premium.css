@@ -7,9 +7,9 @@
 html[data-skin=dark]{
   --paper:#0a0b0d; --sheet:#121317; --sheet2:#181a1f; --rule:rgba(255,255,255,.075); --rule2:rgba(255,255,255,.14);
   --ink:#f3f3f5; --mute:#9b9ca8; --faint:#6d6e7a; --hi:#ffffff; --body:#c9cad3;
-  --gold:#e2bf6b; --win:#3fcf8e; --amber:#e9a53d; --loss:#f06a6e; --in:#3fcf8e; --out:#f06a6e;
-  --jc:#e2bf6b; --jc-rgb:226 191 107; --jc-soft:rgba(226,191,107,.12); --jglow:none;
-  --pri-bg:#e2bf6b; --pri-fg:#17130a; --on-accent:#17130a; --well:rgba(255,255,255,.03); --row:rgba(255,255,255,.035);
+  --gold:#f2f2f4; --win:#3fcf8e; --amber:#f0914a; --loss:#f06a6e; --in:#3fcf8e; --out:#f06a6e;
+  --jc:#9db8ff; --jc-rgb:157 184 255; --jc-soft:rgba(157,184,255,.14); --jglow:none;
+  --pri-bg:#f2f2f4; --pri-fg:#0d0e11; --on-accent:#0d0e11; --well:rgba(255,255,255,.03); --row:rgba(255,255,255,.035);
   --p-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 24px 48px -32px rgba(0,0,0,.9);
   --p-pop:0 24px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);
   color-scheme:dark;
@@ -17,7 +17,7 @@ html[data-skin=dark]{
 html[data-skin=light]{
   --paper:#f4f3ef; --sheet:#ffffff; --sheet2:#f8f7f4; --rule:#e8e5de; --rule2:#d6d2c8;
   --ink:#15151a; --mute:#6b6b78; --faint:#9c9ca8; --hi:#0c0c10; --body:#3a3a45;
-  --gold:#15151a; --win:#0b8f63; --amber:#a86b12; --loss:#cf3a48; --in:#0b8f63; --out:#cf3a48;
+  --gold:#15151a; --win:#0b8f63; --amber:#b85c14; --loss:#cf3a48; --in:#0b8f63; --out:#cf3a48;
   --jc:#15151a; --jc-rgb:21 21 26; --jc-soft:rgba(21,21,26,.06); --jglow:none;
   --pri-bg:#15151a; --pri-fg:#ffffff; --on-accent:#ffffff; --well:#f8f7f4; --row:rgba(21,21,26,.035);
   --p-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 32px -22px rgba(20,20,30,.22);
@@ -34,8 +34,8 @@ html[data-skin=dark],html[data-skin=light]{
 /* ---------- canvas + type ---------- */
 html[data-skin=dark],html[data-skin=light]{background:var(--paper)}
 html[data-skin=dark] body,html[data-skin=light] body{background:var(--paper);background-attachment:scroll;color:var(--ink)}
-html[data-skin=dark] body{background:radial-gradient(1200px 500px at 50% -260px,rgba(226,191,107,.07),transparent 70%),var(--paper)}
-html[data-skin=dark] ::selection{background:rgba(226,191,107,.35);color:#fff}
+html[data-skin=dark] body{background:radial-gradient(1200px 500px at 50% -260px,rgba(157,184,255,.06),transparent 70%),var(--paper)}
+html[data-skin=dark] ::selection{background:rgba(157,184,255,.35);color:#fff}
 html[data-skin=light] ::selection{background:rgba(21,21,26,.16);color:inherit}
 html[data-skin=dark] *,html[data-skin=light] *{scrollbar-color:var(--rule2) transparent}
 html[data-skin=dark] :focus-visible,html[data-skin=light] :focus-visible{outline:2px solid var(--jc);outline-offset:2px}
@@ -50,7 +50,6 @@ html[data-skin=dark] .head,html[data-skin=light] .head{padding-block:30px 18px;b
 html[data-skin=dark] .head:after,html[data-skin=light] .head:after{background:var(--rule)}
 html[data-skin=dark] .head h1,html[data-skin=light] .head h1{font:700 clamp(26px,2.6vw,34px)/1.1 var(--p-font)!important;letter-spacing:-.022em!important;color:var(--hi)}
 html[data-skin=dark] .head h1:before,html[data-skin=light] .head h1:before{content:"MiniMax OS";display:block;font:600 12px var(--p-font);letter-spacing:.04em;color:var(--mute);margin:0 0 6px}
-html[data-skin=dark] .head h1:before{color:var(--gold)}
 html[data-skin=dark] .head p,html[data-skin=light] .head p{font-size:14px;color:var(--mute)}
 html[data-skin=dark] .lock,html[data-skin=light] .lock{color:var(--mute);border-color:var(--rule2);background:var(--sheet);box-shadow:none;border-radius:999px;font-size:11.5px;font-weight:600}
 html[data-skin=dark] .hudbar,html[data-skin=light] .hudbar{font-size:12px;font-weight:500;color:var(--mute);gap:6px 14px}
@@ -162,8 +161,21 @@ html[data-skin=dark] #bxFab,html[data-skin=light] #bxFab{background:var(--pri-bg
 #skinSw button[aria-pressed=true]{background:var(--pri-bg,var(--jc));color:var(--pri-fg,#02131a)}
 
 /* links inside the admin only (the site's gold top bar keeps its own colours) */
-html[data-skin=dark] main.desk,html[data-skin=dark] .jv-pal{--teal:#e2bf6b}
+html[data-skin=dark] main.desk,html[data-skin=dark] .jv-pal{--teal:#9db8ff}
 html[data-skin=light] main.desk,html[data-skin=light] .jv-pal{--teal:#3451c6}
 html[data-skin=light] .bx .chip,html[data-skin=light] .bx .q h3,html[data-skin=light] .bx .vs,html[data-skin=light] .bx .va span,html[data-skin=light] .bx .nav a i{filter:saturate(1.3) brightness(.68)}
 html[data-skin=dark] #tvx,html[data-skin=light] #tvx{color:var(--ink)}
 html[data-skin=dark] #fin .hscroll,html[data-skin=light] #fin .hscroll{border-radius:12px}
+
+/* no yellow inside the admin: gold stays for the public brand only */
+html[data-skin=dark] .bx button.gold,html[data-skin=light] .bx button.gold{background:var(--pri-bg);border-color:var(--pri-bg);color:var(--pri-fg)}
+html[data-skin=dark] .bx button.pri,html[data-skin=light] .bx button.pri{background:var(--sheet);border-color:var(--rule2);color:var(--ink)}
+html[data-skin=dark] .bx .va,html[data-skin=light] .bx .va{border-left-color:var(--jc)}
+html[data-skin=dark] .bx .va span,html[data-skin=light] .bx .va span,html[data-skin=dark] .bx .res h4,html[data-skin=light] .bx .res h4{color:var(--mute)}
+html[data-skin=dark] .bx .nav a i,html[data-skin=light] .bx .nav a i{color:var(--jc);filter:none}
+html[data-skin=dark] .bx .nav a.on,html[data-skin=light] .bx .nav a.on{background:var(--pri-bg);color:var(--pri-fg)!important}
+html[data-skin=dark] .bx .nav a.on i,html[data-skin=light] .bx .nav a.on i{color:var(--pri-fg)}
+html[data-skin=dark] .bx .ansr,html[data-skin=light] .bx .ansr{border-color:var(--rule2);background:var(--well);color:var(--ink)}
+html[data-skin=dark] .bx .chip.due,html[data-skin=light] .bx .chip.due{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+/* the public site's promo pop-up has no place on the admin page (all skins) */
+#mmm-dtb{display:none!important}

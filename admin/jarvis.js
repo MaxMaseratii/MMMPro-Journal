@@ -6,11 +6,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var V = '20261205n';
   var LAZY = {
-    brain: '/admin/brain.js?v=20261205p',
+    brain: '/admin/brain.js?v=20261205q',
     crm: '/admin/crm.js?v=20261205n',
-    haiti: '/admin/haiti.js?v=20261202a',
+    haiti: '/admin/haiti.js?v=20261205q',
     mail: '/admin/mail.js?v=20261204h',
-    finance: '/admin/finance.js?v=20261205p',
+    finance: '/admin/finance.js?v=20261205q',
     strat: '/admin/strategy.js?v=20261203a',
     tv: '/admin/tv.js?v=20261205p',
     whop: '/admin/whop.js?v=' + V

@@ -24,11 +24,11 @@
   var NOT_BIZ = { 'Loans & debts received': 1, 'Remittance to pass on': 1, 'Refunds & cashback': 1 };
   var BIZ = ['Money & bills', 'Kreyòl classes', 'MMM Trading', 'Ayiti P2P', 'TableFifty', 'Personal'];
   var IMP = { 'Money & bills': 1, 'Kreyòl classes': 1, 'MMM Trading': 1 };
-  var BCOL = { 'Money & bills': '#f0b341', 'Kreyòl classes': '#4fd39a', 'MMM Trading': '#3ee8ff', 'Ayiti P2P': '#8f6fe0', 'TableFifty': '#f2736a', 'Personal': '#9fb0ba' };
+  var BCOL = { 'Money & bills': '#f0914a', 'Kreyòl classes': '#4fd39a', 'MMM Trading': '#3ee8ff', 'Ayiti P2P': '#8f6fe0', 'TableFifty': '#f2736a', 'Personal': '#9fb0ba' };
   var QUAD = [
     ['q1', 'Do first', 'Urgent and important. Today.', '#f2736a'],
     ['q2', 'Plan it', 'Important, not urgent. This is where the money is made.', '#4fd39a'],
-    ['q3', 'Quick, or let Claude prepare it', 'Urgent but small. 5 minutes each.', '#f0b341'],
+    ['q3', 'Quick, or let Claude prepare it', 'Urgent but small. 5 minutes each.', '#f0914a'],
     ['q4', 'Later', 'Not urgent, not important. Do last or delete.', '#6f828d']
   ];
   var GROK = [
@@ -295,7 +295,7 @@
     // verdict
     var monthEnd = today().slice(0, 8) + String(M.dim).padStart(2, '0'), expM = (C.expect || []).filter(function (x) { return x.d > today() && x.d <= monthEnd; }).reduce(function (s, x) { return s + (+x.amt || 0); }, 0);
     var proj = M.biz + M.perDay * (M.dim - M.dd) + expM, gap = M.target - proj;
-    var soon = F.short && daysTo(F.short.d) <= 14, st = soon ? ['CASH SHORT', '#f2736a'] : gap > M.target * 0.15 ? ['OFF TRACK', '#f0b341'] : ['ON TRACK', '#4fd39a'];
+    var soon = F.short && daysTo(F.short.d) <= 14, st = soon ? ['CASH SHORT', '#f2736a'] : gap > M.target * 0.15 ? ['OFF TRACK', '#f0914a'] : ['ON TRACK', '#4fd39a'];
     var act = q1.filter(function (t) { return t.biz === 'Kreyòl classes' || t.biz === 'MMM Trading'; })[0] || q1[0] || T.filter(function (t) { return t.q === 'q2'; })[0];
     var line1 = soon ? 'On ' + dlabel(F.short.d) + ' the known bills are ' + gbp(F.short.by) + ' more than the cash you have.' : gap > 0 ? 'At your usual pace this month ends near ' + gbp(proj) + ', which is ' + gbp(gap) + ' under the ' + gbp(M.target) + ' target.' : 'At your usual pace this month ends near ' + gbp(proj) + ', above the ' + gbp(M.target) + ' target.';
     var verdict = '<div class="card vd" style="border-color:' + st[1] + '88"><div class="vg"><div><div class="vs" style="color:' + st[1] + '">' + st[0] + '</div><div class="vl">' + line1 + '</div>' +
