@@ -12,7 +12,7 @@
   var OPEN = {};
   var RP = { period: '6m', mode: 'out', pick: '' }; // Reports: period, spending / income / net, picked group // categories opened to show each bill / shop
   var BM = monthKey(new Date());
-  try { VIEW = localStorage.getItem('mmm.fin.v2') || 'plan'; } catch (e) {}
+  try { VIEW = localStorage.getItem('mmm.fin.v3') || 'brain'; } catch (e) {}
 
   var CSS = [
     '#fin{--jc:#3ee8ff;--in:#36f1a1;--out:#ff7a86;display:grid;gap:14px;margin-bottom:24px}',
@@ -164,7 +164,7 @@
       '<div class="wp top"><div><div class="lb">MiniMax OS · <b>Money Center</b></div><h2>Every pound, one screen</h2></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="finSt">Loading…</span><button class="btn pri" id="finSync" type="button">Sync now</button></div></div>' +
       '<div class="ks" id="finK"></div>' +
-      '<div class="tabs" role="tablist" id="finTabs">' + [['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['in', 'Money in'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tabs" role="tablist" id="finTabs">' + [['brain', 'Brain'], ['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['in', 'Money in'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="finBody"><div class="wp"><p class="note">Loading your money…</p></div></div></div>';
     $('finTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
     $('finSync').addEventListener('click', function () { sync(true); });
@@ -173,7 +173,7 @@
     $('fin').addEventListener('input', onInput);
   }
   function go(v) {
-    VIEW = v; SHOWN = 200; try { localStorage.setItem('mmm.fin.v2', v); } catch (e) {}
+    VIEW = v; SHOWN = 200; try { localStorage.setItem('mmm.fin.v3', v); } catch (e) {}
     [].forEach.call($('finTabs').children, function (b) { b.setAttribute('aria-selected', b.dataset.v === v); });
     draw();
   }
@@ -254,6 +254,7 @@
     else if (VIEW === 'plan') body.innerHTML = viewPlan();
     else if (VIEW === 'prop') body.innerHTML = viewProp();
     else if (VIEW === 'in') body.innerHTML = viewIn();
+    else if (VIEW === 'brain') body.innerHTML = viewBrain();
     else body.innerHTML = viewOverview();
     [].forEach.call(document.querySelectorAll('#fin .hscroll'), function (el) {
       el.scrollLeft = el.scrollWidth; // newest months in view first
@@ -309,8 +310,63 @@
     return '<div class="wp"><div class="lb"><b>Courses, classes & indicators</b> · how people paid you</div>' + viaTable(list) + '</div>';
   }
 
+
+  /* ---------- The Brain: one page with everything that needs doing ---------- */
+  var BIZ_IT = { 'Indicator & course sales': 1, 'Website build service': 1 };
+  function taxYear(d) { var y = +d.slice(0, 4); return d >= y + '-04-06' ? y + '-' + String(y + 1).slice(2) : (y - 1) + '-' + String(y).slice(2); }
+  function ukTax(profit, salary) {
+    var band = function (x) { var t = 0; t += Math.max(0, Math.min(x, 50270) - 12570) * 0.2; t += Math.max(0, Math.min(x, 125140) - 50270) * 0.4; t += Math.max(0, x - 125140) * 0.45; return t; };
+    var it = band(profit + salary) - band(salary);
+    var ni = Math.max(0, Math.min(profit, 50270) - 12570) * 0.06 + Math.max(0, profit - 50270) * 0.02;
+    return { it: Math.max(0, it), ni: ni };
+  }
+  function daysTo(d) { return Math.ceil((Date.parse(d) - Date.now()) / 864e5); }
+  function viewBrain() {
+    var today0 = today(), now = monthKey(new Date()), P = D.plan || {}, B = P.brain || { log: [], items: [] };
+    // money in this month vs target
+    var bizM = 0; D.rows.forEach(function (r) { if (!r.hidden && r.cat === 'Income' && r.d.slice(0, 7) === now && !NOT_BIZ[r.it]) bizM += r.gbp; });
+    var stepT = IN_STEP[now] || IN_GOAL;
+    var cash = (D.balances || []).reduce(function (s2, b) { return s2 + (b.cur === 'GBP' && b.amt > 0 ? b.amt : 0); }, 0);
+    // must do: bills in the next 10 days
+    var up = (D.upcoming || []).filter(function (u) { return u.date && daysTo(u.date) <= 10; }).slice(0, 12);
+    var cq = (P.cancel || []).filter(function (c) { return !c.done; });
+    var items = (B.items || []).filter(function (x) { return x.status === 'open'; });
+    // tax jar: 20% of business income since 6 April
+    var ty = taxYear(today0), tyStart = ty.slice(0, 4) + '-04-06';
+    var bizTY = 0, propTY = 0; D.rows.forEach(function (r) { if (r.hidden || r.cat !== 'Income' || r.d < tyStart) return; if (BIZ_IT[r.it]) bizTY += r.gbp; if (r.it === 'Prop firm payouts') propTY += r.gbp; });
+    var jarShould = (bizTY + propTY) * 0.2, jarMoved = (P.taxMoved || []).filter(function (x) { return x.d >= tyStart; }).reduce(function (s2, x) { return s2 + x.amt; }, 0), jarGap = Math.max(0, jarShould - jarMoved);
+    // UK tax per tax year
+    var TY = {};
+    D.rows.forEach(function (r) {
+      if (r.hidden) return; var y = taxYear(r.d); if (y < '2023-24') return;
+      var o = TY[y] || (TY[y] = { biz: 0, prop: 0, sal: 0, cost: 0, pcost: 0 });
+      if (r.cat === 'Income') { if (BIZ_IT[r.it]) o.biz += r.gbp; else if (r.it === 'Prop firm payouts') o.prop += r.gbp; else if (r.it === 'Salary') o.sal += r.gbp; }
+      else if (r.cat === 'AI tools' || r.cat === 'Websites & tools' || r.cat === 'Trading tools') o.cost -= r.gbp;
+      else if (r.cat === 'Prop firms') o.pcost -= r.gbp;
+    });
+    var tyRows = Object.keys(TY).sort().reverse().map(function (y) {
+      var o = TY[y], profit = Math.max(0, o.biz + o.prop - o.cost - o.pcost), t = ukTax(profit, o.sal);
+      var due = (+y.slice(0, 4) + 2) + '-01-31';
+      return '<tr><td><b>' + y + '</b><span class="sub">6 Apr ' + y.slice(0, 4) + ' – 5 Apr ' + (+y.slice(0, 4) + 1) + '</span></td><td class="n pos">' + gbp0(o.biz) + '</td><td class="n pos">' + gbp0(o.prop) + '</td><td class="n">' + gbp0(o.cost) + '</td><td class="n">' + gbp0(o.pcost) + '</td><td class="n"><b>' + gbp0(profit) + '</b></td><td class="n">' + (o.sal ? gbp0(o.sal) : '·') + '</td><td class="n bad"><b>' + gbp0(t.it + t.ni) + '</b><span class="sub">tax ' + gbp0(t.it) + ' · NI ' + gbp0(t.ni) + '</span></td><td class="dim">' + day(due) + ' ' + due.slice(0, 4) + (daysTo(due) > 0 && daysTo(due) < 400 ? '<span class="sub">' + daysTo(due) + ' days</span>' : '') + '</td></tr>';
+    }).join('');
+    var cd = function (label, d, sub) { var n = daysTo(d); return '<div><span>' + label + '</span><b>' + (n > 0 ? n + ' days' : n === 0 ? 'today' : 'done') + '</b><span>' + sub + '</span></div>'; };
+    var nextDuval = (function () { var x = new Date(); var d = new Date(x.getFullYear(), x.getMonth() + (x.getDate() > 15 ? 1 : 0), 15); return monthKey(d) + '-15'; })();
+    var brief = (B.log || [])[0];
+    return '<div class="wp"><div class="lb"><b>Brain</b> · everything that needs doing, in one place</div>' +
+      '<div class="sum">' + cd('Final class launch', '2026-12-12', 'Sat 12 Dec') + cd('Duval coaching $500', nextDuval, 'every 15th') + cd('UK tax 2025-26', '2027-01-31', 'file + pay by 31 Jan') + cd('You take over rent', '2027-04-01', '£2,250 a month') + '</div>' +
+      '<div class="sum"><div><span>Business money in · ' + monthName(now) + '</span><b class="' + (bizM >= stepT ? 'ok' : 'bad') + '">' + gbp0(bizM) + '</b><span>target ' + gbp0(stepT) + '</span></div><div><span>Cash in GBP accounts</span><b>' + gbp0(cash) + '</b><span>today</span></div><div><span>Tax jar: move now</span><b class="' + (jarGap > 1 ? 'bad' : 'ok') + '">' + gbp0(jarGap) + '</b><span>20% of ' + gbp0(bizTY + propTY) + ' since 6 Apr</span></div></div></div>' +
+      (brief ? '<div class="wp"><div class="lb"><b>Latest brief from Claude</b> · ' + day(brief.at) + '</div><div class="note" style="white-space:pre-wrap">' + esc(brief.text) + '</div></div>' : '<div class="wp"><div class="lb"><b>Latest brief from Claude</b></div><p class="note">The first daily brief arrives after the first scheduled run.</p></div>') +
+      '<div class="g2"><div class="wp"><div class="lb"><b>Bills in the next 10 days</b></div><div class="tw"><table><tbody>' + (up.length ? up.map(function (u) { return '<tr><td style="white-space:nowrap">' + day(u.date) + '</td><td>' + esc(u.title) + '</td><td class="n neg">' + (u.amt ? money(u.amt, u.cur || 'GBP') : '') + '</td></tr>'; }).join('') : '<tr><td class="dim">Nothing due.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="wp"><div class="lb"><b>Waiting for you</b> · Claude prepared these</div><div class="tw"><table><tbody>' +
+        (items.length ? items.map(function (x) { return '<tr><td><b>' + esc(x.title) + '</b>' + (x.detail ? '<span class="sub">' + esc(x.detail) + '</span>' : '') + (x.link ? '<span class="sub"><a href="' + esc(x.link) + '" target="_blank" rel="noopener">open</a></span>' : '') + '</td><td style="white-space:nowrap"><button class="btn sm" type="button" data-bi="' + esc(x.id) + '" data-st="done">done</button> <button class="btn sm" type="button" data-bi="' + esc(x.id) + '" data-st="skip">skip</button></td></tr>'; }).join('') : '<tr><td class="dim">Nothing waiting.</td></tr>') +
+        cq.map(function (c) { return '<tr><td><b>Cancel ' + esc(c.name) + '</b><span class="sub">' + (c.emailed ? 'email sent ' + c.emailed : c.asked ? 'Claude prepares the cancel email (Gmail drafts) in the next daily run' : 'on your cancel list') + (c.monthly ? ' · saves ' + gbp(c.monthly) + ' a month' : '') + '</span></td><td><button class="btn sm" type="button" data-cxdone="' + esc(c.key) + '">cancelled</button></td></tr>'; }).join('') +
+      '</tbody></table></div></div></div>' +
+      '<div class="wp"><div class="lb"><b>Tax jar</b> · 20% of every business payment and prop payout</div><p class="note">Should be in the jar for ' + ty + ': <b>' + gbp(jarShould) + '</b>. Marked as moved: <b>' + gbp(jarMoved) + '</b>. Move <b>' + gbp(jarGap) + '</b> to your Wise jar "Tax", then mark it here.</p><div class="fl2"><input class="in" id="tmAmt" type="number" min="0" step="1" style="width:110px" value="' + Math.round(jarGap) + '"><button class="btn" type="button" id="tmGo">I moved it</button></div></div>' +
+      '<div class="wp"><div class="lb"><b>UK tax</b> · self-employed estimate per tax year</div><div class="tw"><table><thead><tr><th>Tax year</th><th class="n">Courses, classes, indicators, coaching</th><th class="n">Prop payouts</th><th class="n">Business tools</th><th class="n">Prop firm fees</th><th class="n">Profit</th><th class="n">Salary (PAYE)</th><th class="n">Estimated tax + NI</th><th>File + pay by</th></tr></thead><tbody>' + tyRows + '</tbody></table></div>' +
+      '<p class="note">A rough estimate: the 2026-27 rates, income tax on profit above the personal allowance plus Class 4 National Insurance. It counts prop firm fees as a cost and prop payouts as income. Payments on account and other allowances are not included. Check the final numbers with an accountant or HMRC before you file. You file on HMRC online yourself (Self Assessment).</p></div>';
+  }
   /* ---------- Money in: every source against its monthly target ---------- */
-  var IN_DEF = { 'Whop': 1800, 'Gregory (Zelle / Cash App)': 900, 'Bank transfers from students': 1400, 'Crypto (Binance)': 400, 'Guy (Zelle / Cash App)': 200, 'Western Union (cash, Post Office)': 200, 'Website build service': 300, 'Prop firm payouts': 300 };
+  var IN_DEF = { 'Coaching (Duval)': 395, 'Whop': 1800, 'Gregory (Zelle / Cash App)': 900, 'Bank transfers from students': 1400, 'Crypto (Binance)': 400, 'Guy (Zelle / Cash App)': 200, 'Western Union (cash, Post Office)': 200, 'Website build service': 300, 'Prop firm payouts': 300 };
   var IN_STEP = { '2026-12': 3000, '2027-01': 3500, '2027-02': 4000, '2027-03': 5000 }, IN_GOAL = 5500;
   var NOT_BIZ = { 'Loans & debts received': 1, 'Remittance to pass on': 1, 'Refunds & cashback': 1 };
   function inKey(r) {
@@ -891,6 +947,9 @@
   /* ---------- events ---------- */
   function onClick(e) {
     var t = e.target, b;
+    if ((b = t.closest('[data-bi]'))) { plan({ brainItem: { id: b.dataset.bi, status: b.dataset.st } }); return; }
+    if ((b = t.closest('[data-cxdone]'))) { plan({ cancelDone: b.dataset.cxdone }).then(function () { toast('Marked as cancelled.'); }); return; }
+    if (t.id === 'tmGo') { var am = +(($('tmAmt') || {}).value || 0); if (am > 0) plan({ taxMoved: { amt: am } }).then(function () { toast(gbp(am) + ' marked as moved to the Tax jar.'); }); return; }
     if ((b = t.closest('[data-hs]'))) { var wp0 = b.closest('.wp'), hs = wp0 && wp0.querySelector('.hscroll'); if (hs) hs.scrollBy({ left: +b.dataset.hs * hs.clientWidth * 0.8, behavior: 'smooth' }); return; }
     if ((b = t.closest('[data-pf]'))) { PF.firm = b.dataset.pf; draw(); setTimeout(function () { var el = document.getElementById('pfList'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
     if ((b = t.closest('[data-pm]'))) { var pm = b.dataset.pm, row = document.getElementById('pm-' + pm), pick = document.getElementById('pmPick'); if (pick) pick.innerHTML = '<b>' + monthName(pm, true) + '</b>: ' + ((b.querySelector('title') || {}).textContent || '').split(' · ').slice(1).join(' · '); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); row.style.outline = '1px solid #ffd27a'; setTimeout(function () { row.style.outline = ''; }, 2500); } return; }
@@ -967,7 +1026,7 @@
     var body = 'Hello,\n\nPlease cancel my ' + (info.name || name) + ' subscription today and stop all future payments.\n\nPlease confirm by email that it is cancelled and that no more payments will be taken. If any payment is taken after today (' + t + '), please refund it.\n\nThank you,\nBachelin Max Etienne';
     bg.innerHTML = '<div class="box"><button class="x" type="button">close ✕</button><h3>Cancel ' + esc(info.name || name) + '</h3>' +
       (monthly ? '<p class="note">Saves ' + gbp(+monthly) + ' a month (' + gbp(+monthly * 12) + ' a year).</p>' : '') +
-      '<button class="btn pri" type="button" id="cxAsk">Ask Claude to cancel it for me</button><p class="note">Opens a chat with Claude with everything filled in. Claude finds the account in your emails, cancels it in your browser or writes to them, and shows you any email before it is sent.</p>' +
+      '<button class="btn pri" type="button" id="cxAsk">Ask Claude to cancel it for me</button><p class="note">Adds it to your Brain list. In the next daily run Claude finds the account in your inboxes and writes the cancel email as a Gmail draft. You check it and press send.</p>' +
       (info.how ? '<p class="note"><b>Or do it yourself:</b> ' + esc(info.how) + '</p>' : '<p class="note">No cancel page known. Email them below.</p>') +
       (info.url ? '<a class="btn" href="' + esc(info.url) + '" target="_blank" rel="noopener" style="text-align:center">Open the cancel page →</a>' : '') +
       '<details' + (info.url ? '' : ' open') + '><summary class="st" style="cursor:pointer">Or email them (you check it, then press Send)</summary>' +
@@ -997,8 +1056,7 @@
           '1. Search all my inboxes for their receipts to find which email the account is on.\n' +
           '2. Cancel it: open their cancel page in my Chrome' + (info.url ? ' (' + info.url + ')' : '') + ', or write them a cancellation email from that inbox asking them to stop all payments and refund anything taken after today. Show me the email before you send it.\n' +
           '3. When it is cancelled, mark it done in my Money tab (maxmaserati.com/admin → Money → My plan → Cancel to save).';
-        plan({ cancel: { key: key, name: name, monthly: monthly || 0, asked: today() } });
-        window.open('https://claude.ai/new?q=' + encodeURIComponent(ask), '_blank', 'noopener');
+        plan({ cancel: { key: key, name: name, monthly: monthly || 0, asked: today(), note: ask.slice(0, 300) } }).then(function () { toast('Added to the Brain. Claude prepares the cancel email in the next daily run; you press send.'); });
         bg.remove(); return;
       }
       else if (x.id === 'cxDone') { bg.remove(); plan({ cancelDone: key }).then(function () { toast('Cancelled. ' + (monthly ? gbp(+monthly) + ' a month stays with you.' : '')); }); }

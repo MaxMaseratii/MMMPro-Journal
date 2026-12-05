@@ -214,6 +214,7 @@ export function payVia(r) {
   if (r.s === 'whopsales') return 'Whop';
   if (/citibank ire fin|masspay|neema services|whop/i.test(t)) return 'Whop (payout to bank)';
   if (POST_OFFICE.test(t)) return 'Western Union (cash, Post Office)';
+  if (/duval/i.test(t)) return 'Coaching (Duval)';
   if (/gregory mack etienne/i.test(t)) return 'Gregory (Zelle / Cash App)';
   if (/guy nicolson laurent/i.test(t)) return 'Guy (Zelle / Cash App)';
   if (r.s === 'paypal' || /paypal/i.test(t)) return 'PayPal';
@@ -227,7 +228,7 @@ export function incomeType(row, plan) {
   const text = `${row.n} ${row.x || ''} ${row.a || ''}`;
   for (const r of plan?.irules || []) if (r.m && text.toLowerCase().includes(r.m)) return r.t;
   if (SALES_AGENTS.test(text)) return 'Indicator & course sales';
-  if (POST_OFFICE.test(text)) return 'Indicator & course sales'; // Western Union cash for courses and classes, paid in at the Post Office
+  if (POST_OFFICE.test(text) || /duval/i.test(text)) return 'Indicator & course sales'; // Western Union cash for courses and classes, paid in at the Post Office
   if (row.s === 'rise' || PROP_PAYOUT.test(text)) return 'Prop firm payouts';
   if (row.s === 'whopsales' || /binance/i.test(row.a || '') || /whop|gumroad|stripe|tradingview|sale:/i.test(text)) return 'Indicator & course sales';
   if (row.s === 'paypal') return 'Indicator & course sales';
@@ -1317,6 +1318,23 @@ export async function editPlan(ctx, p = {}) {
   }
   if (p.income_target != null) plan.income_target = r2(num(p.income_target));
   if (p.savings_target != null) plan.savings_target = r2(num(p.savings_target));
+  // The Brain: Claude's daily brief + the to-do items it prepared, and tax-jar moves you marked done
+  if (p.brainLog && p.brainLog.text) {
+    plan.brain = plan.brain || { log: [], items: [] };
+    plan.brain.log = [{ at: iso(Date.now()), text: String(p.brainLog.text).slice(0, 4000) }, ...(plan.brain.log || [])].slice(0, 30);
+    for (const it of (Array.isArray(p.brainLog.items) ? p.brainLog.items : []).slice(0, 20)) {
+      const id = String(it.id || crypto.randomBytes(4).toString('hex')).slice(0, 40);
+      plan.brain.items = (plan.brain.items || []).filter((x) => x.id !== id);
+      plan.brain.items.unshift({ id, title: String(it.title || '').slice(0, 160), detail: String(it.detail || '').slice(0, 600), link: String(it.link || '').slice(0, 300), kind: String(it.kind || 'todo').slice(0, 20), status: 'open', at: iso(Date.now()) });
+    }
+    plan.brain.items = (plan.brain.items || []).slice(0, 60);
+  }
+  if (p.brainItem && p.brainItem.id) {
+    plan.brain = plan.brain || { log: [], items: [] };
+    const it = (plan.brain.items || []).find((x) => x.id === p.brainItem.id);
+    if (it) { it.status = ['open', 'done', 'skip'].includes(p.brainItem.status) ? p.brainItem.status : 'open'; it.doneAt = iso(Date.now()); }
+  }
+  if (p.taxMoved && num(p.taxMoved.amt) > 0) plan.taxMoved = [...(plan.taxMoved || []), { d: iso(Date.now()), amt: r2(num(p.taxMoved.amt)) }].slice(-200);
   // monthly target for each money-in source (Money in page)
   if (p.itarget && typeof p.itarget === 'object') {
     plan.itargets = plan.itargets || {};
@@ -1351,7 +1369,7 @@ export async function editPlan(ctx, p = {}) {
   }
   if (p.cancel && p.cancel.key) {
     const prev = (plan.cancel || []).find((x) => x.key === String(p.cancel.key).toLowerCase().slice(0, 60)) || {};
-    const c = { ...prev, key: String(p.cancel.key).toLowerCase().slice(0, 60), name: String(p.cancel.name || p.cancel.key).slice(0, 80), monthly: r2(num(p.cancel.monthly)), added: prev.added || iso(Date.now()), done: !!prev.done, ...(p.cancel.emailed ? { emailed: String(p.cancel.emailed).slice(0, 10) } : {}) };
+    const c = { ...prev, key: String(p.cancel.key).toLowerCase().slice(0, 60), name: String(p.cancel.name || p.cancel.key).slice(0, 80), monthly: r2(num(p.cancel.monthly)), added: prev.added || iso(Date.now()), done: !!prev.done, ...(p.cancel.emailed ? { emailed: String(p.cancel.emailed).slice(0, 10) } : {}), ...(p.cancel.asked ? { asked: String(p.cancel.asked).slice(0, 10) } : {}), ...(p.cancel.note ? { note: String(p.cancel.note).slice(0, 300) } : {}) };
     plan.cancel = (plan.cancel || []).filter((x) => x.key !== c.key);
     plan.cancel.push(c);
   }
