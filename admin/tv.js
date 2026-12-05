@@ -131,12 +131,11 @@
       '<h2 class="tvt">' + esc(s.name) + '</h2><div class="tvchips">' + chip(s.access) + chip(s.listed ? 'on your public profile' : 'not on your public profile') + callChip(s) + codeChip(s) + '</div>' +
       '<div class="tvk">' + '<div><b>' + num(s.boosts) + '</b><span>boosts</span></div><div><b>' + num(s.views) + '</b><span>views</span></div><div><b>' + num(s.comments) + '</b><span>comments · ' + s.open + ' never answered</span></div>' +
       '<div><b>' + (s.published || '—') + '</b><span>published</span></div><div><b>' + (s.descLen == null ? '—' : num(s.descLen)) + '</b><span>letters in the description' + (s.descLen != null && s.descLen < 1500 ? ' · THIN' : '') + '</span></div></div>' +
+      '<div class="tvcard tvuse"><h3>How to use it · what it is good for</h3>' + row('Made for', esc(s.job)) + row('Good for', esc(s.does)) + row('How to use it', esc(s.how) || 'Not written yet. It needs a test with the real script rule first.') + '</div>' +
       '<div class="tvgrid"><div class="tvcard"><h3>Status</h3>' +
       row('Whop', esc(s.whop) + (s.call ? ' · <b>' + esc(s.call) + '</b>' : '')) +
       row('Script ID', s.pub ? '<code>' + esc(s.pub) + '</code>' : 'not saved yet') +
-      row('Made for', esc(s.job)) + row('Does it do that job?', esc(s.does)) +
       row('Backtest', esc(s.verdict || 'NOT TESTED') + (s.test ? ' · test file: ' + esc(s.test) + ' (Backtest Terminal → Tests archive)' : '')) +
-      row('How to use it', esc(s.how) || 'Not written yet. It needs a test with the real script rule first.') +
       row('Pine code', esc(s.code)) + '</div>';
     /* fix */
     h += '<div class="tvcard"><h3>Fix ready to paste</h3>';
