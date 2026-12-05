@@ -6,7 +6,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var V = '20261205a';
   var LAZY = {
-    brain: '/admin/brain.js?v=20261205k',
+    brain: '/admin/brain.js?v=20261205l',
     crm: '/admin/crm.js?v=20261126k',
     haiti: '/admin/haiti.js?v=20261202a',
     mail: '/admin/mail.js?v=20261204h',

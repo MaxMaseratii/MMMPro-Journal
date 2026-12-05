@@ -291,7 +291,7 @@
     var cd = function (d) { var n = daysTo(d); return n > 0 ? n + ' days' : n === 0 ? 'today' : 'done'; };
     var srcTip = Object.keys(M.src).length ? Object.keys(M.src).map(function (k) { return esc(k) + ': <b>' + gbp(M.src[k]) + '</b>'; }).join('<br>') : 'No business payment yet this month.';
     var moves = H && H.next_moves ? H.next_moves.slice(0, 5) : [], watch = H && H.watchlist ? H.watchlist.filter(function (w) { return w[3] === 'danger' || w[3] === 'warning'; }).slice(0, 4) : [];
-    var q1 = T.filter(function (t) { return t.q === 'q1'; });
+    var q1 = T.filter(function (t) { return t.q === 'q1'; }).sort(function (a, b) { return (a.due || '9') < (b.due || '9') ? -1 : 1; });
     // verdict
     var monthEnd = today().slice(0, 8) + String(M.dim).padStart(2, '0'), expM = (C.expect || []).filter(function (x) { return x.d > today() && x.d <= monthEnd; }).reduce(function (s, x) { return s + (+x.amt || 0); }, 0);
     var proj = M.biz + M.perDay * (M.dim - M.dd) + expM, gap = M.target - proj;
