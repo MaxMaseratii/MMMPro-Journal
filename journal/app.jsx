@@ -1577,38 +1577,64 @@ function RiskOfRuinCard(props) {
   );
 }
 
+// ---- Day rules: every account sets its own trade count and stop points, because each indicator trades differently ----
+const DAY_RULE_PRESETS = [
+  { key: 'classic', label: 'MMM classic', maxTrades: 3, stopWins: 2, stopLosses: 2 },
+  { key: 'two', label: 'Two shots', maxTrades: 2, stopWins: 1, stopLosses: 2 },
+  { key: 'one', label: 'One and done', maxTrades: 1, stopWins: 1, stopLosses: 1 },
+  { key: 'active', label: 'Active day', maxTrades: 5, stopWins: 3, stopLosses: 2 },
+];
+const RULE_INDICATORS = ['MMM Pro c', 'MMM Pro s', 'MMM Pro x', 'MMM Pro f', 'MMM Pro Edge', 'MMM One', 'MMM Pro Plus', 'Other'];
+const getDayRules = function(account) {
+  const r = (account && account.dayRules) || {};
+  const maxTrades = Math.min(10, Math.max(1, parseInt(r.maxTrades, 10) || 3));
+  const stopWins = Math.min(maxTrades, Math.max(1, parseInt(r.stopWins, 10) || 2));
+  const stopLosses = Math.min(maxTrades, Math.max(1, parseInt(r.stopLosses, 10) || 2));
+  return { indicator: r.indicator || '', maxTrades: maxTrades, stopWins: stopWins, stopLosses: stopLosses, classic: maxTrades === 3 && stopWins === 2 && stopLosses === 2 };
+};
+// Every way a day can go under the rules: you stop at the win stop, the loss stop, or the last allowed trade.
+const dayRuleScenarios = function(rules, risk, reward) {
+  const out = [];
+  const walk = function(seq, w, l) {
+    if (w >= rules.stopWins || l >= rules.stopLosses || seq.length >= rules.maxTrades) { out.push({ trades: seq, pnl: w * reward - l * risk }); return; }
+    walk(seq.concat(['W']), w + 1, l);
+    walk(seq.concat(['L']), w, l + 1);
+  };
+  walk([], 0, 0);
+  out.sort(function(a, b) { return b.pnl - a.pnl || a.trades.length - b.trades.length; });
+  return out;
+};
+
 function DailyTradeMatrix(props) {
   const risk = props.riskUnit;
   const rr = props.rewardRatio;
   const reward = risk * rr;
-  const scenarios = [
-    { name: 'A - Perfect',  trades: ['W', 'W', '-'], pnl: 2 * reward },
-    { name: 'B - Recovery', trades: ['L', 'W', 'W'], pnl: -risk + 2 * reward },
-    { name: 'C - Neutral',  trades: ['L', 'W', 'L'], pnl: reward - 2 * risk },
-    { name: 'D - Save',     trades: ['W', 'L', 'L'], pnl: reward - 2 * risk },
-    { name: 'E - Worst',    trades: ['L', 'L', '-'], pnl: -2 * risk },
-  ];
+  const rules = props.rules || getDayRules(null);
+  const all = dayRuleScenarios(rules, risk, reward);
+  const scenarios = all.length > 10 ? all.slice(0, 5).concat(all.slice(-5)) : all;
+  const cols = []; for (let c = 0; c < rules.maxTrades; c++) cols.push(c);
   return (
     <div className="bg-black/40 border border-gray-800 rounded-xl p-4">
       <div className="flex items-center gap-2 mb-1">
         <Icon name="LayoutGrid" className="h-4 w-4 text-yellow-400" />
         <h3 className="text-sm font-semibold text-white">Daily Trade Execution Matrix - your actual risk</h3>
       </div>
-      <p className="text-xs text-gray-500 mb-3">Max 3 trades - stop at 2 wins or 2 losses, mandatory Trade 3 on a tie. Built from this account's real risk ({fmt(risk)}) at {rr}:1 reward ({fmt(reward)}).</p>
+      <p className="text-xs text-gray-500 mb-3">Max {rules.maxTrades} {rules.maxTrades === 1 ? 'trade' : 'trades'} - stop at {rules.stopWins} {rules.stopWins === 1 ? 'win' : 'wins'} or {rules.stopLosses} {rules.stopLosses === 1 ? 'loss' : 'losses'}{rules.classic ? ', mandatory Trade 3 on a tie' : ''}. Built from this account's real risk ({fmt(risk)}) at {rr}:1 reward ({fmt(reward)}).{all.length > 10 ? ' Showing the 5 best and 5 worst days.' : ''}</p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-gray-500 uppercase tracking-wide border-b border-gray-800">
-              <th className="pb-1.5 pr-3">Scenario</th><th className="pb-1.5 pr-3">Trade 1</th><th className="pb-1.5 pr-3">Trade 2</th><th className="pb-1.5 pr-3">Trade 3</th><th className="pb-1.5">Daily P&amp;L</th>
+              <th className="pb-1.5 pr-3">Day</th>{cols.map(function(c) { return (<th key={c} className="pb-1.5 pr-3">Trade {c + 1}</th>); })}<th className="pb-1.5">Daily P&amp;L</th>
             </tr>
           </thead>
           <tbody>
             {scenarios.map(function(s, i) {
               return (
                 <tr key={i} className="border-b border-gray-800/50 last:border-0">
-                  <td className={"py-1.5 pr-3 font-medium " + (s.pnl > 0 ? 'text-green-400' : s.pnl < 0 ? 'text-red-400' : 'text-gray-300')}>{s.name}</td>
-                  {s.trades.map(function(t, ti) {
-                    return (<td key={ti} className="py-1.5 pr-3">{t === '-' ? <span className="text-gray-700">-</span> :
+                  <td className={"py-1.5 pr-3 font-medium " + (s.pnl > 0 ? 'text-green-400' : s.pnl < 0 ? 'text-red-400' : 'text-gray-300')}>{s.trades.join(' ')}</td>
+                  {cols.map(function(c) {
+                    const t = s.trades[c];
+                    return (<td key={c} className="py-1.5 pr-3">{!t ? <span className="text-gray-700">-</span> :
                       <span className={t === 'W' ? 'text-green-400 font-semibold' : 'text-red-400 font-semibold'}>{t} {t === 'W' ? '+' + fmt(reward) : '-' + fmt(risk)}</span>}</td>);
                   })}
                   <td className={"py-1.5 font-bold " + (s.pnl > 0 ? 'text-green-400' : s.pnl < 0 ? 'text-red-400' : 'text-gray-300')}>{s.pnl >= 0 ? '+' : ''}{fmt(s.pnl)}</td>
@@ -1618,6 +1644,61 @@ function DailyTradeMatrix(props) {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+// The card where the trader sets the day rules for this account. Saved on the account, used by the daily log,
+// the matrix, the daily target, the max loss for the day and the "trades left" counter.
+function DayRulesCard(props) {
+  const rules = props.rules;
+  const save = function(patch) {
+    const n = Object.assign({ indicator: rules.indicator, maxTrades: rules.maxTrades, stopWins: rules.stopWins, stopLosses: rules.stopLosses }, patch);
+    n.maxTrades = Math.min(10, Math.max(1, n.maxTrades));
+    n.stopWins = Math.min(n.maxTrades, Math.max(1, n.stopWins));
+    n.stopLosses = Math.min(n.maxTrades, Math.max(1, n.stopLosses));
+    props.onSave(n);
+  };
+  const preset = DAY_RULE_PRESETS.find(function(p) { return p.maxTrades === rules.maxTrades && p.stopWins === rules.stopWins && p.stopLosses === rules.stopLosses; });
+  const step = function(label, field, hint) {
+    return (
+      <div className="jr-rule">
+        <label>{label}</label>
+        <div className="jr-step">
+          <button onClick={function() { const p = {}; p[field] = rules[field] - 1; save(p); }} aria-label={'Less: ' + label}>−</button>
+          <b>{rules[field]}</b>
+          <button onClick={function() { const p = {}; p[field] = rules[field] + 1; save(p); }} aria-label={'More: ' + label}>+</button>
+        </div>
+        <p className="text-[11px] text-gray-500 mt-2">{hint}</p>
+      </div>
+    );
+  };
+  return (
+    <div className="bg-black/30 border border-gray-800/80 rounded-xl p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Icon name="ShieldAlert" className="h-4 w-4 text-yellow-400" />
+          <h4 className="text-sm font-semibold text-white">Day rules for this account</h4>
+        </div>
+        <label className="flex items-center gap-2 text-xs text-gray-500"><span>Indicator</span>
+          <select value={rules.indicator} onChange={function(e) { save({ indicator: e.target.value }); }} className="border text-xs px-2 py-1.5 outline-none">
+            <option value="">Not set</option>
+            {RULE_INDICATORS.map(function(n) { return (<option key={n} value={n}>{n}</option>); })}
+          </select>
+        </label>
+      </div>
+      <div className="jr-presets">
+        {DAY_RULE_PRESETS.map(function(p) {
+          return (<button key={p.key} onClick={function() { save({ maxTrades: p.maxTrades, stopWins: p.stopWins, stopLosses: p.stopLosses }); }} className={preset && preset.key === p.key ? 'on' : ''}>{p.label} · {p.maxTrades}/{p.stopWins}/{p.stopLosses}</button>);
+        })}
+        {!preset && <button className="on">Custom · {rules.maxTrades}/{rules.stopWins}/{rules.stopLosses}</button>}
+      </div>
+      <div className="jr-rules">
+        {step('Trades per day', 'maxTrades', 'After this many trades, the day is over.')}
+        {step('Stop after wins', 'stopWins', 'Best day: ' + fmt(props.risk * props.rr * rules.stopWins))}
+        {step('Stop after losses', 'stopLosses', 'Worst day: -' + fmt(props.risk * rules.stopLosses))}
+      </div>
+      <p className="text-xs text-gray-400">Max <span className="text-white font-semibold">{rules.maxTrades} {rules.maxTrades === 1 ? 'trade' : 'trades'}/day</span>, stop at <span className="text-green-400 font-semibold">{rules.stopWins} {rules.stopWins === 1 ? 'win' : 'wins'}</span> or <span className="text-red-400 font-semibold">{rules.stopLosses} {rules.stopLosses === 1 ? 'loss' : 'losses'}</span>. Hit any of those and you are done for the day - no exceptions. Set them once for the indicator you trade on this account; the daily log holds you to them.</p>
     </div>
   );
 }
@@ -2687,8 +2768,8 @@ function EquityCurve(props) {
           )}
           {targetY !== null && (
             <React.Fragment>
-              <line x1={padL} y1={targetY} x2={w - padR} y2={targetY} stroke="#facc15" strokeDasharray="3 3" strokeWidth="1" />
-              <text x={padL - 6} y={targetY + 3} fill="#facc15" fontSize="9" textAnchor="end">Target</text>
+              <line x1={padL} y1={targetY} x2={w - padR} y2={targetY} stroke="#d6a35c" strokeDasharray="3 3" strokeWidth="1" />
+              <text x={padL - 6} y={targetY + 3} fill="#d6a35c" fontSize="9" textAnchor="end">Target</text>
             </React.Fragment>
           )}
           {floorPathD && <path d={floorPathD} fill="none" stroke="#f87171" strokeWidth="1.5" strokeDasharray="5 3" />}
@@ -2703,7 +2784,7 @@ function EquityCurve(props) {
       <div className="flex items-center gap-4 flex-wrap mt-2 text-[11px] text-gray-500">
         {startingAmount !== null && startingAmount !== undefined && <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ borderTop: '1.5px dashed #60a5fa' }}></span>Starting balance ({fmt(startingAmount)})</span>}
         {hasFloor && <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ borderTop: '1.5px dashed #f87171' }}></span>Trailing floor - breach if Balance touches this</span>}
-        {targetAmount !== null && targetAmount !== undefined && <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ borderTop: '1.5px dashed #facc15' }}></span>Target ({fmt(targetAmount)})</span>}
+        {targetAmount !== null && targetAmount !== undefined && <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ borderTop: '1.5px dashed #d6a35c' }}></span>Target ({fmt(targetAmount)})</span>}
         <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5" style={{ background: lineColor }}></span>Balance (account value)</span>
       </div>
     </div>
@@ -2801,7 +2882,8 @@ function computeDisciplineChecklist(accounts, entries) {
     const expectedRisk = e.trades.length > 0 ? e.trades[0].expectedRisk : null;
     if (dayPnl < 0 && expectedRisk) {
       dailyCapTotal++;
-      if (Math.abs(dayPnl) <= expectedRisk * 2 * 1.1) dailyCapOkCount++;
+      const capLosses = getDayRules((accounts || []).find(function(a) { return a.id === e.accountId; })).stopLosses;
+      if (Math.abs(dayPnl) <= expectedRisk * capLosses * 1.1) dailyCapOkCount++;
     }
   });
   const dailyLossCapPct = dailyCapTotal > 0 ? (dailyCapOkCount / dailyCapTotal) * 100 : null;
@@ -4192,6 +4274,27 @@ function sectionForPage(pageKey) {
   return NAV_SECTIONS.find(function(s) { return s.pages.some(function(p) { return p.key === pageKey; }); }) || NAV_SECTIONS[0];
 }
 
+// The journal has its own colour skins. The choice is kept on this device.
+const JOURNAL_SKINS = [
+  { key: 'iris', label: 'Iris', dot: '#ab99ff' },
+  { key: 'rose', label: 'Rose copper', dot: '#eca087' },
+  { key: 'pearl', label: 'Pearl', dot: '#e9e6de' },
+  { key: 'champagne', label: 'Champagne', dot: '#e8c48f' },
+];
+function JournalSkin() {
+  const [skin, setSkin] = useState(function() { try { return localStorage.getItem('mmm-journal-skin') || 'iris'; } catch (e) { return 'iris'; } });
+  const pick = function(k) {
+    setSkin(k);
+    try { localStorage.setItem('mmm-journal-skin', k); } catch (e) {}
+    if (k === 'iris') document.documentElement.removeAttribute('data-jskin'); else document.documentElement.setAttribute('data-jskin', k);
+  };
+  return (
+    <div className="jr-skin" title="Journal colour">
+      {JOURNAL_SKINS.map(function(k) { return (<button key={k.key} onClick={function() { pick(k.key); }} title={k.label} aria-label={k.label} className={skin === k.key ? 'on' : ''} style={{ background: k.dot }}></button>); })}
+    </div>
+  );
+}
+
 function MainNav(props) {
   const activePage = props.activePage;
   const setActivePage = props.setActivePage;
@@ -4203,7 +4306,7 @@ function MainNav(props) {
           const on = s.key === section.key;
           return (
             <button key={s.key} onClick={function() { setActivePage(s.pages[0].key); }}
-              className={"flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap border transition " + (on ? 'bg-yellow-500/15 border-yellow-500/50 text-yellow-300' : 'bg-gray-900/60 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700')}>
+              className={"flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap border transition " + (on ? 'bg-yellow-400 border-yellow-400 text-black' : 'bg-gray-900/60 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700')}>
               <Icon name={s.icon} className="h-4 w-4" /><span>{s.label}</span>
             </button>
           );
@@ -4248,7 +4351,7 @@ function DisciplineRing(props) {
   return (
     <div className="relative h-24 w-24 flex-shrink-0">
       <svg viewBox="0 0 80 80" className="h-24 w-24 -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" stroke="#1f2937" strokeWidth="7" />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="#262431" strokeWidth="7" />
         <circle cx="40" cy="40" r={r} fill="none" stroke={stroke} strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -4269,7 +4372,7 @@ function CommandCenter(props) {
   const bufPct = maxDD > 0 ? Math.max(0, Math.min(100, (buffer / maxDD) * 100)) : 0;
   const bufColor = bufPct < 30 ? 'bg-red-500' : bufPct < 60 ? 'bg-yellow-500' : 'bg-green-500';
   const r = mentalReadiness(props.mentalCheck);
-  const maxTrades = 3;
+  const maxTrades = props.maxTrades || 3;
   const tradesLeft = Math.max(0, maxTrades - props.todayTrades);
   const mission = [
     { ok: !!props.mentalDone, label: 'Mental Check done', go: 'mentalcheck' },
@@ -4533,7 +4636,7 @@ function TradingCalendar(props) {
           const pnl = d.byDate[key];
           const hasData = pnl !== undefined;
           const intensity = hasData ? Math.min(Math.abs(pnl) / maxAbs, 1) : 0;
-          const bg = !hasData ? '#111827' : pnl > 0 ? 'rgba(74, 222, 128, ' + (0.18 + intensity * 0.62) + ')' : pnl < 0 ? 'rgba(248, 113, 113, ' + (0.18 + intensity * 0.62) + ')' : '#374151';
+          const bg = !hasData ? 'rgb(var(--j-g900))' : pnl > 0 ? 'rgba(74, 222, 128, ' + (0.18 + intensity * 0.62) + ')' : pnl < 0 ? 'rgba(248, 113, 113, ' + (0.18 + intensity * 0.62) + ')' : '#374151';
           return (
             <div key={i} className="aspect-square rounded-md flex flex-col items-center justify-center border border-gray-800/60 px-0.5" style={{ backgroundColor: bg }}>
               <span className="text-[10px] text-gray-400 leading-none">{day}</span>
@@ -4873,7 +4976,7 @@ function DisciplineChecklistCard(props) {
   const withData = questions.filter(function(q) { return q.value !== null && q.value !== undefined; });
   const passing = withData.filter(function(q) { return q.value >= 70; });
 
-  const scoreColor = disc.score >= 70 ? '#4ade80' : disc.score >= 40 ? '#facc15' : '#f87171';
+  const scoreColor = disc.score >= 70 ? '#4ade80' : disc.score >= 40 ? '#d6a35c' : '#f87171';
   const scoreTextCls = disc.score >= 70 ? 'text-green-400' : disc.score >= 40 ? 'text-yellow-400' : 'text-red-400';
   const ringCirc = 97.4;
   const ringDash = Math.max(0, Math.min(100, disc.score)) / 100 * ringCirc;
@@ -4884,7 +4987,7 @@ function DisciplineChecklistCard(props) {
         <div className="flex items-center gap-3">
           <div className="relative w-12 h-12 flex-shrink-0">
             <svg viewBox="0 0 36 36" className="w-12 h-12 -rotate-90">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#1f2937" strokeWidth="3" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#262431" strokeWidth="3" />
               <circle cx="18" cy="18" r="15.5" fill="none" stroke={scoreColor} strokeWidth="3" strokeDasharray={ringDash + " " + ringCirc} strokeLinecap="round" />
             </svg>
             <span className={"num absolute inset-0 flex items-center justify-center text-xs font-bold " + scoreTextCls}>{disc.score.toFixed(0)}</span>
@@ -6200,6 +6303,7 @@ function MMMJournal(props) {
   }, [accounts, entries, user.uid]);
 
   const activeAccount = accounts.find(function(a) { return a.id === activeAccountId; });
+  const dayRules = getDayRules(activeAccount);
   const accountEntries = entries.filter(function(e) { return e.accountId === activeAccountId; });
   // Today's entry (if the trader already logged trades or a no-trade day for
   // today) and whatever pre-session check-in exists for today - whichever of
@@ -6275,7 +6379,7 @@ function MMMJournal(props) {
     const fit = Math.floor(effectiveRiskPerTrade / (maxStopPoints * activePointValue));
     return Math.max(1, Math.min(contractPlan.count, fit));
   })();
-  const effectiveDailyCap = effectiveRiskPerTrade * 2;
+  const effectiveDailyCap = effectiveRiskPerTrade * dayRules.stopLosses;
   const effectiveTierLabel = (CAPITAL_TIERS.find(function(t) { return t.key === contractPlan.tier; }) || {}).label || '';
   const effectiveContractLabel = contractPlan.tier === 'none' ? contractPlan.label : effectiveContracts + ' ' + effectiveTierLabel + (effectiveContracts > 1 ? 's' : '');
 
@@ -6644,7 +6748,7 @@ function MMMJournal(props) {
   const filledTrades = newEntry.trades.filter(function(t) { return t.pnl !== ''; });
   const filledWins = filledTrades.filter(function(t) { return t.result === 'win'; }).length;
   const filledLosses = filledTrades.filter(function(t) { return t.result === 'loss'; }).length;
-  const isTie = filledTrades.length === 2 && filledWins === 1 && filledLosses === 1;
+  const isTie = dayRules.classic && filledTrades.length === 2 && filledWins === 1 && filledLosses === 1;
 
   const filledPnlSigned = filledTrades.reduce(function(s, t) { return s + tradeSignedPnl(t); }, 0);
   const cumBeforeThisDay = activeAccount ? getCumulativeProfitBefore(entries, activeAccount.id, newEntry.date) : 0;
@@ -6655,7 +6759,7 @@ function MMMJournal(props) {
   const dllBreached = dllLimit !== null && todaysLoss >= dllLimit;
 
   const addTradeRow = function() {
-    if (newEntry.trades.length >= 3 || filledWins >= 2 || filledLosses >= 2 || dllBreached) return;
+    if (newEntry.trades.length >= dayRules.maxTrades || filledWins >= dayRules.stopWins || filledLosses >= dayRules.stopLosses || dllBreached) return;
     setNewEntry(Object.assign({}, newEntry, { trades: newEntry.trades.concat([{ result: 'win', pnl: '', direction: 'long', rulesChecked: [],
       positionSize: String(effectiveContracts), riskAmount: effectiveRiskPerTrade.toFixed(2), htfLtf: false, chartUrl: '',
       stopHandling: 'respected', revengeEntry: false }]) }));
@@ -6715,7 +6819,7 @@ function MMMJournal(props) {
     if (isTie) { setSaveEntryError('A 1-1 split needs a tie-breaker third trade before you can save.'); return; }
     const wins = filledTrades.filter(function(t) { return t.result === 'win'; }).length;
     const losses = filledTrades.filter(function(t) { return t.result === 'loss'; }).length;
-    const matrixAdherent = filledTrades.length <= 3 && wins <= 2 && losses <= 2 && !(filledTrades.length === 2 && wins === 1 && losses === 1);
+    const matrixAdherent = filledTrades.length <= dayRules.maxTrades && wins <= dayRules.stopWins && losses <= dayRules.stopLosses && !(dayRules.classic && filledTrades.length === 2 && wins === 1 && losses === 1);
     const stampedTrades = filledTrades.map(function(t) {
       return Object.assign({}, t, { expectedRisk: effectiveRiskPerTrade, expectedContracts: effectiveContracts });
     });
@@ -6762,54 +6866,41 @@ function MMMJournal(props) {
       )}
       <div className="max-w-6xl mx-auto space-y-6">
 
+        <div className="jr-bar">
+          <a className="jr-brand" href="../" title="Back to maxmaserati.com"><img src="./logo-shield.png" alt="MMM" /><span>MMM Pro <b>Journal</b></span></a>
+          <nav className="jr-links">
+            <a href="../">Site</a>
+            <a href="course/index.html" target="_blank" rel="noopener noreferrer">Course</a>
+            <a href="../live/"><i className="jr-live"></i>Live Room</a>
+            <a href="../replay/">Replay</a>
+          </nav>
+          <div className="jr-tools">
+            <button onClick={function() { setShowInstall(true); }} title="Put MMM Pro Journal on your phone" className="jr-ico"><Icon name="Smartphone" className="h-4 w-4" /></button>
+            <select value={viewMode} onChange={function(e) { setViewMode(e.target.value); }} className="border text-xs outline-none">
+              {VIEW_MODES.map(function(v) { return (<option key={v.key} value={v.key}>{v.label}</option>); })}
+            </select>
+            <LanguageSwitcher language={language} setLanguage={setLanguage} />
+            <JournalSkin />
+            <button onClick={function() { setNewAccount(emptyAccountForm); setShowAddAccount(true); }} className={accounts.length > 0 ? "jr-ghost" : "jr-cta"}><Icon name="Plus" className="h-4 w-4" /><span>Add Account</span></button>
+          </div>
+        </div>
+
         <div className="flex flex-col gap-4 pb-5 border-b border-gray-900">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2.5"><img src="./logo-shield.png" alt="MMM Pro Journal" className="h-12 w-auto" /><span className="text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-500">MMM Pro Journal</span></div>
-              <p className="text-gray-500 text-sm mt-1 flex items-center flex-wrap">
-                <span><EditableName user={user} /> - <button onClick={function() { auth.signOut(); }} className="text-red-400 hover:underline">Sign out</button></span>
-                <UserCounters />
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <a href="../" title="Back to maxmaserati.com"
-                className="flex items-center gap-1.5 bg-gray-900 border border-gray-800 text-gray-400 hover:text-yellow-300 hover:border-yellow-500/40 rounded-lg px-3 py-1.5 text-sm font-semibold transition">
-                <Icon name="Home" className="h-4 w-4" /><span>Home</span>
-              </a>
-              <a href="course/index.html" target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1.5 bg-gradient-to-r from-[#D6B15E] to-[#b8903f] text-black px-3 py-1.5 rounded-lg text-sm font-semibold hover:from-[#e0c074] hover:to-[#c89f4c] transition">
-                <Icon name="GraduationCap" className="h-4 w-4" /><span>Course</span>
-              </a>
-              <a href="../live/" className="flex items-center gap-1.5 bg-red-600/90 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
-                <Icon name="Video" className="h-4 w-4" /><span>Live Room</span>
-              </a>
-              <a href="../replay/" className="flex items-center gap-1.5 bg-gray-900 border border-gray-800 text-gray-300 hover:text-yellow-300 hover:border-yellow-500/40 px-3 py-1.5 rounded-lg text-sm font-semibold transition">
-                <Icon name="PlayCircle" className="h-4 w-4" /><span>Replay</span>
-              </a>
-              <button onClick={function() { setShowInstall(true); }} title="Put MMM Pro Journal on your phone" className="bg-gray-900 border border-gray-800 text-gray-400 hover:text-yellow-300 hover:border-yellow-500/40 rounded-lg p-1.5 transition">
-                <Icon name="Smartphone" className="h-4 w-4" />
-              </button>
-              <select value={viewMode} onChange={function(e) { setViewMode(e.target.value); }}
-                className="bg-gray-900 border border-gray-800 text-gray-300 rounded-lg px-2 py-1.5 text-xs focus:border-yellow-400/50 outline-none">
-                {VIEW_MODES.map(function(v) { return (<option key={v.key} value={v.key}>{v.label}</option>); })}
-              </select>
-              <LanguageSwitcher language={language} setLanguage={setLanguage} />
-              <div className="flex bg-gray-900 border border-gray-800 rounded-lg p-1">
-                <button onClick={function() { setViewingBreached(false); setAccountFilter('active'); }} className={"px-3 py-1.5 rounded-md text-xs font-medium transition " + (accountFilter === 'active' ? 'bg-yellow-500/20 text-yellow-300' : 'text-gray-500 hover:text-white')}>Active Only</button>
-                <button onClick={function() { setAccountFilter('all'); }} className={"px-3 py-1.5 rounded-md text-xs font-medium transition " + (accountFilter === 'all' ? 'bg-yellow-500/20 text-yellow-300' : 'text-gray-500 hover:text-white')}>All Accounts</button>
-              </div>
-              <button onClick={function() { setNewAccount(emptyAccountForm); setShowAddAccount(true); }} className="flex items-center gap-1.5 bg-gradient-to-r from-green-500 to-emerald-600 text-black px-4 py-2 rounded-lg font-semibold hover:from-green-400 hover:to-emerald-500 transition">
-                <Icon name="Plus" className="h-4 w-4" /><span>Add Account</span>
-              </button>
-            </div>
+          <div className="jr-who">
+            <span><EditableName user={user} /></span><span>·</span><button onClick={function() { auth.signOut(); }} className="jr-out">Sign out</button>
+            <UserCounters />
           </div>
           {accounts.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
+              <div className="jr-seg">
+                <button onClick={function() { setViewingBreached(false); setAccountFilter('active'); }} className={accountFilter === 'active' ? 'on' : ''}>Active Only</button>
+                <button onClick={function() { setAccountFilter('all'); }} className={accountFilter === 'all' ? 'on' : ''}>All Accounts</button>
+              </div>
               <AccountGroupNav accounts={accounts} activeAccountId={activeAccountId} onSelect={function(id, fromBreachedTab) { setHasManualSelection(true); setViewingBreached(!!fromBreachedTab); setActiveAccountId(id); setActivePage('overview'); }} getStatus={getAccountStatus} filter={accountFilter} selectedIds={selectedAccountIds} onToggleAccount={toggleAccountSelection} onToggleGroup={toggleGroupSelection} onToggleAll={toggleAllAccountSelection} />
               {shouldShowAccountDetail && (
                 <button onClick={function() { setNewEntry(emptyEntryForm(effectiveRiskPerTrade, effectiveContracts, activeRR, activeAccount && activeAccount.dailyPlanTemplate, todaysMentalCheckSource)); setEntryMethod('manual'); setSaveEntryError(''); setShowAddEntry(true); }}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium bg-yellow-500/10 border-yellow-500/30 text-yellow-300 hover:bg-yellow-500/15 transition">
-                  <Icon name="CalendarPlus" className="h-3.5 w-3.5" /><span>Daily Log</span>
+                  className="jr-cta">
+                  <Icon name="CalendarPlus" className="h-4 w-4" /><span>Daily Log</span>
                 </button>
               )}
               {shouldShowAccountDetail && (
@@ -6863,17 +6954,12 @@ function MMMJournal(props) {
                     <MiniStat label="Contracts Unlocked (max)" value={contractPlan.label} color="text-yellow-400" />
                     <MiniStat label="Risk / Trade (max)" value={fmt(riskPerTrade)} color="text-blue-400" />
                     <MiniStat label="Locked Max Stop" value={maxStopPoints.toFixed(0) + " pts"} color="text-red-400" />
-                    <MiniStat label="Daily Target (max, 2 wins)" value={fmt(riskPerTrade * activeRR * 2)} color="text-green-400" />
-                    <MiniStat label="Max Loss / Day (max)" value={fmt(riskPerTrade * 2)} color="text-red-400" />
+                    <MiniStat label={dayRules.stopWins === 2 ? "Daily Target (max, 2 wins)" : "Daily Target (max, " + dayRules.stopWins + (dayRules.stopWins === 1 ? " win)" : " wins)")} value={fmt(riskPerTrade * activeRR * dayRules.stopWins)} color="text-green-400" />
+                    <MiniStat label="Max Loss / Day (max)" value={fmt(riskPerTrade * dayRules.stopLosses)} color="text-red-400" />
                     <PropFirmRuleStats account={activeAccount} entries={entries} />
                     <GeneralPlanStats account={activeAccount} riskPerTrade={riskPerTrade} totalPnl={totalPnl} avgTradesPerDay={avgTradesPerDay} maxTradesInDay={maxTradesInDay} />
                   </div>
-                  <div className="bg-black/30 border border-gray-800/80 rounded-lg px-3 py-2.5">
-                    <p className="text-xs text-gray-400 flex items-start gap-1.5">
-                      <Icon name="ShieldAlert" className="h-3.5 w-3.5 text-yellow-400 flex-shrink-0 mt-0.5" />
-                      <span><span className="text-gray-300 font-medium">General rule:</span> max <span className="text-white font-semibold">3 trades/day</span>, max <span className="text-green-400 font-semibold">2 wins</span>, max <span className="text-red-400 font-semibold">2 losses</span>. Hit any of those and you're done for the day - no exceptions.</span>
-                    </p>
-                  </div>
+                  <DayRulesCard rules={dayRules} risk={riskPerTrade} rr={activeRR} onSave={function(n) { accountsRef.doc(activeAccount.id).update({ dayRules: n }); }} />
                   <PropFirmRuleNote account={activeAccount} entries={entries} />
                   <ConsistencyRebalanceWidget account={activeAccount} accountEntries={accountEntries} />
 
@@ -7002,7 +7088,7 @@ function MMMJournal(props) {
 
                 <CommandCenter account={activeAccount} accounts={accountsForOverview} entries={entries} status={activeStatus} buffer={currentBuffer}
                   phaseLabel={activeCfg.label + ' - ' + activeCfg.mode + ' (' + (activeCfg.riskPct * 100) + '% risk) - ' + ((MARKET_SPECS[activeAccount.market || 'nasdaq100'] || {}).label || '') + ' ' + activeTicker}
-                  risk={effectiveRiskPerTrade} dailyCap={effectiveDailyCap}
+                  risk={effectiveRiskPerTrade} dailyCap={effectiveDailyCap} maxTrades={dayRules.maxTrades}
                   todayTrades={todaysEntryForAccount && todaysEntryForAccount.tradedToday !== 'no' ? (todaysEntryForAccount.trades || []).length : 0}
                   todayPnl={todaysEntryForAccount && todaysEntryForAccount.tradedToday !== 'no' ? (todaysEntryForAccount.trades || []).reduce(function(sum, t) { return sum + tradeSignedPnl(t); }, 0) : 0}
                   loggedToday={!!todaysEntryForAccount} mentalDone={!!todaysMentalCheckSource} mentalCheck={todaysMentalCheckSource || mentalCheckDraft}
@@ -7717,7 +7803,7 @@ function MMMJournal(props) {
                   </div>
                 </div>
 
-                <DailyTradeMatrix riskUnit={effectiveRiskPerTrade} rewardRatio={activeRR} />
+                <DailyTradeMatrix riskUnit={effectiveRiskPerTrade} rewardRatio={activeRR} rules={dayRules} />
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-1">
@@ -7774,10 +7860,10 @@ function MMMJournal(props) {
                       </div>
                     );
                   })}
-                  {filledLosses >= 2 && (<p className="text-xs text-red-400 flex items-center gap-1.5"><Icon name="AlertTriangle" className="h-3.5 w-3.5" /><span>Circuit Breaker - 2 losses. Day over.</span></p>)}
-                  {filledWins >= 2 && (<p className="text-xs text-green-400 flex items-center gap-1.5"><Icon name="CheckCircle" className="h-3.5 w-3.5" /><span>Greed Filter - 2 wins. Day over.</span></p>)}
+                  {filledLosses >= dayRules.stopLosses && (<p className="text-xs text-red-400 flex items-center gap-1.5"><Icon name="AlertTriangle" className="h-3.5 w-3.5" /><span>{dayRules.stopLosses === 2 ? "Circuit Breaker - 2 losses. Day over." : "Circuit Breaker - " + dayRules.stopLosses + (dayRules.stopLosses === 1 ? " loss" : " losses") + ". Day over."}</span></p>)}
+                  {filledWins >= dayRules.stopWins && (<p className="text-xs text-green-400 flex items-center gap-1.5"><Icon name="CheckCircle" className="h-3.5 w-3.5" /><span>{dayRules.stopWins === 2 ? "Greed Filter - 2 wins. Day over." : "Greed Filter - " + dayRules.stopWins + (dayRules.stopWins === 1 ? " win" : " wins") + ". Day over."}</span></p>)}
                   {isTie && (<p className="text-xs text-yellow-400 flex items-center gap-1.5"><Icon name="Scale" className="h-3.5 w-3.5" /><span>Tie-Breaker required - Trade 3 is mandatory before you can save today's log.</span></p>)}
-                  {filledTrades.length >= 3 && (<p className="text-xs text-gray-400">Day over - Trade 3 result stands.</p>)}
+                  {filledTrades.length >= dayRules.maxTrades && filledWins < dayRules.stopWins && filledLosses < dayRules.stopLosses && (<p className="text-xs text-gray-400">Day over - you have taken your {dayRules.maxTrades} {dayRules.maxTrades === 1 ? 'trade' : 'trades'}.</p>)}
                   {consistencyCap !== null && filledPnlSigned > 0 && (
                     <p className={"text-xs flex items-center gap-1.5 " + (overConsistency ? 'text-red-400' : 'text-gray-400')}>
                       <Icon name={overConsistency ? "AlertTriangle" : "Info"} className="h-3.5 w-3.5" />
@@ -7790,7 +7876,7 @@ function MMMJournal(props) {
                       <span>Daily Loss Limit: {fmt(todaysLoss)} of {fmt(dllLimit)}{dllBreached ? (activeAccount.dllType === 'hard' ? ' - HARD BREACH, this would terminate the account' : ' - SOFT BREACH, firm would flatten and lock you out today') : ''}.</span>
                     </p>
                   )}
-                  <button onClick={addTradeRow} disabled={newEntry.trades.length >= 3 || filledWins >= 2 || filledLosses >= 2 || dllBreached} className="text-sm text-yellow-400 hover:text-yellow-300 flex items-center gap-1.5 mt-1 disabled:opacity-30 disabled:cursor-not-allowed"><Icon name="Plus" className="h-3 w-3" /><span>Add another trade</span></button>
+                  <button onClick={addTradeRow} disabled={newEntry.trades.length >= dayRules.maxTrades || filledWins >= dayRules.stopWins || filledLosses >= dayRules.stopLosses || dllBreached} className="text-sm text-yellow-400 hover:text-yellow-300 flex items-center gap-1.5 mt-1 disabled:opacity-30 disabled:cursor-not-allowed"><Icon name="Plus" className="h-3 w-3" /><span>Add another trade</span></button>
                 </div>
 
                 <Field label="How was your day? (thoughts, emotions, anything on your mind)"><textarea value={newEntry.notes} onChange={function(e) { setNewEntry(Object.assign({}, newEntry, { notes: e.target.value })); }} placeholder="How did it feel taking these trades? Any pressure, doubt, confidence..." className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 h-20 focus:border-yellow-400/50 outline-none resize-none"></textarea></Field>

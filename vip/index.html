@@ -44,7 +44,7 @@
   .in { font: 500 14px/1.3 Inter, system-ui, sans-serif; }
   .code-in:focus, .in:focus { border-color: var(--trust); }
   .eyebrow { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--trust2); }
-  .gold { color: var(--mmm-gold-light, #f2cf5b); }
+  .gold { color: var(--mmm-gold-light, #e8c48f); }
   .tool { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
   .tool:hover { transform: translateY(-3px); border-color: rgba(90,162,255,.5); box-shadow: 0 10px 40px -12px rgba(90,162,255,.35); }
   .peek { background: #0b0d10; border: 1px solid rgba(255,255,255,.08); border-radius: .75rem; padding: .8rem .9rem; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .5rem; }
@@ -68,15 +68,15 @@
   details.faq summary::after { content: "+"; color: var(--trust2); font-weight: 800; }
   details.faq[open] summary::after { content: "–"; }
   details.faq p { margin-top: .5rem; color: #a7aeb6; line-height: 1.6; }
-  :root { --g1: var(--mmm-gold, #e1b31a); --g2: var(--mmm-gold-light, #f2cf5b); }
+  :root { --g1: var(--mmm-gold, #d6a35c); --g2: var(--mmm-gold-light, #e8c48f); }
   .eyebrow { color: var(--g2); }
-  .lux { background: radial-gradient(ellipse at 20% 0%, rgba(225,179,26,.16), transparent 55%), radial-gradient(ellipse at 90% 10%, rgba(90,162,255,.08), transparent 50%), linear-gradient(180deg,#060606,#0a0a0a); }
-  .goldline { height: 1px; background: linear-gradient(90deg, transparent, rgba(225,179,26,.55), transparent); }
+  .lux { background: radial-gradient(ellipse at 20% 0%, rgba(214,163,92,.16), transparent 55%), radial-gradient(ellipse at 90% 10%, rgba(90,162,255,.08), transparent 50%), linear-gradient(180deg,#060606,#0a0a0a); }
+  .goldline { height: 1px; background: linear-gradient(90deg, transparent, rgba(214,163,92,.55), transparent); }
   .btn-gold { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; background: linear-gradient(90deg, var(--g1), var(--g2)); color: #111; font-weight: 800; border-radius: .75rem; padding: .9rem 1.3rem; transition: filter .15s; letter-spacing: .01em; }
   .btn-gold:hover { filter: brightness(1.07); }
-  .btn-out:hover { border-color: rgba(225,179,26,.6); }
-  .card.lux-card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); border-color: rgba(225,179,26,.18); }
-  .tool:hover { border-color: rgba(225,179,26,.55); box-shadow: 0 10px 40px -12px rgba(225,179,26,.28); }
+  .btn-out:hover { border-color: rgba(214,163,92,.6); }
+  .card.lux-card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); border-color: rgba(214,163,92,.18); }
+  .tool:hover { border-color: rgba(214,163,92,.55); box-shadow: 0 10px 40px -12px rgba(214,163,92,.28); }
   .badge-vip { font: 800 10px 'JetBrains Mono', monospace; letter-spacing: .14em; color: #111; background: linear-gradient(90deg, var(--g1), var(--g2)); border-radius: 999px; padding: 3px 9px; }
   .badge-open { font: 800 10px 'JetBrains Mono', monospace; letter-spacing: .14em; color: var(--hope); border: 1px solid rgba(61,220,151,.5); border-radius: 999px; padding: 2px 9px; }
   .stat b { font: 800 clamp(26px,4vw,40px)/1 'JetBrains Mono', monospace; color: var(--g2); }
@@ -88,7 +88,7 @@
 </style>
 <link rel="stylesheet" href="/assets/tw.css?v=20261108">
 <script src="https://www.maxmaserati.com/admin/social/track.js" data-biz="trading"></script>
-<link rel="stylesheet" href="/assets/premium-site.css?v=20261205d">
+<link rel="stylesheet" href="/assets/premium-site.css?v=20261205f">
 </head>
 <body class="text-white">
 
@@ -97,7 +97,7 @@
 <section class="lux">
   <div class="max-w-6xl mx-auto px-5 sm:px-8 pt-16 pb-14 sm:pt-24">
     <div class="max-w-3xl">
-      <div class="inline-flex items-center gap-2 rounded-full border px-3 py-1 eyebrow" style="border-color:rgba(225,179,26,.45)">
+      <div class="inline-flex items-center gap-2 rounded-full border px-3 py-1 eyebrow" style="border-color:rgba(214,163,92,.45)">
         <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         MMM V.I.P · Members only</div>
       <h1 class="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.04]">The room where MMM traders <span style="background-image:linear-gradient(90deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent">plan every prop account</span>.</h1>
@@ -117,12 +117,12 @@
         <div><div class="eyebrow">Unlocked on this device</div><h2 class="text-2xl font-extrabold mt-1">Your V.I.P tools</h2><p id="myCode" class="text-sm text-gray-400 mt-1"></p></div>
         <button id="lockBtn" class="btn-out text-sm" type="button">Lock this device</button>
       </div>
-      <a href="/mmm-personal/" class="card lux-card block p-6 mb-5" style="border-color:rgba(225,179,26,.45);background:linear-gradient(160deg,rgba(225,179,26,.08),transparent 60%)"><span class="badge-vip">MMM PRO ONLY</span><h3 class="mt-3 text-2xl font-extrabold">My Personal Strategy · MMM ONE</h3><p class="mt-2 text-gray-400">The setups I trade myself, MMM.1 to MMM.7: the exact rules, the equity curve of each one, and the mixes that passed a prop evaluation without blowing an account. This is the page I build my own week from.</p><p class="mt-3 text-sm" style="color:#f2cf5b">Needs a paid MMM Pro membership as well as V.I.P. Sign in on that page and it checks for you.</p></a>
+      <a href="/mmm-personal/" class="card lux-card block p-6 mb-5" style="border-color:rgba(214,163,92,.45);background:linear-gradient(160deg,rgba(214,163,92,.08),transparent 60%)"><span class="badge-vip">MMM PRO ONLY</span><h3 class="mt-3 text-2xl font-extrabold">My Personal Strategy · MMM ONE</h3><p class="mt-2 text-gray-400">The setups I trade myself, MMM.1 to MMM.7: the exact rules, the equity curve of each one, and the mixes that passed a prop evaluation without blowing an account. This is the page I build my own week from.</p><p class="mt-3 text-sm" style="color:#e8c48f">Needs a paid MMM Pro membership as well as V.I.P. Sign in on that page and it checks for you.</p></a>
 
       <div class="grid gap-5 md:grid-cols-3">
-        <a href="/tools/game-plan/" class="tool card lux-card block p-6"><span class="badge-vip" style="background:#3ddc97;color:#111">NOW FREE</span><h3 class="mt-3 text-xl font-extrabold">MMM Game Plan Builder</h3><p class="mt-2 text-gray-400">Three questions and you get the plan: which setups, how big, what pass rate to expect. Rebuilt and far quicker than the old one.</p></a>
-        <a href="/tools/safe-size/" class="tool card lux-card block p-6"><span class="badge-vip" style="background:#3ddc97;color:#111">NOW FREE</span><h3 class="mt-3 text-xl font-extrabold">Safe Risk Calculator</h3><p class="mt-2 text-gray-400">The biggest size your account survives, stress tested over 3,000 random runs so you see the worst losing streak to plan for.</p></a>
-        <a href="/tools/prop-scale/" class="tool card lux-card block p-6"><span class="badge-vip" style="background:#3ddc97;color:#111">NOW FREE</span><h3 class="mt-3 text-xl font-extrabold">MMM Prop Scale Planner</h3><p class="mt-2 text-gray-400">How many accounts, how to copy them, how much money you need, and your plan month by month.</p></a>
+        <a href="/tools/game-plan/" class="tool card lux-card block p-6"><span class="badge-vip" style="background:transparent;color:#e8c48f;border:1px solid rgba(232,196,143,.45)">Free tool</span><h3 class="mt-3 text-xl font-extrabold">MMM Game Plan Builder</h3><p class="mt-2 text-gray-400">Three questions and you get the plan: which setups, how big, what pass rate to expect. Rebuilt and far quicker than the old one.</p></a>
+        <a href="/tools/safe-size/" class="tool card lux-card block p-6"><span class="badge-vip" style="background:transparent;color:#e8c48f;border:1px solid rgba(232,196,143,.45)">Free tool</span><h3 class="mt-3 text-xl font-extrabold">Safe Risk Calculator</h3><p class="mt-2 text-gray-400">The biggest size your account survives, stress tested over 3,000 random runs so you see the worst losing streak to plan for.</p></a>
+        <a href="/tools/prop-scale/" class="tool card lux-card block p-6"><span class="badge-vip" style="background:transparent;color:#e8c48f;border:1px solid rgba(232,196,143,.45)">Free tool</span><h3 class="mt-3 text-xl font-extrabold">MMM Prop Scale Planner</h3><p class="mt-2 text-gray-400">How many accounts, how to copy them, how much money you need, and your plan month by month.</p></a>
       </div>
       <p class="mt-4 text-sm text-gray-400">These three are free for everybody now, so share them with anyone. Your V.I.P code is what opens My Personal Strategy above.</p>
     </div>
@@ -130,7 +130,7 @@
 
   <!-- free access: opens only when asked -->
   <div id="earnPanel" class="max-w-6xl mx-auto px-5 sm:px-8 pb-14" hidden>
-  <div id="earn" class="card p-6 sm:p-8" style="border-color:rgba(225,179,26,.35);background:linear-gradient(160deg,rgba(225,179,26,.07),rgba(90,162,255,.03) 55%,transparent)">
+  <div id="earn" class="card p-6 sm:p-8" style="border-color:rgba(214,163,92,.35);background:linear-gradient(160deg,rgba(214,163,92,.07),rgba(90,162,255,.03) 55%,transparent)">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div><div class="eyebrow">Free V.I.P access · MMM users</div>
       <h2 class="mt-2 text-3xl font-extrabold">Follow on YouTube and share the study on X. Your personal code shows on screen.</h2></div>
@@ -238,7 +238,7 @@
 
 <div id="mmm-footer"></div>
 <script src="/assets/nav.js"></script>
-<script src="/assets/site.js?v=20261205a"></script>
+<script src="/assets/site.js?v=20261205f"></script>
 <script src="/i18n.js"></script>
 <script src="/vip/vip.js?v=20261108"></script>
 <script>

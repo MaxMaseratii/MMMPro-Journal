@@ -12,7 +12,7 @@
 :root{
   --bg:#070B16;--bg2:#0C1428;--panel:#0F1A33;--panel2:#13213F;--line:rgba(255,255,255,.09);
   --text:#F3F6FD;--dim:#9AA8C7;--blue:#3D7BFF;--cyan:#38D6FF;--orange:#FF7A00;--orange2:#FF9433;
-  --gold:#F2C94C;--teal:#12B5A6;--purple:#8B5CF6;
+  --gold:#e8c48f;--teal:#12B5A6;--purple:#8B5CF6;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
@@ -298,7 +298,7 @@ $('copy').onclick=()=>{try{navigator.clipboard.writeText(t.code);$('copy').textC
 // Confetti
 function burst(){const c=$('confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
  const r=$('card').getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;
- const cols=['#F2C94C','#FF7A00','#38D6FF','#3D7BFF','#12B5A6','#8B5CF6','#FFFFFF'];
+ const cols=['#e8c48f','#FF7A00','#38D6FF','#3D7BFF','#12B5A6','#8B5CF6','#FFFFFF'];
  const P=Array.from({length:150},()=>{const a=Math.random()*Math.PI*2,v=4+Math.random()*9;return{x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,w:5+Math.random()*6,h:3+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.floor(Math.random()*cols.length)],l:1}});
  let f=0;(function step(){x.clearRect(0,0,c.width,c.height);let alive=0;for(const p of P){p.vy+=.22;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.009;if(p.l>0&&p.y<c.height+20){alive++;x.save();x.globalAlpha=Math.max(0,p.l);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}}
  if(alive&&++f<260)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)})();}
