@@ -101,6 +101,7 @@
     var L = (tv.launches || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }), last = L[0], s = tv.summary || {};
     var since = last ? -daysTo(last.date) : null, next = last ? addDays(last.date, 14) : today();
     if (daysTo(next) < 0) next = today();
+    while ([2, 3, 4].indexOf(new Date(next + 'T12:00:00').getDay()) < 0) next = addDays(next, 1); // Tuesday to Thursday only
     var offer = '2026-12-12', pre = addDays(offer, -3);
     var why = M.biz < M.pace ? '<p class="bad"><b>Money is ' + gbp(M.pace - M.biz) + ' behind pace this month.</b> A free script is your fastest lever: publish one now and put the Whop link at the top of the description.</p>' : '<p class="ok">Money is on pace. Keep the 2-week rhythm.</p>';
     return '<div class="card"><h2><b>When to publish on TradingView</b> · your best ad</h2>' +
