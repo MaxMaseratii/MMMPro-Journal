@@ -234,7 +234,7 @@ export function categorize(row, plan, flags = {}) {
   if (row.k === 'income') return 'Income';
   if (row.s.startsWith('bank') || row.s.startsWith('csv') || ['mercury', 'monzo', 'starling', 'wise'].includes(row.s)) {
     if (flags.paypal && /paypal/i.test(text) && !/paypal credit/i.test(text)) return 'Own transfer';
-    if (OWN.test(text)) return 'Own transfer';
+    if (OWN.test(text.replace(/revolut rate[^|]*|ecb rate[^|]*/gi, ''))) return 'Own transfer'; // a Revolut card payment shows "Revolut Rate" in its note; that is not a transfer
   }
   let cat = null;
   for (const [re, c] of RULES) if (re.test(text)) { cat = c; break; }
