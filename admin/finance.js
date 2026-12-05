@@ -12,7 +12,7 @@
   var OPEN = {};
   var RP = { period: '6m', mode: 'out', pick: '' }; // Reports: period, spending / income / net, picked group // categories opened to show each bill / shop
   var BM = monthKey(new Date());
-  try { VIEW = localStorage.getItem('mmm.fin.v3') || 'brain'; } catch (e) {}
+  try { VIEW = localStorage.getItem('mmm.fin.v4') || 'plan'; } catch (e) {}
 
   var CSS = [
     '#fin{--jc:#3ee8ff;--in:#36f1a1;--out:#ff7a86;display:grid;gap:14px;margin-bottom:24px}',
@@ -164,7 +164,7 @@
       '<div class="wp top"><div><div class="lb">MiniMax OS · <b>Money Center</b></div><h2>Every pound, one screen</h2></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="finSt">Loading…</span><button class="btn pri" id="finSync" type="button">Sync now</button></div></div>' +
       '<div class="ks" id="finK"></div>' +
-      '<div class="tabs" role="tablist" id="finTabs">' + [['brain', 'Brain'], ['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['in', 'Money in'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tabs" role="tablist" id="finTabs">' + [['plan', 'My plan'], ['brain', 'Tax & jars'], ['overview', 'Overview'], ['reports', 'Reports'], ['in', 'Money in'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="finBody"><div class="wp"><p class="note">Loading your money…</p></div></div></div>';
     $('finTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
     $('finSync').addEventListener('click', function () { sync(true); });
@@ -173,7 +173,7 @@
     $('fin').addEventListener('input', onInput);
   }
   function go(v) {
-    VIEW = v; SHOWN = 200; try { localStorage.setItem('mmm.fin.v3', v); } catch (e) {}
+    VIEW = v; SHOWN = 200; try { localStorage.setItem('mmm.fin.v4', v); } catch (e) {}
     [].forEach.call($('finTabs').children, function (b) { b.setAttribute('aria-selected', b.dataset.v === v); });
     draw();
   }

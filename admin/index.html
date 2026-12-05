@@ -149,7 +149,7 @@ td .sub{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 .atabs button[aria-selected=true]{color:var(--gold);border-bottom-color:var(--gold)}
 .atabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 main:not([data-tab=members]) #board,main:not([data-tab=members]) #gate,main:not([data-tab=members]) #acts,
-main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=prop]) #prop,main:not([data-tab=whop]) #whop,main:not([data-tab=haiti]) #haiti,main:not([data-tab=mail]) #mail,main:not([data-tab=finance]) #finance,main:not([data-tab=strat]) #strat,main:not([data-tab=size]) #psize,main:not([data-tab=social]) #social,main:not([data-tab=terminal]) #terminal,main:not([data-tab=tv]) #tvhub{display:none!important}
+main:not([data-tab=vip]) #vip,main:not([data-tab=brain]) #brainp,main:not([data-tab=crm]) #crm,main:not([data-tab=prop]) #prop,main:not([data-tab=whop]) #whop,main:not([data-tab=haiti]) #haiti,main:not([data-tab=mail]) #mail,main:not([data-tab=finance]) #finance,main:not([data-tab=strat]) #strat,main:not([data-tab=size]) #psize,main:not([data-tab=social]) #social,main:not([data-tab=terminal]) #terminal,main:not([data-tab=tv]) #tvhub{display:none!important}
 .mail[hidden]{display:none!important}
 .finance[hidden]{display:none!important}
 .haiti[hidden]{display:none!important}
@@ -195,10 +195,10 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
     </div>
   </div>
   <nav class="atabs" id="atabs" role="tablist" aria-label="Admin sections" hidden>
+    <button type="button" role="tab" data-tab="brain" aria-selected="false">MiniMax Brain</button>
     <button type="button" role="tab" data-tab="members" aria-selected="true">Members</button>
     <button type="button" role="tab" data-tab="whop" aria-selected="false">Whop</button>
     <button type="button" role="tab" data-tab="crm" aria-selected="false">CRM</button>
-    <button type="button" role="tab" data-tab="vip" aria-selected="false">V.I.P</button>
     <button type="button" role="tab" data-tab="prop" aria-selected="false">Prop firms</button>
     <button type="button" role="tab" data-tab="haiti" aria-selected="false">Ayiti P2P</button>
     <button type="button" role="tab" data-tab="mail" aria-selected="false">Mail</button>
@@ -243,6 +243,7 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
   <section class="haiti" id="haiti" hidden><div id="hx"></div></section>
   <section class="mail" id="mail" hidden></section>
   <section class="finance" id="finance" hidden></section>
+  <section class="brainp" id="brainp" hidden><div id="bx"></div></section>
   <section class="strat" id="strat" hidden><div id="stx"></div></section>
   <section class="tvhub" id="tvhub" hidden><div id="tvx"></div></section>
   <section class="social" id="social" hidden><iframe id="socialFrame" title="MMM SOCIAL+" allow="clipboard-write" style="width:100%;height:1060px;border:1px solid var(--rule);border-radius:10px;background:#F4F1EA;display:block"></iframe></section>
@@ -290,12 +291,13 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
 <div id="mmm-footer"></div>
 <script src="/assets/mmm-config.js"></script>
 <script src="/assets/mmm-geo.js"></script>
-<script src="/admin/jarvis.js?v=20261205f"></script>
+<script src="/admin/jarvis.js?v=20261205g"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var G = window.MMM_GEO, DAY = 864e5;
+  window.MMMRows = function () { return ROWS; };
   var DATA = null, ROWS = [], SORT = { k: 'reg', d: -1 }, USER = null;
 
   function post(body) {
@@ -686,7 +688,7 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
 /* admin tabs: Members · V.I.P · CRM (they show once the admin login is confirmed) */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var main = $('app'), tabs = $('atabs'), TABS = { members: ['Members', 'Everyone registered on the website and the journal.'], vip: ['V.I.P', 'Your master code, private sign-up links and member codes.'], whop: ['Whop', 'Live store control: edit products, run promo codes, catch failed renewals. Daily charts below.'], crm: ['CRM', 'Everything in one place: money, targets, content and what needs you.'], prop: ['Prop firms', 'Money and link clicks from /prop-firms/, then offers, direct links and the daily checks.'], haiti: ['Ayiti P2P', 'The USDT marketplace in Haiti: ID checks, disputes, orders, ads, users and limits.'], mail: ['Mail', 'Every inbox in one place. Read, clean and unsubscribe, and plug them all into Claude.'], finance: ['Money', 'Every bank, card and payment in pounds: budget planner, bills, reminders and what to do next.'], strat: ['MMM Personal Strategy', 'Two separate pages: your own private page, and the page paid members see. Members get new work only when you say push.'], tv: ['TradingView', 'Every script in one place: boosts, comments to answer, bug reports, the fixed code ready to paste, Whop status and test results.'], terminal: ['Backtest Terminal', 'Every test, every strategy card and every published indicator in one research archive. Add new tests and export them.'], social: ['MMM SOCIAL+', 'Your own publisher. Write, approve, and post straight to Facebook, Instagram, YouTube, Bluesky, Telegram and Discord. Every business keeps its own pages.'] };
+  var main = $('app'), tabs = $('atabs'), TABS = { brain: ['MiniMax Brain', 'One page that runs everything: today\'s tasks for every business, money, marketing and what Claude needs from you.'], members: ['Members', 'Everyone registered on the website and the journal.'], whop: ['Whop', 'Live store control: edit products, run promo codes, catch failed renewals. Daily charts below.'], crm: ['CRM', 'Everything in one place: money, targets, content and what needs you.'], prop: ['Prop firms', 'Money and link clicks from /prop-firms/, then offers, direct links and the daily checks.'], haiti: ['Ayiti P2P', 'The USDT marketplace in Haiti: ID checks, disputes, orders, ads, users and limits.'], mail: ['Mail', 'Every inbox in one place. Read, clean and unsubscribe, and plug them all into Claude.'], finance: ['Money', 'Every bank, card and payment in pounds: budget planner, bills, reminders and what to do next.'], strat: ['MMM Personal Strategy', 'Two separate pages: your own private page, and the page paid members see. Members get new work only when you say push.'], tv: ['TradingView', 'Every script in one place: boosts, comments to answer, bug reports, the fixed code ready to paste, Whop status and test results.'], terminal: ['Backtest Terminal', 'Every test, every strategy card and every published indicator in one research archive. Add new tests and export them.'], social: ['MMM SOCIAL+', 'Your own publisher. Write, approve, and post straight to Facebook, Instagram, YouTube, Bluesky, Telegram and Discord. Every business keeps its own pages.'] };
   var SUB = $('sub').textContent;
   function pick(t, push) {
     if (!TABS[t]) t = 'members';
@@ -700,6 +702,7 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
     if (t === 'haiti') need('haiti').then(function () { if (window.MMMHaiti) window.MMMHaiti(); });
     if (t === 'mail') need('mail').then(function () { if (window.MMMMail) window.MMMMail(); });
     if (t === 'finance') need('finance').then(function () { if (window.MMMFinance) window.MMMFinance(); });
+    if (t === 'brain') need('brain').then(function () { if (window.MMMBrain) window.MMMBrain(); });
     if (t === 'tv') need('tv').then(function () { if (window.MMMTv) window.MMMTv(); });
     if (t === 'strat') need('strat').then(function () { if (window.MMMStrategy) window.MMMStrategy(); });
     if (t === 'social' && !$('socialFrame').src) $('socialFrame').src = '/admin/social/?embed=1';
@@ -719,12 +722,13 @@ main:not([data-tab=vip]) #vip,main:not([data-tab=crm]) #crm,main:not([data-tab=p
     if ($('haiti').hidden === ok) $('haiti').hidden = !ok;
     if ($('mail').hidden === ok) $('mail').hidden = !ok;
     if ($('finance').hidden === ok) $('finance').hidden = !ok;
+    if ($('brainp').hidden === ok) $('brainp').hidden = !ok;
     if ($('strat').hidden === ok) $('strat').hidden = !ok;
     if ($('terminal').hidden === ok) $('terminal').hidden = !ok;
     if ($('tvhub').hidden === ok) $('tvhub').hidden = !ok;
     if ($('social').hidden === ok) $('social').hidden = !ok;
     if (!ok && main.dataset.tab !== 'members') pick('members');
-    if (was && ok) { pick((location.hash || '').slice(1)); if (window.MMMPrefetchTabs) setTimeout(window.MMMPrefetchTabs, 1200); }
+    if (was && ok) { pick((location.hash || '').slice(1) || 'brain'); if (window.MMMPrefetchTabs) setTimeout(window.MMMPrefetchTabs, 1200); }
   }
   tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) pick(b.dataset.tab, true); });
   window.addEventListener('message', function (e) { if (e.origin !== location.origin || !e.data) return; if (e.data.mmmSocial) $('socialFrame').style.height = Math.max(760, Math.min(e.data.mmmSocial, window.innerHeight - 40)) + 'px'; });

@@ -1319,15 +1319,17 @@ export async function editPlan(ctx, p = {}) {
   if (p.income_target != null) plan.income_target = r2(num(p.income_target));
   if (p.savings_target != null) plan.savings_target = r2(num(p.savings_target));
   // The Brain: Claude's daily brief + the to-do items it prepared, and tax-jar moves you marked done
-  if (p.brainLog && p.brainLog.text) {
+  if (p.brainLog && (p.brainLog.text || Array.isArray(p.brainLog.items) || Array.isArray(p.brainLog.learn))) {
     plan.brain = plan.brain || { log: [], items: [] };
-    plan.brain.log = [{ at: iso(Date.now()), text: String(p.brainLog.text).slice(0, 4000) }, ...(plan.brain.log || [])].slice(0, 30);
-    for (const it of (Array.isArray(p.brainLog.items) ? p.brainLog.items : []).slice(0, 20)) {
-      const id = String(it.id || crypto.randomBytes(4).toString('hex')).slice(0, 40);
+    if (p.brainLog.text) plan.brain.log = [{ at: iso(Date.now()), text: String(p.brainLog.text).slice(0, 4000) }, ...(plan.brain.log || [])].slice(0, 30);
+    if (Array.isArray(p.brainLog.learn)) plan.brain.learn = [...p.brainLog.learn.map((x) => ({ at: iso(Date.now()), text: String(x).slice(0, 300) })), ...(plan.brain.learn || [])].slice(0, 25);
+    for (const it of (Array.isArray(p.brainLog.items) ? p.brainLog.items : []).slice(0, 40)) {
+      const id = String(it.id || crypto.randomBytes(4).toString('hex')).slice(0, 60);
+      const old = (plan.brain.items || []).find((x) => x.id === id);
       plan.brain.items = (plan.brain.items || []).filter((x) => x.id !== id);
-      plan.brain.items.unshift({ id, title: String(it.title || '').slice(0, 160), detail: String(it.detail || '').slice(0, 600), link: String(it.link || '').slice(0, 300), kind: String(it.kind || 'todo').slice(0, 20), status: 'open', at: iso(Date.now()) });
+      plan.brain.items.unshift({ id, title: String(it.title || '').slice(0, 160), detail: String(it.detail || '').slice(0, 1500), link: String(it.link || '').slice(0, 300), kind: String(it.kind || 'todo').slice(0, 20), biz: String(it.biz || 'MMM Trading').slice(0, 30), due: /^\d{4}-\d{2}-\d{2}$/.test(it.due || '') ? it.due : '', status: old ? old.status : 'open', at: old ? old.at : iso(Date.now()) });
     }
-    plan.brain.items = (plan.brain.items || []).slice(0, 60);
+    plan.brain.items = (plan.brain.items || []).slice(0, 120);
   }
   if (p.brainItem && p.brainItem.id) {
     plan.brain = plan.brain || { log: [], items: [] };
