@@ -164,7 +164,7 @@
       '<div class="wp top"><div><div class="lb">MiniMax OS · <b>Money Center</b></div><h2>Every pound, one screen</h2></div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="finSt">Loading…</span><button class="btn pri" id="finSync" type="button">Sync now</button></div></div>' +
       '<div class="ks" id="finK"></div>' +
-      '<div class="tabs" role="tablist" id="finTabs">' + [['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tabs" role="tablist" id="finTabs">' + [['plan', 'My plan'], ['overview', 'Overview'], ['reports', 'Reports'], ['in', 'Money in'], ['prop', 'Prop firms'], ['tx', 'Transactions'], ['budget', 'Budget planner'], ['bills', 'Bills & reminders'], ['connect', 'Connect accounts']].map(function (t) { return '<button type="button" role="tab" data-v="' + t[0] + '" aria-selected="' + (VIEW === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="finBody"><div class="wp"><p class="note">Loading your money…</p></div></div></div>';
     $('finTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
     $('finSync').addEventListener('click', function () { sync(true); });
@@ -253,6 +253,7 @@
     else if (VIEW === 'reports') body.innerHTML = viewReports();
     else if (VIEW === 'plan') body.innerHTML = viewPlan();
     else if (VIEW === 'prop') body.innerHTML = viewProp();
+    else if (VIEW === 'in') body.innerHTML = viewIn();
     else body.innerHTML = viewOverview();
     [].forEach.call(document.querySelectorAll('#fin .hscroll'), function (el) {
       el.scrollLeft = el.scrollWidth; // newest months in view first
@@ -306,6 +307,59 @@
     var list = inc.filter(function (r) { return r.it === 'Indicator & course sales'; });
     if (!list.length) return '';
     return '<div class="wp"><div class="lb"><b>Courses, classes & indicators</b> · how people paid you</div>' + viaTable(list) + '</div>';
+  }
+
+  /* ---------- Money in: every source against its monthly target ---------- */
+  var IN_DEF = { 'Whop': 1800, 'Gregory (Zelle / Cash App)': 900, 'Bank transfers from students': 1400, 'Crypto (Binance)': 400, 'Guy (Zelle / Cash App)': 200, 'Western Union (cash, Post Office)': 200, 'Website build service': 300, 'Prop firm payouts': 300 };
+  var IN_STEP = { '2026-12': 3000, '2027-01': 3500, '2027-02': 4000, '2027-03': 5000 }, IN_GOAL = 5500;
+  var NOT_BIZ = { 'Loans & debts received': 1, 'Remittance to pass on': 1, 'Refunds & cashback': 1 };
+  function inKey(r) {
+    if (r.it === 'Indicator & course sales') {
+      var v = r.via || 'Other sales';
+      if (/^Whop/.test(v)) return 'Whop';
+      if (/^Bank transfer from a person/.test(v)) return 'Bank transfers from students';
+      return v;
+    }
+    return r.it || 'Other income';
+  }
+  function viewIn() {
+    var now = monthKey(new Date()), ms = [], i;
+    for (i = 6; i >= 0; i--) ms.push(addMonths(now, -i));
+    var tg = Object.assign({}, IN_DEF, (D.plan && D.plan.itargets) || {});
+    var S = {}, other = {};
+    D.rows.forEach(function (r) {
+      if (r.hidden || r.cat !== 'Income' || !r.gbp) return;
+      var m = r.d.slice(0, 7); if (ms.indexOf(m) < 0) return;
+      var k = inKey(r), box = NOT_BIZ[r.it] ? other : S;
+      var o = box[k] || (box[k] = {}); o[m] = (o[m] || 0) + r.gbp;
+    });
+    Object.keys(tg).forEach(function (k) { if (!S[k]) S[k] = {}; });
+    var keys = Object.keys(S).sort(function (a, b) { return (tg[b] || 0) - (tg[a] || 0) || (S[b][now] || 0) - (S[a][now] || 0); });
+    var tot = function (box, m) { return Object.keys(box).reduce(function (s2, k) { return s2 + (box[k][m] || 0); }, 0); };
+    var past = ms.slice(0, 6), avg = function (k) { return past.reduce(function (s2, m) { return s2 + (S[k][m] || 0); }, 0) / 6; };
+    var thisM = tot(S, now), stepT = IN_STEP[now] || IN_GOAL, tgSum = keys.reduce(function (s2, k) { return s2 + (tg[k] || 0); }, 0);
+    var day0 = new Date(), dim = new Date(day0.getFullYear(), day0.getMonth() + 1, 0).getDate(), dd = day0.getDate(), pace = stepT * dd / dim;
+    var bar = function (v, t) { var p = t ? Math.min(100, v / t * 100) : 0; return '<div style="height:7px;background:rgba(62,232,255,.12);border-radius:4px;min-width:80px"><div style="height:7px;border-radius:4px;width:' + p + '%;background:' + (p >= 100 ? '#36f1a1' : p >= 60 ? '#ffd27a' : '#ff7a86') + '"></div></div>'; };
+    var head = '<tr><th>Source</th>' + past.map(function (m) { return '<th class="n">' + monthName(m).split(' ')[0] + '</th>'; }).join('') + '<th class="n">6-mo avg</th><th class="n">' + monthName(now) + '</th><th class="n">Target / month</th><th style="min-width:110px">This month vs target</th></tr>';
+    var body = keys.map(function (k) {
+      var v = S[k][now] || 0, t = tg[k] || 0;
+      return '<tr><td><b>' + esc(k) + '</b></td>' + past.map(function (m) { var x = S[k][m] || 0; return '<td class="n' + (x ? '' : ' dim') + '">' + (x ? gbp0(x) : '·') + '</td>'; }).join('') +
+        '<td class="n">' + gbp0(avg(k)) + '</td><td class="n pos"><b>' + gbp0(v) + '</b></td>' +
+        '<td class="n"><input class="in" type="number" min="0" step="50" style="width:84px;text-align:right" data-itg="' + esc(k) + '" value="' + (t || '') + '" placeholder="0"></td><td>' + bar(v, t) + '</td></tr>';
+    }).join('');
+    var foot = '<tr><td><b>Total business income</b></td>' + past.map(function (m) { return '<td class="n"><b>' + gbp0(tot(S, m)) + '</b></td>'; }).join('') + '<td class="n"><b>' + gbp0(past.reduce(function (s2, m) { return s2 + tot(S, m); }, 0) / 6) + '</b></td><td class="n pos"><b>' + gbp0(thisM) + '</b></td><td class="n"><b>' + gbp0(tgSum) + '</b></td><td>' + bar(thisM, tgSum) + '</td></tr>';
+    var ok = Object.keys(other);
+    var otherT = ok.length ? '<div class="wp"><div class="lb"><b>Money in that is not business income</b> · not counted toward the target</div><div class="tw"><table><thead><tr><th>Type</th>' + ms.map(function (m) { return '<th class="n">' + monthName(m).split(' ')[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      ok.map(function (k) { return '<tr><td>' + esc(k) + '</td>' + ms.map(function (m) { var x = other[k][m] || 0; return '<td class="n' + (x ? '' : ' dim') + '">' + (x ? gbp0(x) : '·') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>' : '';
+    var road = ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04'].map(function (m) { var v = tot(S, m), t = IN_STEP[m] || IN_GOAL; return '<div><span>' + monthName(m) + '</span><b class="' + (m > now ? '' : v >= t ? 'ok' : 'bad') + '">' + (m > now ? gbp0(t) : gbp0(v) + ' / ' + gbp0(t)) + '</b><span>' + (m === '2027-04' ? 'rent starts' : m > now ? 'target' : Math.round(v / t * 100) + '% of target') + '</span></div>'; }).join('');
+    return '<div class="wp"><div class="lb"><b>Money in</b> · every source against its monthly target</div>' +
+      '<div class="sum"><div><span>' + monthName(now) + ' so far</span><b class="' + (thisM >= pace ? 'ok' : 'bad') + '">' + gbp0(thisM) + '</b><span>' + (thisM >= pace ? 'on pace' : gbp0(pace - thisM) + ' behind pace') + '</span></div>' +
+      '<div><span>Target this month</span><b>' + gbp0(stepT) + '</b><span>' + gbp0(Math.max(0, stepT - thisM)) + ' still to come</span></div>' +
+      '<div><span>Needed by April 2027</span><b>' + gbp0(IN_GOAL) + '</b><span>rent + bills + tax jar + savings</span></div>' +
+      '<div><span>Per day to hit April</span><b>' + gbp0(IN_GOAL / 30) + '</b><span>about $' + Math.round(IN_GOAL / 30 * usdRate()) + ' a day</span></div></div></div>' +
+      '<div class="wp"><div class="lb"><b>Road to April</b> · each month\'s target</div><div class="sum">' + road + '</div></div>' +
+      '<div class="wp"><div class="lb"><b>By source</b> · type a new target and press Enter</div><div class="tw"><table><thead>' + head + '</thead><tbody>' + body + foot + '</tbody></table></div>' +
+      '<p class="note">Course and class money is grouped by how people paid: Whop (and Whop payouts), Gregory, Guy, bank transfers from students (Wise, Monzo, Revolut), crypto and Western Union cash.</p></div>' + otherT;
   }
   /* ---------- Prop firms: every pound in and out, by firm, year and month ---------- */
   var FIRMS = [[/topstep|patak/i, 'Topstep'], [/fast ?track|\bftt\b/i, 'Fast Track Trading (FTT)'], [/apex/i, 'Apex Trader Funding'], [/phidias/i, 'Phidias'], [/my ?funded|mffu/i, 'MyFundedFutures'], [/tradeify/i, 'Tradeify'], [/tradeday/i, 'TradeDay'], [/take ?profit/i, 'Take Profit Trader'], [/funding ?ticks/i, 'FundingTicks'], [/lucid/i, 'Lucid Trading'], [/alpha ?futures/i, 'Alpha Futures'], [/bulenox/i, 'Bulenox'], [/earn2trade/i, 'Earn2Trade'], [/funded ?next/i, 'FundedNext'], [/top ?one/i, 'Top One Futures'], [/goat/i, 'GOAT Funded'], [/atlas ?funded/i, 'Atlas Funded'], [/the ?5ers/i, 'The5ers'], [/tick ?tick/i, 'Tick Tick Trader'], [/rise/i, 'Rise (payout)']];
@@ -986,6 +1040,7 @@
   function onInput(e) { if (e.target.id === 'fQ') { F.q = e.target.value; clearTimeout(onInput.t); onInput.t = setTimeout(function () { var pos = e.target.selectionStart; draw(); var q = $('fQ'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250); } }
   function onChange(e) {
     var t = e.target;
+    if (t.dataset && t.dataset.itg != null) { plan({ itarget: { key: t.dataset.itg, amt: +t.value || 0 } }).catch(function (er) { toast(er.message, true); }); return; }
     if (t.id === 'pfF') { PF.firm = t.value; draw(); }
     else if (t.id === 'fM') { F.month = t.value; SHOWN = 200; draw(); }
     else if (t.id === 'fS') { F.src = t.value; SHOWN = 200; draw(); }

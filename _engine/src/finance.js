@@ -1317,6 +1317,12 @@ export async function editPlan(ctx, p = {}) {
   }
   if (p.income_target != null) plan.income_target = r2(num(p.income_target));
   if (p.savings_target != null) plan.savings_target = r2(num(p.savings_target));
+  // monthly target for each money-in source (Money in page)
+  if (p.itarget && typeof p.itarget === 'object') {
+    plan.itargets = plan.itargets || {};
+    const key = String(p.itarget.key || '').slice(0, 80), n = num(p.itarget.amt);
+    if (key) { if (n > 0) plan.itargets[key] = r2(n); else delete plan.itargets[key]; }
+  }
   if (p.categorize) {
     const { id, cat, always, match } = p.categorize;
     if (!CATS.includes(cat)) throw new Error('Unknown category');
