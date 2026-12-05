@@ -37,20 +37,85 @@
       return tryOne(0);
     });
   }
-  function load() {
+  var READY = null;
+  /* Opens the vault once. Used by the hub page and by the Backtest Terminal (to read saved Pine code). */
+  function ensure() {
+    if (D) return Promise.resolve(D);
+    if (READY) return READY;
     var u = window.MMM && window.MMM.user && window.MMM.user();
-    if (!u) return say('Log in with your admin email to open the TradingView hub.');
-    say('Opening the TradingView hub…');
-    u.getIdToken().then(function (t) { TOK = t; return fsGet(); }).then(function (doc) {
+    if (!u) return Promise.reject(new Error('login'));
+    READY = u.getIdToken().then(function (t) { TOK = t; return fsGet(); }).then(function (doc) {
       var f = doc && doc.fields || {};
       if (f.state && f.state.stringValue) { try { var s = JSON.parse(f.state.stringValue); ST.posted = s.posted || {}; ST.published = s.published || {}; ST.alt = s.alt || {}; } catch (e) {} }
       var saved = f.key && f.key.stringValue;
       var open = function (k) { return fetch('/admin/tv/vault.enc', { cache: 'no-store' }).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return gcmOpen(k, new Uint8Array(b)); }); };
       if (saved) return open(b64(saved)).catch(function () { return unwrap().then(function (k) { fsSave(btoa(String.fromCharCode.apply(null, k))); return open(k); }); });
       return unwrap().then(function (k) { fsSave(btoa(String.fromCharCode.apply(null, k))); return open(k); });
-    }).then(function (buf) { D = JSON.parse(new TextDecoder().decode(buf)); return updates(); }).then(function () { draw(); }).catch(function (e) {
-      say(e && e.message === 'notadmin' ? 'This hub opens only for the admin login.' : e && e.message === 'master'
+    }).then(function (buf) { D = JSON.parse(new TextDecoder().decode(buf)); return updates(); }).then(function () { return D; });
+    READY.catch(function () { READY = null; });
+    return READY;
+  }
+  function load() {
+    say('Opening the TradingView hub…');
+    ensure().then(function () { draw(); }).catch(function (e) {
+      say(e && e.message === 'login' ? 'Log in with your admin email to open the TradingView hub.' : e && e.message === 'notadmin' ? 'This hub opens only for the admin login.' : e && e.message === 'master'
         ? 'The hub key was locked with an older master code. Tell Claude: "re-lock the TradingView hub".' : 'Could not open the hub. Reload the page. If it stays, tell Claude: "the TradingView hub does not open".');
+    });
+  }
+
+  /* ---------- Pine code archive: every saved version of every script, one encrypted file each (admin/tv/code/) ---------- */
+  var CIX = null, CTXT = {}, FSP = 'https://firestore.googleapis.com/v1/projects/mmm-pro-journal/databases/(default)/documents/propEarn/';
+  function tokNow() { var u = window.MMM && window.MMM.user && window.MMM.user(); return u ? u.getIdToken() : Promise.reject(new Error('login')); }
+  /* Two places hold versions: files in /admin/tv/code/ (added by hand with tools/tv-code-add.mjs) and the private admin storage
+     (Firestore propEarn/tvc_…, filled from TradingView by tools/tv-code-collector.js). Both are locked with the same key. */
+  function codeIndex() {
+    if (CIX) return Promise.resolve(CIX);
+    var files = fetch('/admin/tv/code/index.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { scripts: [] }; }).catch(function () { return { scripts: [] }; });
+    var store = tokNow().then(function (t) { return fetch(FSP + 'tvcode_index', { headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { return j && j.fields && j.fields.json ? JSON.parse(j.fields.json.stringValue) : { scripts: [] }; }).catch(function () { return { scripts: [] }; });
+    return Promise.all([store, files]).then(function (r) {
+      var out = { updated: [r[0].updated || '', r[1].updated || ''].sort().pop(), scripts: [] };
+      r.forEach(function (ix) { (ix.scripts || []).forEach(function (x) {
+        var s = out.scripts.filter(function (q) { return q.key === x.key || (q.pub && q.pub === x.pub) || (q.id && q.id === x.id); })[0];
+        if (!s) { s = { key: x.key, id: x.id || '', pub: x.pub || '', name: x.name, access: x.access || '', versions: [] }; out.scripts.push(s); }
+        if (!s.id && x.id) s.id = x.id; if (!s.pub && x.pub) s.pub = x.pub;
+        (x.versions || []).forEach(function (v) { if (!s.versions.some(function (q) { return q.sha && q.sha === v.sha; })) s.versions.push({ v: v.v, d: v.d, ref: v.f ? v.f : 'fs:' + v.doc, chars: v.chars, lines: v.lines, sha: v.sha, from: v.from }); });
+        s.versions.sort(function (p, q) { return (parseFloat(p.v) || 0) - (parseFloat(q.v) || 0) || String(p.d).localeCompare(String(q.d)); });
+      }); });
+      out.scripts.sort(function (p, q) { return p.name.localeCompare(q.name); });
+      CIX = out; return out;
+    });
+  }
+  function norm(n) { return String(n || '').toLowerCase().replace(/@maxmaserati/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function codeFor(ix, s) {
+    var L = ix.scripts || [];
+    return L.filter(function (x) { return (x.id && x.id === s.id) || (x.pub && s.pub && x.pub === s.pub) || (x.pub && s.sid && x.pub === s.sid); })[0] ||
+      (s.name ? L.filter(function (x) { return norm(x.name) === norm(s.name); })[0] : null) || null;
+  }
+  function gunzip(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
+  function codeRead(ref) {
+    if (CTXT[ref]) return Promise.resolve(CTXT[ref]);
+    var fs = /^fs:/.test(ref);
+    var blob = fs ? tokNow().then(function (t) { return fetch(FSP + encodeURIComponent(ref.slice(3)), { headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) { if (!r.ok) throw new Error('read'); return r.json(); })
+        .then(function (j) { return { k: j.fields.k.stringValue, d: j.fields.d.stringValue, z: !!(j.fields.z && j.fields.z.stringValue === '1') }; })
+      : fetch('/admin/tv/code/' + ref, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    return ensure().then(function () {
+      if (!D.updKey) throw new Error('nokey');
+      return Promise.all([crypto.subtle.importKey('jwk', D.updKey, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']), blob]);
+    }).then(function (r) { return crypto.subtle.decrypt({ name: 'RSA-OAEP' }, r[0], b64(r[1].k)).then(function (k) { return gcmOpen(new Uint8Array(k), b64(r[1].d)); }).then(function (buf) { return r[1].z ? gunzip(buf) : buf; });
+    }).then(function (buf) { var o = JSON.parse(new TextDecoder().decode(buf)); CTXT[ref] = o; return o; });
+  }
+  window.MMMTvCode = { index: codeIndex, read: codeRead, find: codeFor };
+  function codeCard(s) {
+    var el = document.getElementById('tvcode'); if (!el) return;
+    codeIndex().then(function (ix) {
+      if (!document.getElementById('tvcode')) return;
+      var c = codeFor(ix, s), V = c ? c.versions.slice().reverse() : [];
+      el.innerHTML = '<h3>Pine code · every saved version' + (V.length ? ' · ' + V.length : '') + '</h3>' + (V.length
+        ? '<div class="tw"><table><thead><tr><th>Version</th><th>Saved</th><th class="n">Lines</th><th>From</th><th></th></tr></thead><tbody>' + V.map(function (v, i) {
+          return '<tr><td><b>v' + esc(v.v) + '</b>' + (i === 0 ? ' ' + chip('newest', 'ok') : '') + '</td><td>' + esc(v.d) + '</td><td class="n">' + num(v.lines) + '</td><td>' + esc(v.from === 'tradingview' ? 'TradingView' : 'project file') + '</td>' +
+            '<td><button type="button" class="btn" data-cv="' + esc(v.ref) + '">Show</button> <button type="button" class="btn gold" data-cc="' + esc(v.ref) + '">Copy code</button></td></tr>'; }).join('') + '</tbody></table></div><div id="tvcv"></div>'
+        : '<p class="tvnote">No code saved for this script yet. The daily brain saves every published script and adds a new version each time you publish an update.</p>');
     });
   }
 
@@ -137,6 +202,7 @@
       row('Script ID', s.pub ? '<code>' + esc(s.pub) + '</code>' : 'not saved yet') +
       row('Backtest', esc(s.verdict || 'NOT TESTED') + (s.test ? ' · test file: ' + esc(s.test) + ' (Backtest Terminal → Tests archive)' : '')) +
       row('Pine code', esc(s.code)) + '</div>';
+    h += '<div class="tvcard" id="tvcode"><h3>Pine code · every saved version</h3><p class="tvnote">Looking…</p></div>';
     /* fix */
     h += '<div class="tvcard"><h3>Fix ready to paste</h3>';
     if (s.fix) {
@@ -160,7 +226,7 @@
         '<p><button type="button" class="btn gold" data-reply="' + esc(c.id) + '">Copy reply</button> <button type="button" class="btn" data-alt="' + esc(c.id) + '">Another wording</button> ' : '<p class="tvnote">No reply needed. A boost on the comment is enough.</p><p>') +
         '<button type="button" class="btn" data-post="' + esc(c.id) + '">' + (posted ? 'Mark as NOT answered' : 'I answered it') + '</button></p></div>';
     }).join('') : '<p class="tvnote">Nothing waiting' + (s.open ? '. ' + s.open + ' older comments (2025 and before) were never answered and are not listed here.' : '.') + '</p>') + '</div></div>';
-    box.innerHTML = h; window.scrollTo(0, 0);
+    box.innerHTML = h; window.scrollTo(0, 0); codeCard(s);
   }
   function copy(text, btn) {
     var ok = function () { var t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = t; }, 1400); };
@@ -171,7 +237,9 @@
 
   function wire() {
     box.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-f],[data-o],[data-back],[data-whop],[data-copy],[data-pub],[data-reply],[data-alt],[data-post]'); if (!t || !D) return;
+      var t = e.target.closest('[data-f],[data-o],[data-back],[data-whop],[data-copy],[data-pub],[data-reply],[data-alt],[data-post],[data-cv],[data-cc]'); if (!t || !D) return;
+      if (t.dataset.cc) { t.textContent = 'Opening…'; return codeRead(t.dataset.cc).then(function (o) { t.textContent = 'Copy code'; copy(o.code, t); }, function () { t.textContent = 'Could not open'; }); }
+      if (t.dataset.cv) { var pv = document.getElementById('tvcv'); if (pv) { pv.innerHTML = '<p class="tvnote">Opening…</p>'; codeRead(t.dataset.cv).then(function (o) { pv.innerHTML = '<p class="tvnote"><b>' + esc(o.name) + '</b> · v' + esc(o.ver) + ' · saved ' + esc(o.date) + ' · ' + num(o.code.length) + ' letters</p><pre class="tvpre">' + esc(o.code) + '</pre>'; }, function () { pv.innerHTML = '<p class="tvnote">Could not open this version.</p>'; }); } return; }
       var s = OPEN && D.scripts.filter(function (x) { return x.id === OPEN; })[0];
       if (t.dataset.f) { F = t.dataset.f; return draw(); }
       if (t.hasAttribute('data-back')) { OPEN = null; return draw(); }

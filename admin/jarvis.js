@@ -12,7 +12,7 @@
     mail: '/admin/mail.js?v=20261204h',
     finance: '/admin/finance.js?v=20261205q',
     strat: '/admin/strategy.js?v=20261203a',
-    tv: '/admin/tv.js?v=20261205p',
+    tv: '/admin/tv.js?v=20261206a',
     whop: '/admin/whop.js?v=' + V
   };
   var loading = {};

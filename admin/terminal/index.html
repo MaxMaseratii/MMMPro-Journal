@@ -182,7 +182,7 @@ function yearBars(y){const ks=['2023','2024','2025','2026'];if(!y||!Object.keys(
   return `<div class="yrs">${ks.map(k=>{const v=y[k];return `<div title="${k}: ${rr(v)} avg RR"><i class="${v<0?'n':''}" style="height:${v==null?0:Math.max(6,Math.abs(v)/mx*100)}%"></i><span>${k.slice(2)} ${v==null?'':rr(v)}</span></div>`}).join('')}</div>`}
 
 /* ───────── nav ───────── */
-const PAGES=[['overview','Overview'],['strategies','Strategy cards'],['prop','Prop firm lab'],['indicators','Indicators'],['catalog','Whop catalogue'],['tv','TradingView desk'],['tests','Tests archive'],['template','Backtest template'],['scalp','Scalping · prop'],['data','Add & export']];
+const PAGES=[['overview','Overview'],['strategies','Strategy cards'],['prop','Prop firm lab'],['indicators','Indicators'],['catalog','Whop catalogue'],['tv','TradingView desk'],['code','Pine code'],['tests','Tests archive'],['template','Backtest template'],['scalp','Scalping · prop'],['data','Add & export']];
 function renderNav(cur){
   const cnt={strategies:D.strategies.length,indicators:D.indicators.length,tests:D.tests.length};
   $('#nav').innerHTML='<div class="navh">Terminal</div>'+PAGES.map(([k,l])=>`<a href="#/${k}" class="${cur===k?'on':''}">${l}${cnt[k]?`<em>${cnt[k]}</em>`:''}</a>`).join('');
@@ -335,6 +335,7 @@ function pIndicator(id){const i=indById(id);if(!i)return '<div class="empty">Ind
   ${(i.cards||[]).length?`<div class="sec"><div class="sech"><h2>Strategy cards · ${i.cards.length}</h2><p class="sub" style="margin:0">Click a card to open it full size.</p></div><div class="grid g3">${i.cards.map(c=>`<a class="panel" style="padding:8px;display:block" href="${esc(c.src)}" target="_blank" rel="noopener"><img src="${esc(c.src)}" alt="${esc(c.t)}" loading="lazy" style="width:100%;display:block;border-radius:8px"><div class="sub" style="margin:6px 2px 0">${esc(c.t)}</div></a>`).join('')}</div></div>`:''}
   ${i.promo&&i.promo.angle?`<div class="sec panel promo"><div class="lbl">Promotion angle</div><div class="q">${esc(i.promo.angle)}</div><div class="grid g3"><div><div class="lbl">Hook</div>${esc(i.promo.hook||'—')}</div><div><div class="lbl">Proof</div>${esc(i.promo.proof||'—')}</div><div><div class="lbl">Audience</div>${esc(i.promo.audience||'—')}</div></div>
    <p class="sub" style="margin:10px 0 0">TradingView rule: never put win rates, links or prices in the description, code or chart. Use these lines on your site, Whop and socials.</p></div>`:''}
+  <div class="sec panel"><h3>Pine code · every saved version</h3>${codePanel(codeFind({pub:i.sid,name:i.title}),i.title)}</div>
   ${strats.length?`<div class="sec"><div class="sech"><h2>Strategies inside</h2></div><div class="grid g3">${strats.map(scard).join('')}</div></div>`:''}
   ${tests.length?`<div class="sec panel"><h3>Tests behind it</h3><div class="tl">${tests.map(t=>`<div><b>${esc(t.date)}</b><span>${vbadge(t.verdict)} <a href="#/tests/${esc(t.id)}">${esc(t.title)}</a> — ${esc(t.key)}</span></div>`).join('')}</div></div>`:''}
   <div class="sec panel"><div class="sech"><div><h3>Published description</h3><p class="sub" style="margin:0">Every saved version. Pick one to read or copy.</p></div>
@@ -418,6 +419,48 @@ function pTv(){const T=D.tv||{scripts:[],inbox:[],totals:{}};const F=state.vF||'
   ${T.scripts.map(s=>`<tr><td class="wrap"><b>${esc(s.n)}</b></td><td>${acc(s.a)}</td><td class="num">${s.b.toLocaleString('en-US')}</td><td class="num">${s.v.toLocaleString('en-US')}</td><td class="num">${s.c}</td><td class="num">${s.o?`<b class="neg">${s.o}</b>`:'0'}</td><td>${esc(s.d)}</td><td>${s.dl<1500?`<span class="chip bear">thin · ${s.dl} letters</span>`:`${s.dl.toLocaleString('en-US')} letters`}</td><td><a class="btn sm" href="${url(s.u)}" target="_blank" rel="noopener">Open</a></td></tr>`).join('')}
   </tbody></table></div>
   <p class="note" style="margin-top:10px">Only scripts listed on your public profile show here. Privately published invite-only scripts do not appear on the profile, so they are not in this list. TradingView private messages are not read.</p>`}
+/* ───────── Pine code archive ─────────
+   The code is NOT in this page (the site's files are public). Each version is one encrypted file in /admin/tv/code/.
+   This page reads the plain list (names, versions, sizes) and asks the admin page to open a version when you click. */
+let CODEIX=null;
+const codeRe=()=>{if(/^#\/(code|indicator)/.test(location.hash))route()};
+/* the full list (files + private admin storage) comes from the admin page; alone, only the public file list is known */
+setTimeout(()=>codeApi().then(a=>a.index()).then(j=>{CODEIX=j;codeRe()}).catch(()=>fetch('/admin/tv/code/index.json',{cache:'no-store'}).then(r=>r.ok?r.json():{scripts:[]}).catch(()=>({scripts:[]})).then(j=>{(j.scripts||[]).forEach(x=>x.versions.forEach(v=>v.ref=v.f));CODEIX=j;CODEALONE=true;codeRe()})),600);let CODEALONE=false;
+const codeNorm=n=>String(n||'').toLowerCase().replace(/@maxmaserati/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function codeFind(q){if(!CODEIX)return null;const L=CODEIX.scripts||[];return L.find(x=>(q.id&&x.id===q.id)||(q.pub&&x.pub===q.pub))||(q.name?L.find(x=>codeNorm(x.name)===codeNorm(q.name)):null)||null}
+function codeApi(){
+  let P=null;try{P=window.parent!==window&&window.parent.MMM?window.parent:null}catch(e){}
+  if(!P)return Promise.reject(new Error('alone'));
+  if(P.MMMTvCode)return Promise.resolve(P.MMMTvCode);
+  return new Promise((ok,no)=>{const t=P.document.createElement('script');t.src='/admin/tv.js?v=20261206a';t.onload=()=>P.MMMTvCode?ok(P.MMMTvCode):no(new Error('load'));t.onerror=()=>no(new Error('load'));P.document.head.appendChild(t)});
+}
+function codeOpen(file){return codeApi().then(a=>a.read(file))}
+function codeWhy(e){return e&&e.message==='alone'?'Open the terminal from your admin page (Backtest Terminal tab) to read the code. The code is locked to your admin login.':e&&e.message==='login'?'Log in on the admin page first.':'Could not open this version. Reload the admin page and try again.'}
+function codePanel(c,name){
+  if(!CODEIX)return '<p class="sub" style="margin:0">Looking…</p>';
+  if(!c||!c.versions.length)return `<p class="sub" style="margin:0">No code saved yet${name?' for '+esc(name):''}. The daily brain saves the code of every published script and adds a new version each time you publish an update.</p>`;
+  const V=c.versions.slice().reverse();
+  return `<div class="tw"><table><thead><tr><th>Version</th><th>Saved</th><th class="num">Lines</th><th>From</th><th></th></tr></thead><tbody>${V.map((v,k)=>`<tr><td><b>v${esc(v.v)}</b>${k===0?' <span class="chip bull">newest</span>':''}</td><td>${esc(v.d)}</td><td class="num">${(v.lines||0).toLocaleString('en-US')}</td><td>${v.from==='tradingview'?'TradingView':'project file'}</td><td><button class="btn sm" data-cv="${esc(v.ref)}">Show</button> <button class="btn sm" data-cc="${esc(v.ref)}">Copy code</button></td></tr>`).join('')}</tbody></table></div><div class="codeview"></div>`;
+}
+function pCode(){
+  const T=D.tv||{scripts:[]};const ix=CODEIX||{scripts:[]};const L=ix.scripts||[];const q=(state.cQ||'').toLowerCase();
+  const nver=L.reduce((a,x)=>a+x.versions.length,0);
+  const pub=T.scripts.map(x=>({n:x.n,id:x.u,a:x.a}));
+  const have=pub.filter(x=>codeFind({id:x.id,name:x.n}));const miss=pub.filter(x=>!codeFind({id:x.id,name:x.n}));
+  const R=L.filter(x=>!q||x.name.toLowerCase().includes(q));
+  return top('Pine code','Every saved version of every published script. Kept locked: only your admin login can open the code. '+(ix.updated?'Last save: '+esc(ix.updated)+'.':''),`<input class="search" id="cq" placeholder="Search a script…" value="${esc(state.cQ||'')}">`)+
+  `<div class="grid g4"><div class="panel kpi"><div class="l">Scripts with code saved</div><div class="v pos">${L.length}</div><div class="s">${nver} versions in total</div></div>
+   <div class="panel kpi"><div class="l">Public scripts covered</div><div class="v">${have.length} / ${pub.length}</div><div class="s">scripts on your public profile</div></div>
+   <div class="panel kpi"><div class="l">Still to save</div><div class="v ${miss.length?'neg':'pos'}">${miss.length}</div><div class="s">the daily brain adds a few each day</div></div>
+   <div class="panel kpi"><div class="l">Where it lives</div><div class="v" style="font-size:16px">Private admin storage</div><div class="s">locked · one entry per version</div></div></div>
+  ${CODEALONE?'<p class="note">You opened the terminal on its own, so only part of the list shows. Open it from your admin page (Backtest Terminal tab) to see every script and read the code.</p>':''}
+  ${!CODEIX?'<p class="sub">Looking…</p>':R.length?R.map(c=>`<div class="sec panel"><div class="sech"><div><h3 style="margin:0">${esc(c.name)}</h3><p class="sub" style="margin:2px 0 0">${esc(c.access||'')}${c.pub?' · <span class="mono">'+esc(c.pub)+'</span>':''}</p></div></div>${codePanel(c)}</div>`).join(''):'<div class="sec panel"><div class="empty">No code saved yet.</div></div>'}
+  ${miss.length?`<div class="sec panel"><h3>Public scripts with no code saved yet · ${miss.length}</h3><div class="chips">${miss.map(x=>`<span class="chip">${esc(x.n)}</span>`).join('')}</div></div>`:''}
+  <p class="note" style="margin-top:10px">How a new version gets here: you publish an update on TradingView, the daily brain sees the new version number and saves that code as a new locked entry. Old versions are never replaced. The code goes straight from your TradingView tab to your private storage; it is not kept in the website files.</p>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cv],[data-cc]');if(!b)return;const f=b.dataset.cv||b.dataset.cc;const pv=b.closest('.panel').querySelector('.codeview');
+  if(b.dataset.cc){const t=b.textContent;b.textContent='Opening…';codeOpen(f).then(o=>{const ta=document.createElement('textarea');ta.value=o.code;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(x){}ta.remove();if(navigator.clipboard)navigator.clipboard.writeText(o.code).catch(()=>{});b.textContent='Copied ✓';setTimeout(()=>b.textContent=t,1400)},er=>{b.textContent=t;toast(codeWhy(er))});return}
+  if(pv){pv.innerHTML='<p class="sub">Opening…</p>';codeOpen(f).then(o=>{pv.innerHTML=`<p class="sub" style="margin:10px 0 6px"><b>${esc(o.name)}</b> · v${esc(o.ver)} · saved ${esc(o.date)} · ${o.code.length.toLocaleString('en-US')} letters</p><pre class="desc" style="max-height:520px;overflow:auto;white-space:pre">${esc(o.code)}</pre>`},er=>{pv.innerHTML='<p class="note">'+esc(codeWhy(er))+'</p>'})}});
+document.addEventListener('input',e=>{if(e.target.id==='cq'){state.cQ=e.target.value;const p=e.target.selectionStart;route();const n=document.getElementById('cq');if(n){n.focus();n.setSelectionRange(p,p)}}});
 /* ───────── template + scalp ───────── */
 function pTemplate(){return top('Backtest template','The hedge-fund checklist every MMM test follows. Same steps, same bar, every time.','<button class="btn" id="cpTpl">Copy checklist</button>')+
   `<div class="panel"><div class="steps">${D.template.map(s=>`<div class="stepc"><h4>${esc(s.step)}</h4><ul class="ck">${s.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
@@ -486,7 +529,7 @@ function bindClicks(root){root.querySelectorAll('[data-st]').forEach(e=>e.addEve
 function route(){const h=(location.hash||'#/overview').slice(2).split('/');const p=h[0]||'overview';const M=$('#main');
   renderNav(p==='indicator'?'indicators':p);
   if(p==='strategies')M.innerHTML=pStrategies();else if(p==='prop')M.innerHTML=pProp();else if(p==='indicators')M.innerHTML=pIndicators();
-  else if(p==='indicator')M.innerHTML=pIndicator(h[1]);else if(p==='tests')M.innerHTML=pTests(h[1]);else if(p==='catalog')M.innerHTML=pCatalog();else if(p==='tv')M.innerHTML=pTv();else if(p==='template')M.innerHTML=pTemplate();
+  else if(p==='indicator')M.innerHTML=pIndicator(h[1]);else if(p==='tests')M.innerHTML=pTests(h[1]);else if(p==='catalog')M.innerHTML=pCatalog();else if(p==='tv')M.innerHTML=pTv();else if(p==='code')M.innerHTML=pCode();else if(p==='template')M.innerHTML=pTemplate();
   else if(p==='scalp')M.innerHTML=pScalp();else if(p==='data')M.innerHTML=pData();else M.innerHTML=pOverview();
   bindClicks(M);const mb=$('#menuBtn');if(mb)mb.onclick=()=>$('#side').classList.toggle('open');$('#side').classList.remove('open');
   const on=(sel,ev,fn)=>{const e=$(sel);if(e)e.addEventListener(ev,fn)};

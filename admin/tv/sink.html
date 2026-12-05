@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MMM · Pine code sync</title><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#070707;color:#e2e2e2;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}main{max-width:560px;padding:28px}h1{font-size:22px;margin:0 0 8px;color:#e8c48f}p{margin:6px 0;color:#9a9a9a}b{color:#fff}#s{color:#e2e2e2;font-weight:600}</style></head>
+<body><main>
+<h1>Pine code sync</h1>
+<p>This page receives your Pine code from your TradingView tab, already locked, and stores it in your private admin storage. Only your admin login can open it.</p>
+<p id="s">Waiting for your login…</p>
+<p id="n"></p>
+</main>
+<script src="/assets/mmm-config.js"></script>
+<script src="/assets/nav.js"></script>
+<script src="/assets/site.js"></script>
+<script>
+/* Pine code sink (Dec 2026).
+   Opened ONLY by the collector running in Max's own TradingView tab (tools/tv-code-collector.js).
+   It accepts messages from https://www.tradingview.com and from the window that opened it, nothing else.
+   What arrives is already encrypted with the hub's public key (admin/tv/pub.jwk); this page cannot read the code.
+   It writes each version to Firestore propEarn/tvc_<script>_<version> and the list to propEarn/tvcode_index, with the admin's own login. */
+(function () {
+  var TV = 'https://www.tradingview.com';
+  var FS = 'https://firestore.googleapis.com/v1/projects/mmm-pro-journal/databases/(default)/documents/propEarn/';
+  var IX = null, saved = 0, failed = 0, dirty = 0, talking = false;
+  var say = function (t) { document.getElementById('s').textContent = t; };
+  var note = function (t) { document.getElementById('n').textContent = t; };
+  var op = window.opener;
+  function send(m) { try { if (op) op.postMessage(m, TV); } catch (e) {} }
+  function token() { var u = window.MMM && window.MMM.user && window.MMM.user(); return u ? u.getIdToken() : Promise.reject(new Error('login')); }
+  function getIndex() {
+    return token().then(function (t) { return fetch(FS + 'tvcode_index', { headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) {
+      if (r.status === 404) return { updated: '', scripts: [] };
+      if (!r.ok) throw new Error('read ' + r.status);
+      return r.json().then(function (j) { try { return JSON.parse(j.fields.json.stringValue); } catch (e) { return { updated: '', scripts: [] }; } });
+    });
+  }
+  function put(doc, fields) {
+    var f = {}; Object.keys(fields).forEach(function (k) { f[k] = { stringValue: String(fields[k]) }; });
+    return token().then(function (t) { return fetch(FS + encodeURIComponent(doc), { method: 'PATCH', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: f }) }); })
+      .then(function (r) { if (!r.ok) throw new Error('write ' + r.status); });
+  }
+  function saveIndex() { IX.updated = new Date().toISOString().slice(0, 10); dirty = 0; return put('tvcode_index', { json: JSON.stringify(IX) }); }
+  function haveMap() { var h = {}; IX.scripts.forEach(function (s) { h[s.key] = s.versions.map(function (v) { return v.v; }); }); return h; }
+  var str = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
+
+  window.addEventListener('message', function (e) {
+    if (e.origin !== TV || e.source !== op || !e.data || !IX) return;
+    var m = e.data; talking = true;
+    if (m.t === 'mmm-blob') {
+      var x = m.meta || {}, doc = String(m.doc || '');
+      if (!/^tvc_[A-Za-z0-9_.-]{4,140}$/.test(doc) || typeof m.k !== 'string' || typeof m.d !== 'string' || m.k.length > 2000 || m.d.length > 980000) { failed++; return send({ t: 'mmm-ack', doc: doc, ok: false, why: 'bad or too big' }); }
+      put(doc, { k: m.k, d: m.d, z: '1', name: str(x.name, 200), ver: str(x.v, 20), date: str(x.date, 10) }).then(function () {
+        var key = str(x.key, 80), s = IX.scripts.filter(function (q) { return q.key === key; })[0];
+        if (!s) { s = { key: key, id: '', pub: str(x.pub, 60), name: '', access: '', versions: [] }; IX.scripts.push(s); }
+        s.name = str(x.name, 200); s.access = str(x.access, 20); if (x.id) s.id = str(x.id, 20);
+        if (!s.versions.some(function (v) { return v.v === str(x.v, 20); })) s.versions.push({ v: str(x.v, 20), d: str(x.date, 10), doc: doc, chars: +x.chars || 0, lines: +x.lines || 0, sha: str(x.sha, 16), from: 'tradingview' });
+        saved++; dirty++; say('Saved ' + saved + ' versions…'); note(s.name + ' · v' + x.v);
+        var done = function () { send({ t: 'mmm-ack', doc: doc, ok: true }); };
+        if (dirty >= 15) saveIndex().then(done, done); else done();
+      }).catch(function (er) { failed++; send({ t: 'mmm-ack', doc: doc, ok: false, why: String(er && er.message || er).slice(0, 60) }); });
+    }
+    if (m.t === 'mmm-ids' && m.ids && typeof m.ids === 'object') { IX.scripts.forEach(function (s) { var id = m.ids[s.pub]; if (id && !s.id) { s.id = str(id, 20); dirty++; } }); }
+    if (m.t === 'mmm-done') {
+      IX.scripts.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      saveIndex().then(function () {
+        var nv = IX.scripts.reduce(function (a, s) { return a + s.versions.length; }, 0);
+        say('Done. ' + saved + ' new versions saved' + (failed ? ', ' + failed + ' failed' : '') + '. You can close this tab.'); note(IX.scripts.length + ' scripts · ' + nv + ' versions in the archive.');
+        send({ t: 'mmm-saved', saved: saved, failed: failed, scripts: IX.scripts.length, versions: nv });
+      }).catch(function (er) { say('Could not save the list: ' + (er && er.message)); send({ t: 'mmm-saved', saved: saved, failed: failed, err: String(er && er.message).slice(0, 60) }); });
+    }
+  });
+
+  if (!op) { say('Open this page from the TradingView sync button. Nothing to do here on its own.'); return; }
+  var tries = 0;
+  (function wait() {
+    var u = window.MMM && window.MMM.user && window.MMM.user();
+    if (!u) { if (++tries > 40) { say('You are not logged in. Log in on maxmaserati.com/admin first, then run the sync again.'); return send({ t: 'mmm-nologin' }); } return setTimeout(wait, 500); }
+    Promise.all([getIndex(), fetch('/admin/tv/pub.jwk', { cache: 'no-store' }).then(function (r) { return r.json(); })]).then(function (r) {
+      IX = r[0]; if (!IX.scripts) IX.scripts = [];
+      say('Ready. Waiting for your TradingView tab…');
+      var hello = function () { if (talking) return; send({ t: 'mmm-ready', pub: r[1], have: haveMap() }); setTimeout(hello, 1000); };
+      hello();
+    }).catch(function (er) { say('Could not open the archive (' + (er && er.message) + '). Is this the admin login?'); send({ t: 'mmm-nologin', why: String(er && er.message).slice(0, 60) }); });
+  })();
+})();
+</script>
+</body></html>
