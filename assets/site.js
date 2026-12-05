@@ -85,6 +85,7 @@
     '.mmm-lang-m select{background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;font:600 13px/1 Inter,system-ui,sans-serif;padding:8px 10px}'
   ].join('\n');
   document.head.appendChild(css);
+  if (!document.querySelector('link[href*="premium-site.css"]')) { var pl = document.createElement('link'); pl.rel = 'stylesheet'; pl.href = '/assets/premium-site.css?v=20261205a'; document.head.appendChild(pl); }
 
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function here(href) {
@@ -95,8 +96,11 @@
   }
 
   /* ---------- header ---------- */
+  var LANGS = '<option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="ht">HT</option><option value="ja">JA</option><option value="zh">ZH</option><option value="de">DE</option>';
+  var LOGO = '<img src="/logo-icon-192.png" alt="" width="34" height="34">';
   function headerHTML() {
-    var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    var LOCK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     var links = NAV.map(function (n, gi) {
       if (Array.isArray(n[1])) {
         var on = n[1].some(function (c) { return here(c[1]); });
@@ -105,83 +109,72 @@
             return '<a href="' + c[1] + '"' + (here(c[1]) ? ' class="here" aria-current="page"' : '') + '><span class="t">' + c[0] + '</span>' + (c[2] ? '<span class="d">' + c[2] + '</span>' : '') + '</a>';
           }).join('') + '</div></div></div>';
       }
-      if (n[1] === '/vip/') return '<a href="/vip/" class="vip-link transition font-extrabold px-3 py-1.5 rounded-lg bg-black border hover:bg-gray-900 whitespace-nowrap" style="color:var(--mmm-gold);border-color:' + (here(n[1]) ? 'var(--mmm-tiffany)' : '#000') + '"' + (here(n[1]) ? ' aria-current="page"' : '') + '>' + '<svg viewBox="0 0 24 24" class="inline-block h-3.5 w-3.5 mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' + n[0] + '</a>';
-      return '<a href="' + n[1] + '" class="hover:text-black transition' + (here(n[1]) ? ' active' : '') + '">' + n[0] + '</a>';
+      if (n[1] === '/vip/') return '<a href="/vip/" class="mmh-vip' + (here(n[1]) ? ' active' : '') + '"' + (here(n[1]) ? ' aria-current="page"' : '') + '>' + LOCK + n[0] + '</a>';
+      return '<a href="' + n[1] + '"' + (here(n[1]) ? ' class="active" aria-current="page"' : '') + '>' + n[0] + '</a>';
     }).join('');
     var mlinks = NAV.map(function (n) {
       if (Array.isArray(n[1])) {
         return '<div class="mmm-m-grp">' + n[0] + '</div>' + n[1].map(function (c) {
-          return '<a href="' + c[1] + '" class="block px-2 py-2.5 rounded-lg hover:bg-white/5' + (here(c[1]) ? ' text-[color:var(--mmm-gold-light)]' : '') + '">' + c[0] + '</a>';
-        }).join('') + '<div class="mb-1 border-b border-white/[0.08]"></div>';
+          return '<a href="' + c[1] + '"' + (here(c[1]) ? ' class="here"' : '') + '>' + c[0] + '</a>';
+        }).join('');
       }
-      if (n[1] === '/vip/') return '<a href="/vip/" class="block px-2 py-2.5 rounded-lg hover:bg-white/5 text-[color:var(--mmm-gold)] font-extrabold">' + '<svg viewBox="0 0 24 24" class="inline-block h-3.5 w-3.5 mr-1 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' + n[0] + '</a>';
-      return '<a href="' + n[1] + '" class="block px-2 py-2.5 rounded-lg hover:bg-white/5">' + n[0] + '</a>';
+      return '<a href="' + n[1] + '"' + (here(n[1]) ? ' class="here"' : '') + '>' + n[0] + '</a>';
     }).join('');
+    var themed = document.documentElement.hasAttribute('data-theme');
     return '' +
-      '<header class="sticky top-0 z-40 shadow-xl" style="background:linear-gradient(90deg,var(--mmm-gold),var(--mmm-gold-light),var(--mmm-gold));">' +
-      '<div class="max-w-7xl mx-auto px-4 sm:px-8"><div class="h-[68px] flex items-center justify-between gap-3">' +
-      '<a href="/" class="flex items-center gap-3 shrink-0" aria-label="MMM Trading home">' +
-      '<div class="crown-badge h-10 w-10 rounded-lg flex items-center justify-center shadow-lg">' + CROWN + '</div>' +
-      '<div class="flex flex-col leading-tight"><span class="text-lg font-extrabold tracking-tight"><span class="text-black">MMM</span><span class="text-black/70"> Trading</span></span>' +
-      '<span class="text-[11px] font-semibold text-black/70">Max Maserati Model</span></div></a>' +
-      '<nav class="mmm-nav hidden xl:flex items-center gap-6 text-sm font-semibold text-black/80">' + links + '</nav>' +
-      '<div class="flex items-center gap-2">' +
-      '<div id="mmm-acct" class="flex items-center gap-2">' + acctHTML(null) + '</div>' +
-      '<label class="mmm-lang-wrap hidden sm:flex" title="Language"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><select id="lang-switch" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="ht">HT</option><option value="ja">JA</option><option value="zh">ZH</option><option value="de">DE</option></select></label>' +
-      '<button id="mmm-burger" class="xl:hidden h-10 w-10 rounded-lg bg-black/10 border border-black/25 flex items-center justify-center" aria-label="Menu" aria-expanded="false">' +
-      '<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
-      '</div></div></div>' +
-      '<div id="mmm-mobile" class="xl:hidden hidden border-t border-black/20 bg-black text-white">' +
-      '<div class="max-w-7xl mx-auto px-4 py-3 text-[15px] font-semibold">' + mlinks +
-      '<div id="mmm-acct-m" class="flex gap-2 pt-3 mt-2 border-t border-white/10"></div>' +
-      '<label class="mmm-lang-m flex items-center justify-between gap-3 pt-3 mt-3 border-t border-white/10 text-sm text-gray-400"><span>Language</span><select class="mmm-lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="ht">HT</option><option value="ja">JA</option><option value="zh">ZH</option><option value="de">DE</option></select></label></div></div>' +
+      '<header class="mmh">' +
+      '<div class="mmh-in">' +
+      '<a href="/" class="mmh-brand" aria-label="MMM Trading home">' + LOGO + '<span>MMM <i>Trading</i></span></a>' +
+      '<nav class="mmm-nav mmh-nav" aria-label="Main">' + links + '</nav>' +
+      '<div class="mmh-r">' +
+      (themed ? '<button type="button" class="mmh-ic" id="mmh-theme" aria-label="Switch light and dark" title="Light / dark"><svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>' : '') +
+      '<label class="mmm-lang-wrap" title="Language"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><select id="lang-switch" aria-label="Language">' + LANGS + '</select></label>' +
+      '<div id="mmm-acct" class="mmh-acct">' + acctHTML(null) + '</div>' +
+      '<button id="mmm-burger" class="mmh-ic mmh-burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
+      '</div></div>' +
+      '<div id="mmm-mobile" class="mmh-m hidden">' + mlinks +
+      '<div id="mmm-acct-m" class="mmh-acct-m"></div>' +
+      '<label class="mmm-lang-m"><span>Language</span><select class="mmm-lang" aria-label="Language">' + LANGS + '</select></label></div>' +
       '</header>';
   }
 
   function acctHTML(user) {
     if (user) {
       var name = esc(user.displayName || (user.email || '').split('@')[0] || 'Account');
-      return '<a href="/journal/" class="hidden sm:inline-block text-sm font-bold bg-black text-[color:var(--mmm-gold)] border-2 border-[color:var(--mmm-tiffany)] px-4 py-2 rounded-lg hover:bg-gray-900 transition">Open Journal</a>' +
-        '<button data-mmm="logout" class="hidden sm:inline-block text-sm font-semibold text-black/80 hover:text-black px-2 py-2" title="Log out ' + name + '">Log out</button>';
+      return '<button data-mmm="logout" class="mmh-link" title="Log out ' + name + '">Log out</button>' +
+        '<a href="/journal/" class="mmh-cta">Open my journal</a>';
     }
-    return '<button data-mmm="login" class="hidden sm:inline-block text-sm font-bold text-black/80 hover:text-black px-2.5 py-2">Log in</button>' +
-      '<button data-mmm="register" class="text-sm font-bold bg-black text-[color:var(--mmm-gold)] border-2 border-[color:var(--mmm-tiffany)] px-3 sm:px-4 py-2 rounded-lg hover:bg-gray-900 transition">Register</button>';
+    return '<button data-mmm="login" class="mmh-link">Log in</button>' +
+      '<button data-mmm="register" class="mmh-cta">Create free account</button>';
   }
 
   function acctMobileHTML(user) {
     if (user) {
-      return '<a href="/journal/" class="flex-1 text-center font-bold bg-[color:var(--mmm-gold)] text-black rounded-lg py-2.5">Open Journal</a>' +
-        '<button data-mmm="logout" class="flex-1 font-bold border border-white/20 rounded-lg py-2.5">Log out</button>';
+      return '<a href="/journal/" class="mmh-cta">Open my journal</a><button data-mmm="logout" class="mmh-ghost">Log out</button>';
     }
-    return '<button data-mmm="login" class="flex-1 font-bold border border-white/20 rounded-lg py-2.5">Log in</button>' +
-      '<button data-mmm="register" class="flex-1 font-bold bg-[color:var(--mmm-gold)] text-black rounded-lg py-2.5">Register</button>';
+    return '<button data-mmm="register" class="mmh-cta">Create free account</button><button data-mmm="login" class="mmh-ghost">Log in</button>';
   }
 
   /* ---------- footer ---------- */
   function footerHTML() {
     var year = new Date().getFullYear();
     function col(title, items) {
-      return '<div><h3 class="text-xs font-bold uppercase tracking-wider text-gray-300 mb-3">' + title + '</h3><ul class="space-y-2">' +
-        items.map(function (i) { return '<li><a href="' + i[1] + '"' + (/^https?:/.test(i[1]) ? ' target="_blank" rel="noopener"' : '') + ' class="hover:text-white transition">' + i[0] + '</a></li>'; }).join('') +
-        '</ul></div>';
+      return '<div><h4>' + title + '</h4>' +
+        items.map(function (i) { return '<a href="' + i[1] + '"' + (/^https?:/.test(i[1]) ? ' target="_blank" rel="noopener"' : '') + '>' + i[0] + '</a>'; }).join('') + '</div>';
     }
     return '' +
-      '<footer class="border-t border-white/10 bg-black/40 text-sm text-gray-500">' +
-      '<div class="max-w-6xl mx-auto px-5 sm:px-8 pt-12 pb-8 grid gap-10 sm:grid-cols-2 lg:grid-cols-5">' +
-      '<div class="lg:col-span-2"><div class="flex items-center gap-2.5 mb-3"><div class="crown-badge h-8 w-8 rounded-lg flex items-center justify-center">' + CROWN.replace('h-6 w-6', 'h-4 w-4') + '</div>' +
-      '<span class="font-bold text-gray-200">Max Maserati Trading</span></div>' +
-      '<p class="leading-relaxed max-w-sm">Order-flow education, the MMM Pro indicators and a prop-firm journal for ES and NQ futures traders.</p>' +
-      '<p class="mt-4"><a href="mailto:infotrade@maxmaserati.com" class="hover:text-white transition">infotrade@maxmaserati.com</a></p></div>' +
-      col('MMM', [['MMM Pro Indicators', '/indicators/'], ['Backtests & Strategies', '/backtests/'], ['Free Course', '/journal/?course=1'], ['MMM Pro Journal', '/journal/'], ['Pricing', '/whop/']]) +
-      col('Free tools', [['Gamma Levels', '/gamma/'], ['News Calendar', '/news/'], ['Trading Discipline Test', '/diagnostic/'], ['Get TradingView', 'https://www.tradingview.com/MaxMaseraticom?aff_id=132997']]) +
+      '<footer class="mmf"><div class="mmf-in">' +
+      '<div class="mmf-about"><a href="/" class="mmh-brand">' + LOGO + '<span>MMM <i>Trading</i></span></a>' +
+      '<p>Order-flow education, the MMM Pro indicators and a prop-firm journal for ES and NQ futures traders.</p>' +
+      '<a href="mailto:infotrade@maxmaserati.com">infotrade@maxmaserati.com</a></div>' +
+      col('Learn', [['MMM Mastery', '/journal/?course=1'], ['Indicators', '/indicators/'], ['Strategy book', '/strategies/'], ['Backtests', '/backtests/'], ['Plans', '/whop/']]) +
+      col('Free tools', [['Game Plan Builder', '/tools/game-plan/'], ['Journal', '/journal/'], ['Gamma levels', '/gamma/'], ['News calendar', '/news/'], ['Prop firms', '/prop-firms/'], ['Get TradingView', 'https://www.tradingview.com/MaxMaseraticom?aff_id=132997']]) +
       col('Watch live', SOCIAL) +
-      '</div>' +
-      '<div class="max-w-6xl mx-auto px-5 sm:px-8 pb-10">' +
-      '<div class="border-t border-white/10 pt-6 text-xs leading-relaxed text-gray-500 space-y-3">' +
-      '<p><b class="text-gray-400">Risk disclosure.</b> Futures and options trading involves substantial risk of loss and is not suitable for every investor. You can lose more than your initial deposit. Only risk capital should be used. Everything on this website, in the course, the indicators and the journal is for education only. It is not financial, investment or trading advice and not a recommendation to buy or sell anything.</p>' +
-      '<p><b class="text-gray-400">Hypothetical results.</b> Hypothetical or simulated performance results have inherent limits. They are prepared with hindsight, do not represent actual trading and do not account for slippage, fees or liquidity. Past performance, real or simulated, is not a guarantee of future results.</p>' +
-      '<div class="flex flex-wrap items-center justify-between gap-3 pt-2"><span>&copy; ' + year + ' Max Maserati Trading. All rights reserved.</span>' +
-      '<span class="flex flex-wrap gap-4"><a href="/legal/#terms" class="hover:text-white transition">Terms of Use</a><a href="/legal/#risk" class="hover:text-white transition">Risk Disclosure</a><a href="/legal/#privacy" class="hover:text-white transition">Privacy</a></span></div>' +
+      '<div class="mmf-legal">' +
+      '<p><b>Risk disclosure.</b> Futures and options trading involves substantial risk of loss and is not suitable for every investor. You can lose more than your initial deposit. Only risk capital should be used. Everything on this website, in the training, the indicators and the journal is for education only. It is not financial, investment or trading advice and not a recommendation to buy or sell anything.</p>' +
+      '<p><b>Hypothetical results.</b> Hypothetical or simulated performance results have inherent limits. They are prepared with hindsight, do not represent actual trading and do not account for slippage, fees or liquidity. Past performance, real or simulated, is not a guarantee of future results.</p>' +
+      '<div class="mmf-end"><span>&copy; ' + year + ' Max Maserati Trading. All rights reserved.</span>' +
+      '<span><a href="/legal/#terms">Terms of Use</a><a href="/legal/#risk">Risk Disclosure</a><a href="/legal/#privacy">Privacy</a></span></div>' +
       '</div></div></footer>';
   }
 
@@ -192,8 +185,8 @@
       '<div data-mmm="close" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>' +
       '<div class="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#111] shadow-2xl p-6 sm:p-7 text-white">' +
       '<button data-mmm="close" class="absolute top-3 right-3 h-9 w-9 rounded-lg hover:bg-white/10 text-gray-400" aria-label="Close">&times;</button>' +
-      '<div class="flex items-center gap-3 mb-5"><div class="crown-badge h-10 w-10 rounded-lg flex items-center justify-center">' + CROWN + '</div>' +
-      '<div><h2 id="mmm-auth-title" class="text-lg font-extrabold">Your MMM account</h2><p class="text-xs text-gray-400">One account for the course, the journal and the free tools.</p></div></div>' +
+      '<div class="flex items-center gap-3 mb-5"><div class="mmh-logo">' + LOGO + '</div>' +
+      '<div><h2 id="mmm-auth-title" class="text-lg font-extrabold">Your MMM account</h2><p class="text-xs text-gray-400">One account for the training, the journal and the free tools.</p></div></div>' +
       '<div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/5 mb-5" role="tablist">' +
       '<button class="tab rounded-lg py-2 text-sm font-bold" role="tab" data-tab="login" aria-selected="true">Log in</button>' +
       '<button class="tab rounded-lg py-2 text-sm font-bold" role="tab" data-tab="register" aria-selected="false">Register</button></div>' +
@@ -368,6 +361,8 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAuth(); });
   document.getElementById('mmm-auth-form').addEventListener('submit', submit);
+  var thb = document.getElementById('mmh-theme');
+  if (thb) thb.addEventListener('click', function () { var r = document.documentElement, t = r.dataset.theme === 'dark' ? 'light' : 'dark'; r.dataset.theme = t; try { localStorage.setItem('mmm.theme', t); } catch (e) {} });
 
   // links like /#register or <a href="#login"> open the account box
   function hashOpen() { if (location.hash === '#login' || location.hash === '#register') openAuth(location.hash.slice(1)); }
@@ -433,6 +428,7 @@
     });
   }
   function checkBanner(user) {
+    return; // popup removed Dec 2026: the tests stay optional
     if (!user) { hideBanner(); return; }
     var doneKey = 'mmm-dtest-done-' + user.uid;
     try { if (localStorage.getItem(doneKey) === '1') return; } catch (e) {}
