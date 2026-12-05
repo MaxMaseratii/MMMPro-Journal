@@ -1,0 +1,162 @@
+/* MiniMax OS · premium skins.
+   Two skins on one design kit: "dark" (Obsidian: near-black, champagne gold) and "light" (Porcelain: warm white, ink).
+   Loaded after jarvis.css. Every rule is scoped to html[data-skin=dark|light], so data-skin="classic"
+   leaves the original HUD design exactly as it was. */
+
+/* ---------- tokens ---------- */
+html[data-skin=dark]{
+  --paper:#0a0b0d; --sheet:#121317; --sheet2:#181a1f; --rule:rgba(255,255,255,.075); --rule2:rgba(255,255,255,.14);
+  --ink:#f3f3f5; --mute:#9b9ca8; --faint:#6d6e7a; --hi:#ffffff; --body:#c9cad3;
+  --gold:#e2bf6b; --teal:#e2bf6b; --win:#3fcf8e; --amber:#e9a53d; --loss:#f06a6e; --in:#3fcf8e; --out:#f06a6e;
+  --jc:#e2bf6b; --jc-rgb:226 191 107; --jc-soft:rgba(226,191,107,.12); --jglow:none;
+  --pri-bg:#e2bf6b; --pri-fg:#17130a; --on-accent:#17130a; --well:rgba(255,255,255,.03); --row:rgba(255,255,255,.035);
+  --p-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 24px 48px -32px rgba(0,0,0,.9);
+  --p-pop:0 24px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);
+  color-scheme:dark;
+}
+html[data-skin=light]{
+  --paper:#f4f3ef; --sheet:#ffffff; --sheet2:#f8f7f4; --rule:#e8e5de; --rule2:#d6d2c8;
+  --ink:#15151a; --mute:#6b6b78; --faint:#9c9ca8; --hi:#0c0c10; --body:#3a3a45;
+  --gold:#15151a; --teal:#3451c6; --win:#0b8f63; --amber:#a86b12; --loss:#cf3a48; --in:#0b8f63; --out:#cf3a48;
+  --jc:#15151a; --jc-rgb:21 21 26; --jc-soft:rgba(21,21,26,.06); --jglow:none;
+  --pri-bg:#15151a; --pri-fg:#ffffff; --on-accent:#ffffff; --well:#f8f7f4; --row:rgba(21,21,26,.035);
+  --p-shadow:0 1px 2px rgba(20,20,30,.05),0 14px 32px -22px rgba(20,20,30,.22);
+  --p-pop:0 24px 60px -20px rgba(20,20,30,.3),0 0 0 1px rgba(20,20,30,.08);
+  color-scheme:light;
+}
+html[data-skin=dark],html[data-skin=light]{
+  --hud:linear-gradient(transparent,transparent);
+  --serif:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --p-font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --p-r:14px; --p-r2:10px;
+}
+
+/* ---------- canvas + type ---------- */
+html[data-skin=dark],html[data-skin=light]{background:var(--paper)}
+html[data-skin=dark] body,html[data-skin=light] body{background:var(--paper);background-attachment:scroll;color:var(--ink)}
+html[data-skin=dark] body{background:radial-gradient(1200px 500px at 50% -260px,rgba(226,191,107,.07),transparent 70%),var(--paper)}
+html[data-skin=dark] ::selection{background:rgba(226,191,107,.35);color:#fff}
+html[data-skin=light] ::selection{background:rgba(21,21,26,.16);color:inherit}
+html[data-skin=dark] *,html[data-skin=light] *{scrollbar-color:var(--rule2) transparent}
+html[data-skin=dark] :focus-visible,html[data-skin=light] :focus-visible{outline:2px solid var(--jc);outline-offset:2px}
+/* one typeface, natural case, no glow. Small caps come back only on table headers and tiny labels below. */
+html[data-skin=dark] main.desk :where(*:not(code):not(pre):not(kbd)),html[data-skin=light] main.desk :where(*:not(code):not(pre):not(kbd)),
+html[data-skin=dark] .jv-box :where(*),html[data-skin=light] .jv-box :where(*){
+  font-family:var(--p-font)!important;text-transform:none!important;letter-spacing:normal!important;text-shadow:none!important;font-variant-numeric:tabular-nums;font-feature-settings:"cv11","ss01"}
+html[data-skin=dark] main.desk,html[data-skin=light] main.desk{-webkit-font-smoothing:antialiased;line-height:1.5}
+
+/* ---------- header ---------- */
+html[data-skin=dark] .head,html[data-skin=light] .head{padding-block:30px 18px;border-bottom:0}
+html[data-skin=dark] .head:after,html[data-skin=light] .head:after{background:var(--rule)}
+html[data-skin=dark] .head h1,html[data-skin=light] .head h1{font:700 clamp(26px,2.6vw,34px)/1.1 var(--p-font)!important;letter-spacing:-.022em!important;color:var(--hi)}
+html[data-skin=dark] .head h1:before,html[data-skin=light] .head h1:before{content:"MiniMax OS";display:block;font:600 12px var(--p-font);letter-spacing:.04em;color:var(--mute);margin:0 0 6px}
+html[data-skin=dark] .head h1:before{color:var(--gold)}
+html[data-skin=dark] .head p,html[data-skin=light] .head p{font-size:14px;color:var(--mute)}
+html[data-skin=dark] .lock,html[data-skin=light] .lock{color:var(--mute);border-color:var(--rule2);background:var(--sheet);box-shadow:none;border-radius:999px;font-size:11.5px;font-weight:600}
+html[data-skin=dark] .hudbar,html[data-skin=light] .hudbar{font-size:12px;font-weight:500;color:var(--mute);gap:6px 14px}
+html[data-skin=dark] .hudbar b,html[data-skin=light] .hudbar b{color:var(--ink)}
+html[data-skin=dark] .hudbar kbd,html[data-skin=light] .hudbar kbd{color:var(--mute);border-color:var(--rule2);border-radius:5px;background:var(--sheet)}
+html[data-skin=dark] .hudbar .dot,html[data-skin=light] .hudbar .dot{box-shadow:none}
+
+/* ---------- tab rail ---------- */
+html[data-skin=dark] .atabs,html[data-skin=light] .atabs{gap:2px;border:1px solid var(--rule);border-radius:var(--p-r);padding:5px;background:color-mix(in srgb,var(--sheet) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);box-shadow:var(--p-shadow)}
+html[data-skin=dark] .atabs button,html[data-skin=light] .atabs button{font-size:13px!important;font-weight:550;color:var(--mute);border:0;border-radius:var(--p-r2);padding:8px 13px;transition:color .15s,background .15s}
+html[data-skin=dark] .atabs button:hover,html[data-skin=light] .atabs button:hover{color:var(--ink);background:var(--row)}
+html[data-skin=dark] .atabs button[aria-selected=true],html[data-skin=light] .atabs button[aria-selected=true]{color:var(--pri-fg);background:var(--pri-bg);box-shadow:none;font-weight:650}
+html[data-skin=dark] .atabs button .k,html[data-skin=light] .atabs button .k{display:none}
+
+/* ---------- surfaces ---------- */
+html[data-skin=dark] .panel,html[data-skin=dark] .gate,html[data-skin=dark] .vip,html[data-skin=dark] .kpi,html[data-skin=dark] .cx details.box,html[data-skin=dark] .prop details.offers,html[data-skin=dark] .crm details.offers,
+html[data-skin=light] .panel,html[data-skin=light] .gate,html[data-skin=light] .vip,html[data-skin=light] .kpi,html[data-skin=light] .cx details.box,html[data-skin=light] .prop details.offers,html[data-skin=light] .crm details.offers{
+  background:var(--sheet)!important;border:1px solid var(--rule)!important;border-radius:var(--p-r)!important;box-shadow:var(--p-shadow)}
+html[data-skin=dark] .panel h2,html[data-skin=dark] .gate h2,html[data-skin=dark] .vip h2,html[data-skin=dark] .res h2,html[data-skin=dark] .cx details.box>summary h2,
+html[data-skin=light] .panel h2,html[data-skin=light] .gate h2,html[data-skin=light] .vip h2,html[data-skin=light] .res h2,html[data-skin=light] .cx details.box>summary h2{
+  font:650 15px/1.3 var(--p-font)!important;color:var(--hi)!important;letter-spacing:-.005em!important}
+html[data-skin=dark] .panel h2:before,html[data-skin=dark] .res h2:before,html[data-skin=light] .panel h2:before,html[data-skin=light] .res h2:before{content:""}
+html[data-skin=dark] .panel h3,html[data-skin=light] .panel h3{font-size:12px;font-weight:600;color:var(--mute)}
+html[data-skin=dark] .kpi,html[data-skin=light] .kpi{padding:16px 18px!important}
+html[data-skin=dark] .kpi:hover,html[data-skin=light] .kpi:hover{transform:translateY(-1px);box-shadow:var(--p-pop)}
+html[data-skin=dark] .kpi b,html[data-skin=light] .kpi b{color:var(--hi);font-weight:700;letter-spacing:-.02em!important}
+html[data-skin=dark] .kpi span,html[data-skin=light] .kpi span{font-size:12.5px!important;font-weight:500;color:var(--mute)}
+html[data-skin=dark] .gate,html[data-skin=light] .gate{box-shadow:var(--p-pop)}
+
+/* ---------- controls ---------- */
+html[data-skin=dark] .btn,html[data-skin=light] .btn{font-size:13px!important;font-weight:600;border-color:var(--rule2);border-radius:var(--p-r2);color:var(--ink);background:var(--sheet);transition:background .15s,border-color .15s,transform .1s}
+html[data-skin=dark] .btn:hover,html[data-skin=light] .btn:hover{border-color:var(--mute);color:var(--hi);box-shadow:none;background:var(--sheet2)}
+html[data-skin=dark] .btn:active,html[data-skin=light] .btn:active{transform:translateY(1px)}
+html[data-skin=dark] .btn.gold,html[data-skin=light] .btn.gold{background:var(--pri-bg);border-color:var(--pri-bg);color:var(--pri-fg);box-shadow:none}
+html[data-skin=light] input,html[data-skin=light] select,html[data-skin=light] textarea{color-scheme:light}
+html[data-skin=dark] .tools input[type=search],html[data-skin=dark] .tools select,html[data-skin=dark] .vip select,html[data-skin=dark] .vip input,html[data-skin=dark] .cx input,html[data-skin=dark] .cx select,
+html[data-skin=light] .tools input[type=search],html[data-skin=light] .tools select,html[data-skin=light] .vip select,html[data-skin=light] .vip input,html[data-skin=light] .cx input,html[data-skin=light] .cx select{
+  background:var(--sheet2)!important;border-color:var(--rule2)!important;color:var(--ink)!important;border-radius:var(--p-r2)!important}
+html[data-skin=dark] .seg button[aria-pressed=true],html[data-skin=light] .seg button[aria-pressed=true],
+html[data-skin=dark] .vip .seg2 button[aria-pressed=true],html[data-skin=light] .vip .seg2 button[aria-pressed=true]{background:var(--pri-bg)!important;border-color:var(--pri-bg)!important;color:var(--pri-fg)!important}
+
+/* ---------- tables ---------- */
+html[data-skin=dark] table.m th,html[data-skin=dark] .vip th,html[data-skin=dark] .cx table.t th,html[data-skin=dark] #fin th,html[data-skin=dark] .bx th,
+html[data-skin=light] table.m th,html[data-skin=light] .vip th,html[data-skin=light] .cx table.t th,html[data-skin=light] #fin th,html[data-skin=light] .bx th{
+  background:transparent!important;color:var(--mute)!important;font-size:11.5px!important;font-weight:600!important;letter-spacing:.04em!important;text-transform:uppercase!important;border-bottom:1px solid var(--rule2)!important}
+html[data-skin=dark] table.m th.on,html[data-skin=light] table.m th.on{color:var(--ink)!important}
+html[data-skin=dark] table.m tr:hover td,html[data-skin=dark] .vip tr:hover td,html[data-skin=dark] .cx table.t tr:hover td,html[data-skin=dark] #fin tr:hover td,
+html[data-skin=light] table.m tr:hover td,html[data-skin=light] .vip tr:hover td,html[data-skin=light] .cx table.t tr:hover td,html[data-skin=light] #fin tr:hover td{background:var(--row)!important}
+html[data-skin=dark] .tablewrap,html[data-skin=light] .tablewrap{border-color:var(--rule);border-radius:var(--p-r);background:var(--sheet);box-shadow:var(--p-shadow)}
+
+/* ---------- misc ---------- */
+html[data-skin=dark] .toast,html[data-skin=light] .toast{background:var(--pri-bg)!important;color:var(--pri-fg)!important;border-radius:999px;box-shadow:var(--p-pop);font-size:13px!important}
+html[data-skin=dark] .tip,html[data-skin=light] .tip{background:var(--sheet);border-color:var(--rule2);border-radius:var(--p-r2);box-shadow:var(--p-pop);color:var(--body)}
+html[data-skin=dark] .bar .lbl i,html[data-skin=light] .bar .lbl i{background:var(--jc-soft)!important}
+html[data-skin=dark] .crm iframe,html[data-skin=dark] .prop iframe,html[data-skin=dark] #psFrame,html[data-skin=light] .crm iframe,html[data-skin=light] .prop iframe,html[data-skin=light] #psFrame{border-color:var(--rule)!important;border-radius:var(--p-r)}
+html[data-skin=dark] .jv-pal,html[data-skin=light] .jv-pal{background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+html[data-skin=dark] .jv-box,html[data-skin=light] .jv-box{background:var(--sheet);border:0;border-radius:16px;box-shadow:var(--p-pop)}
+html[data-skin=dark] .jv-box input,html[data-skin=light] .jv-box input{color:var(--hi);font-size:16px!important}
+html[data-skin=dark] .jv-box li.on,html[data-skin=light] .jv-box li.on{background:var(--row);box-shadow:none}
+html[data-skin=dark] .jv-sk,html[data-skin=light] .jv-sk{background:linear-gradient(90deg,var(--row),var(--rule2),var(--row));background-size:200% 100%}
+
+/* ---------- Money tab (#fin) ---------- */
+html[data-skin=dark] #fin,html[data-skin=light] #fin{gap:16px}
+html[data-skin=dark] #fin .wp,html[data-skin=dark] #fin .k,html[data-skin=light] #fin .wp,html[data-skin=light] #fin .k{background:var(--sheet);border-color:var(--rule);border-radius:var(--p-r);box-shadow:var(--p-shadow)}
+html[data-skin=dark] #fin .wp,html[data-skin=light] #fin .wp{padding:20px 22px}
+html[data-skin=dark] #fin .lb,html[data-skin=light] #fin .lb{font-size:13px!important;font-weight:500;color:var(--mute);margin-bottom:14px}
+html[data-skin=dark] #fin .lb b,html[data-skin=light] #fin .lb b{font-size:15.5px;font-weight:650;color:var(--hi);letter-spacing:-.005em!important}
+html[data-skin=dark] #fin h3,html[data-skin=dark] #fin .top h2,html[data-skin=light] #fin h3,html[data-skin=light] #fin .top h2{color:var(--hi);letter-spacing:-.01em!important;font-weight:700}
+html[data-skin=dark] #fin .k,html[data-skin=light] #fin .k{padding:16px 18px}
+html[data-skin=dark] #fin .k b,html[data-skin=light] #fin .k b{font-size:25px;font-weight:700;letter-spacing:-.02em!important;color:var(--hi)}
+html[data-skin=dark] #fin .k span,html[data-skin=light] #fin .k span{font-size:12.5px;font-weight:500}
+html[data-skin=dark] #fin .tabs,html[data-skin=light] #fin .tabs{gap:2px;padding:4px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet2);display:inline-flex}
+html[data-skin=dark] #fin .tabs button,html[data-skin=light] #fin .tabs button{border:0;border-radius:9px;font-size:13px;font-weight:550;padding:7px 12px}
+html[data-skin=dark] #fin .btn,html[data-skin=light] #fin .btn{border-radius:var(--p-r2);font-size:13px;font-weight:600;color:var(--ink)}
+html[data-skin=dark] #fin .tabs button[aria-selected=true],html[data-skin=light] #fin .tabs button[aria-selected=true]{background:var(--sheet);color:var(--hi);box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 1px var(--rule2);font-weight:650}
+html[data-skin=dark] #fin .btn.pri,html[data-skin=light] #fin .btn.pri{background:var(--pri-bg);border-color:var(--pri-bg);color:var(--pri-fg)}
+html[data-skin=dark] #fin .in1,html[data-skin=dark] #fin .pod,html[data-skin=light] #fin .in1,html[data-skin=light] #fin .pod{border-radius:12px;background:var(--well)}
+html[data-skin=dark] #fin td,html[data-skin=light] #fin td{padding:10px 8px}
+html[data-skin=dark] #fin input,html[data-skin=dark] #fin select,html[data-skin=dark] #fin textarea,html[data-skin=light] #fin input,html[data-skin=light] #fin select,html[data-skin=light] #fin textarea{border-radius:var(--p-r2)!important;background:var(--sheet2)!important;border-color:var(--rule2)!important;color:var(--ink)!important}
+html[data-skin=dark] #fin svg text,html[data-skin=light] #fin svg text{fill:var(--mute)}
+
+/* ---------- MiniMax Brain (.bx) ---------- */
+html[data-skin=dark] .bx,html[data-skin=light] .bx{gap:16px;font-size:14px;color:var(--body)}
+html[data-skin=dark] .bx .card,html[data-skin=light] .bx .card{background:var(--sheet);border-color:var(--rule);border-radius:var(--p-r);box-shadow:var(--p-shadow);padding:20px 22px}
+html[data-skin=dark] .bx h2,html[data-skin=light] .bx h2{font-size:13px!important;font-weight:500;color:var(--mute);margin-bottom:14px}
+html[data-skin=dark] .bx h2 b,html[data-skin=light] .bx h2 b{font-size:15.5px;font-weight:650;color:var(--hi)}
+html[data-skin=dark] .bx .ask,html[data-skin=light] .bx .ask{background:var(--sheet2);border-color:var(--rule2);padding:7px 8px 7px 18px}
+html[data-skin=dark] .bx .ask:focus-within,html[data-skin=light] .bx .ask:focus-within{border-color:var(--jc);box-shadow:0 0 0 4px var(--jc-soft)}
+html[data-skin=dark] .bx .nav,html[data-skin=light] .bx .nav{background:color-mix(in srgb,var(--sheet) 90%,transparent);border-color:var(--rule);border-radius:var(--p-r);padding:5px;gap:2px;box-shadow:var(--p-shadow)}
+html[data-skin=dark] .bx .nav a,html[data-skin=light] .bx .nav a{border:0;border-radius:var(--p-r2);font-weight:550}
+html[data-skin=dark] .bx .nav a:hover,html[data-skin=light] .bx .nav a:hover{background:var(--row);color:var(--ink)}
+html[data-skin=dark] .bx .k>div,html[data-skin=light] .bx .k>div{border-color:var(--rule);border-radius:12px;padding:14px 16px;background:var(--well)}
+html[data-skin=dark] .bx .k b,html[data-skin=light] .bx .k b{font-size:25px;font-weight:700;letter-spacing:-.02em!important}
+html[data-skin=dark] .bx .k span,html[data-skin=light] .bx .k span{font-size:12.5px;font-weight:500}
+html[data-skin=dark] .bx .q,html[data-skin=light] .bx .q{border-color:var(--rule);border-radius:12px;background:var(--well);padding:16px 18px}
+html[data-skin=dark] .bx .q h3,html[data-skin=light] .bx .q h3{font-size:15px;letter-spacing:-.005em!important}
+html[data-skin=dark] .bx .vs,html[data-skin=light] .bx .vs{letter-spacing:.14em!important;text-transform:uppercase!important;font-size:12px}
+html[data-skin=dark] .bx .vl,html[data-skin=light] .bx .vl{font-size:23px;font-weight:650;letter-spacing:-.02em!important;color:var(--hi)}
+html[data-skin=dark] .bx .va span,html[data-skin=light] .bx .va span{letter-spacing:.08em!important;text-transform:uppercase!important;font-weight:600}
+html[data-skin=dark] .bx .chip,html[data-skin=light] .bx .chip{font-size:11.5px;font-weight:600;border-radius:999px}
+html[data-skin=dark] .bx .tip,html[data-skin=light] .bx .tip{box-shadow:var(--p-pop);border-color:var(--rule2)}
+html[data-skin=light] .bx .chk{border-color:#b9b6ad}
+html[data-skin=dark] #bxFab,html[data-skin=light] #bxFab{background:var(--pri-bg);color:var(--pri-fg);box-shadow:var(--p-pop);font-family:var(--p-font)}
+
+/* ---------- skin switcher ---------- */
+#skinSw{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--rule2);border-radius:999px;background:var(--sheet);font:600 12px Inter,system-ui,sans-serif;vertical-align:middle}
+#skinSw button{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;color:var(--mute)}
+#skinSw button:hover{color:var(--ink)}
+#skinSw button[aria-pressed=true]{background:var(--pri-bg,var(--jc));color:var(--pri-fg,#02131a)}

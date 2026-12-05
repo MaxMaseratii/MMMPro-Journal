@@ -135,7 +135,7 @@
     tok().then(function (t) { return Promise.all([listAll('propClicks', t), listAll('propEarn', t).catch(function (e) { if (e.message === 'rules') return null; throw e; })]); })
       .then(function (a) { MONEY = { clicks: a[0], earn: a[1] }; drawMoney(); })
       .catch(function (e) {
-        box.innerHTML = '<section class="panel"><div class="ph"><h2>Money and link clicks</h2></div><p style="margin:0;color:#c3cdd2;font-size:14px;line-height:1.6">' + (e.message === 'rules'
+        box.innerHTML = '<section class="panel"><div class="ph"><h2>Money and link clicks</h2></div><p style="margin:0;color:var(--body,#c3cdd2);font-size:14px;line-height:1.6">' + (e.message === 'rules'
           ? 'One step left: open <b>Firebase → Firestore → Rules</b> and paste the new block <b>"MMM prop clicks + money"</b> from <code>tools/vip-firestore.rules</code>, then press Publish. Clicks on /prop-firms/ start counting from that moment.'
           : e.message === 'login' ? 'Log in with your admin email to see clicks and money.' : 'Could not load the clicks. Reload the page.') + '</p></section>';
       });

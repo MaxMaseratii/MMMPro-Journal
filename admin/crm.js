@@ -20,11 +20,11 @@
     '.pill{display:inline-block;font:600 11px/1 var(--sans);padding:4px 7px;border-radius:999px;white-space:nowrap;vertical-align:middle}',
     '.pill.ok{color:#4fd39a;background:rgba(79,211,154,.12)}.pill.warn{color:#f0b341;background:rgba(240,179,65,.13)}.pill.bad{color:#f2736a;background:rgba(242,115,106,.13)}.pill.neu{color:var(--mute);background:#18222a}',
     '.todo{list-style:none;margin:0;padding:0}.todo li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:13.5px;line-height:1.45}',
-    '.todo li:last-child{border-bottom:0}.todo b{color:var(--ink);font-weight:600}.todo .t{grid-column:2;color:#c3cdd2}',
+    '.todo li:last-child{border-bottom:0}.todo b{color:var(--ink);font-weight:600}.todo .t{grid-column:2;color:var(--body,#c3cdd2)}',
     '.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.clamp.open{-webkit-line-clamp:unset;display:block}',
     '.tg{display:grid;gap:12px}.tg .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:13px;align-items:center}',
     '.tg .tr{grid-column:1/-1;position:relative;height:10px;background:var(--sheet2);border-radius:5px}',
-    '.tg .tr i{position:absolute;inset:0 auto 0 0;border-radius:5px}.tg .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#e8eef1;opacity:.75}',
+    '.tg .tr i{position:absolute;inset:0 auto 0 0;border-radius:5px}.tg .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--hi,#e8eef1);opacity:.75}',
     '.tg small{color:var(--mute)}',
     '.cx table.t{width:100%;border-collapse:collapse;font-size:13px}.cx table.t th{text-align:left;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:8px;border-bottom:1px solid var(--rule2);background:var(--sheet2)}',
     '.cx table.t td{padding:8px;border-bottom:1px solid var(--rule);vertical-align:top}.cx table.t td.n{text-align:right;font-family:var(--mono);white-space:nowrap}',
@@ -34,8 +34,8 @@
     '.cx details.box>summary h2{font-family:var(--serif);font-size:18px;font-weight:600;margin:0}.cx details.box>summary small{color:var(--mute);font-size:12.5px}',
     '.cx details.box>.in{padding:0 18px 16px}',
     '.rep{border-top:1px solid var(--rule)}.rep>summary{cursor:pointer;display:grid;grid-template-columns:150px auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;list-style:none;font-size:13.5px}',
-    '.rep>summary::-webkit-details-marker{display:none}.rep>summary span.w{color:#c3cdd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rep[open]>summary span.w{white-space:normal}',
-    '.rep .in{padding:0 0 14px;display:grid;gap:10px;font-size:13.5px;line-height:1.55;color:#c3cdd2}.rep .in h4{margin:0 0 2px;font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}',
+    '.rep>summary::-webkit-details-marker{display:none}.rep>summary span.w{color:var(--body,#c3cdd2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rep[open]>summary span.w{white-space:normal}',
+    '.rep .in{padding:0 0 14px;display:grid;gap:10px;font-size:13.5px;line-height:1.55;color:var(--body,#c3cdd2)}.rep .in h4{margin:0 0 2px;font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}',
     '.rep .in ul{margin:0;padding-left:18px}',
     '.ins{border:1px solid rgba(224,173,26,.4);background:linear-gradient(120deg,rgba(224,173,26,.08),transparent 70%);padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}',
     '.ins b.big{font:700 34px/1 var(--mono);color:var(--gold)}.ins p{margin:0;font-size:14px;line-height:1.5;color:#d3dbdf}.ins p small{color:var(--mute)}',
@@ -155,7 +155,7 @@
     ]);
     if (S.launch_days) h += '<div class="ins"><b class="big">+' + S.launch_median_change_pct + '%</b><p><b>Indicator launches bring visitors.</b> In the week after you publish a TradingView indicator, Whop store visits rise by a median of <b>' + S.launch_median_change_pct + '%</b> (up after ' + S.launch_days_up + ' of ' + S.launch_days + ' launches). On normal weeks they move <b>' + S.baseline_median_change_pct + '%</b>. <small>Gold diamonds on the chart = launch days. Sales per day are not in the data yet, so this shows visits only.</small></p></div>';
     h += '<section class="panel"><div class="ph"><h2>Whop store visits</h2><span class="seg" id="wRng"><button type="button" data-d="30">30 days</button><button type="button" data-d="90" aria-pressed="true">90 days</button><button type="button" data-d="180">6 months</button><button type="button" data-d="0">All</button></span></div>' +
-      '<div class="legend" style="margin-bottom:6px"><span><i style="background:' + C.teal + '"></i>Visits per day</span><span><i style="background:#e8eef1;height:2px"></i>7-day average</span><span><i style="background:' + C.gold + ';transform:rotate(45deg)"></i>Indicator published</span></div><div class="ch" id="wVis"></div></section>';
+      '<div class="legend" style="margin-bottom:6px"><span><i style="background:' + C.teal + '"></i>Visits per day</span><span><i style="background:var(--hi,#e8eef1);height:2px"></i>7-day average</span><span><i style="background:' + C.gold + ';transform:rotate(45deg)"></i>Indicator published</span></div><div class="ch" id="wVis"></div></section>';
     h += '<div class="g2e"><section class="panel"><div class="ph"><h2>Visits after each launch</h2><small>7 days after vs 7 days before</small></div><div style="max-height:420px;overflow:auto">' + launches(d) + '</div></section>';
     h += '<section class="panel"><div class="ph"><h2>Members pipeline</h2><small>since 1 Nov</small></div><table class="t"><tbody>' + (d.pipeline || []).map(function (r) {
       return '<tr><td><b>' + esc(r[0]) + '</b><div class="clamp" style="color:var(--mute);font-size:12.5px;margin-top:2px">' + esc(r[2]) + '</div></td><td class="n" style="font-size:18px">' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></section></div>';
@@ -318,7 +318,7 @@
       '</section>' + postsSection(d);
     // plan
     var b = d.batch || {};
-    if ((b.rows || []).length) h += '<details class="box"><summary><h2>Content plan</h2>' + pill(b.status && /await/i.test(b.status) ? 'Awaiting approval' : 'Plan', /await/i.test(b.status || '') ? 'warn' : 'neu') + '<small>' + b.rows.length + ' posts · ' + esc(b.status || '') + '</small></summary><div class="in"><p style="margin:0 0 10px;color:#c3cdd2;font-size:13.5px;line-height:1.5">' + esc(b.goals || '') + '</p><div class="tw"><table class="t"><thead><tr><th>Day</th><th>Time</th><th>Type</th><th>Post</th><th>Where</th></tr></thead><tbody>' +
+    if ((b.rows || []).length) h += '<details class="box"><summary><h2>Content plan</h2>' + pill(b.status && /await/i.test(b.status) ? 'Awaiting approval' : 'Plan', /await/i.test(b.status || '') ? 'warn' : 'neu') + '<small>' + b.rows.length + ' posts · ' + esc(b.status || '') + '</small></summary><div class="in"><p style="margin:0 0 10px;color:var(--body,#c3cdd2);font-size:13.5px;line-height:1.5">' + esc(b.goals || '') + '</p><div class="tw"><table class="t"><thead><tr><th>Day</th><th>Time</th><th>Type</th><th>Post</th><th>Where</th></tr></thead><tbody>' +
       b.rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="n" style="text-align:left">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>'; }).join('') + '</tbody></table></div></div></details>';
     // reports
     h += '<details class="box"><summary><h2>Daily reports</h2><small>' + (d.daily_reports || []).length + ' days · tap a day to open it</small></summary><div class="in">' + repList(d.daily_reports || [], 'day') + '</div></details>';

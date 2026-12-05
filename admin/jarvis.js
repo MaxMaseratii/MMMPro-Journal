@@ -4,13 +4,13 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var V = '20261205a';
+  var V = '20261205n';
   var LAZY = {
-    brain: '/admin/brain.js?v=20261205m',
-    crm: '/admin/crm.js?v=20261126k',
+    brain: '/admin/brain.js?v=20261205n',
+    crm: '/admin/crm.js?v=20261205n',
     haiti: '/admin/haiti.js?v=20261202a',
     mail: '/admin/mail.js?v=20261204h',
-    finance: '/admin/finance.js?v=20261205g',
+    finance: '/admin/finance.js?v=20261205n',
     strat: '/admin/strategy.js?v=20261203a',
     tv: '/admin/tv.js?v=20261203b',
     whop: '/admin/whop.js?v=' + V
@@ -135,6 +135,20 @@
     }
   });
 
-  function boot() { hud(); tabKeys(); headerOffset(); }
+  /* Skin switcher: Dark and Light are the premium skins, Classic is the original HUD design. */
+  function skin() {
+    var head = document.querySelector('.head'); if (!head || $('skinSw')) return;
+    var w = document.createElement('div'); w.id = 'skinSw'; w.setAttribute('role', 'group'); w.setAttribute('aria-label', 'Design');
+    var cur = document.documentElement.dataset.skin || 'dark';
+    w.innerHTML = [['dark', 'Dark'], ['light', 'Light'], ['classic', 'Classic']].map(function (x) { return '<button type="button" data-skin-set="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '">' + x[1] + '</button>'; }).join('');
+    w.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-skin-set]'); if (!b) return;
+      document.documentElement.dataset.skin = b.dataset.skinSet; try { localStorage.setItem('mmm.skin', b.dataset.skinSet); } catch (x) {}
+      [].forEach.call(w.querySelectorAll('button'), function (q) { q.setAttribute('aria-pressed', q === b); });
+      headerOffset(); window.dispatchEvent(new Event('resize'));
+    });
+    head.appendChild(w);
+  }
+  function boot() { hud(); tabKeys(); headerOffset(); skin(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
