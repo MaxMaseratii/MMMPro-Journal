@@ -1503,3 +1503,7 @@ export async function ask(ctx, q) {
   const plan = await editPlan(ctx, { brainAsk: { q, a } });
   return { answer: a, asks: plan.brain.asks };
 }
+
+// Encrypted authenticator settings (see twofa.js). Kept with the account's other private documents.
+export const secLoad = (ctx) => load(ctx, 'sec', {});
+export const secSave = (ctx, val) => save(ctx, 'sec', val);

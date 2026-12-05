@@ -332,11 +332,17 @@
     var grok = '<section class="card"><h2><b>Grok takeover</b> · every job Grok did, and who does it now</h2><table><thead><tr><th>Job</th><th>Now done by</th><th>Status</th></tr></thead><tbody>' + GROK.map(function (g) { return '<tr><td><b>' + g[0] + '</b></td><td>' + g[1] + '</td><td><span class="dot" style="background:' + (g[3] === 'ok' ? '#4fd39a' : g[3] === 'wait' ? '#f0b341' : '#f2736a') + '"></span>' + g[2] + '</td></tr>'; }).join('') + '</tbody></table></section>';
     var tools = '<div class="g2"><section class="card"><h2><b>Tools</b> · what you pay and the free route</h2><table><tbody>' + TOOLS.map(function (t) { return '<tr><td><b>' + t[0] + '</b><small>' + t[1] + '</small></td><td>' + t[2] + '</td></tr>'; }).join('') + '</tbody></table></section>' +
       '<section class="card"><h2><b>Workers</b> · what runs by itself</h2><table><tbody>' + WORKERS.map(function (w) { return '<tr><td><b>' + w[0] + '</b></td><td class="n">' + w[1] + '</td></tr>'; }).join('') + '</tbody></table><small>Workers prepare. Sending, posting, paying and moving money wait for your tap.</small></section></div>';
+    var LK = (window.MMMLock && window.MMMLock.state) || null;
+    var secure = '<section class="card" style="border-color:' + (LK && LK.enrolled ? 'rgba(79,211,154,.5)' : 'rgba(242,115,106,.6)') + '"><h2><b>Security</b> · authenticator lock</h2>' +
+      (!window.MMMLock ? '<p>Reload the page to load the lock.</p>' : !LK ? '<p class="dim">Checking…</p>' : LK.enrolled
+        ? '<p><b class="ok">The lock is ON.</b> After your Google login, the engine also asks for a 6-digit code. The pass lasts while an admin tab is open (at most ' + LK.hours + ' hours). Close every admin tab and the next visit asks for a new code.</p><div class="links"><button type="button" id="lkNow">Lock now</button><button type="button" id="lkNew">Move to a new phone</button><input type="text" id="lkOffCode" placeholder="code" style="width:90px"><button type="button" id="lkOff" class="bad">Turn the lock off</button></div>'
+        : '<p><b class="bad">The lock is OFF.</b> Today only your Google login protects this page. Turn on the authenticator: 2 minutes, free, works with Google Authenticator.</p><p><button type="button" class="pri" id="lkSetup">Set up the authenticator</button></p>' + (LK.ready ? '' : '<p class="warn">The engine needs HUB_TOKEN set in Render before the lock can be set up.</p>')) +
+      '<small>What it locks: everything that goes through the engine (Money, banks, Mail, sending email, Whop control, the Brain). Members, V.I.P codes and Ayiti P2P read the database with your Google login directly, so turn on Google 2-Step Verification for that account too.</small></section>';
     var settings = '<section class="card"><h2><b>Settings</b> · targets, expected money, weekly costs, key dates</h2>' + cfgForm(C) + '</section>';
     var pages = '<section class="card"><h2><b>All pages</b></h2><div class="links">' + [['finance', 'Money'], ['whop', 'Whop'], ['crm', 'CRM'], ['tv', 'TradingView'], ['social', 'MMM Social+'], ['mail', 'Mail'], ['haiti', 'Ayiti P2P'], ['prop', 'Prop firms'], ['strat', 'Personal Strategy'], ['members', 'Members'], ['terminal', 'Backtest Terminal']].map(function (x) { return '<button type="button" data-go="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<a class="btn" href="https://claude.ai/artifact/Ao8njaJiAzF96SgTywspRr" target="_blank" rel="noopener">The plan</a></div></section>';
     var body = UI.view === 'money' ? kpis + fc + moneyC
       : UI.view === 'growth' ? pipe + '<div class="g2">' + tvCard(M) + audience() + '</div><div class="g2">' + mkt + learnC + '</div>'
-      : UI.view === 'system' ? '<div class="g2">' + access + asksC + '</div>' + settings + grok + tools + pages
+      : UI.view === 'system' ? secure + '<div class="g2">' + access + asksC + '</div>' + settings + grok + tools + pages
       : verdict + kpis + matrix + '<div class="g2">' + fc + briefC + '</div>';
     var had = document.querySelector('#bx .nav'), sy = had ? window.scrollY : null;
     $('bx').innerHTML = '<div class="bx">' + head + body + '</div>';
@@ -392,10 +398,13 @@
     else if ((b = t.closest('[data-csv]'))) csv(b.dataset.csv);
     else if ((b = t.closest('[data-go]'))) { e.preventDefault(); if (window.MMMPick) window.MMMPick(b.dataset.go); }
     else if ((b = t.closest('[data-jump]'))) { var el = document.getElementById(b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    else if ((b = t.closest('[data-view]'))) { UI.view = b.dataset.view; draw(); window.scrollTo({ top: 0 }); }
+    else if ((b = t.closest('[data-view]'))) { UI.view = b.dataset.view; if (UI.view === 'system' && window.MMMLock) window.MMMLock.status().then(draw).catch(function () {}); draw(); window.scrollTo({ top: 0 }); }
     else if ((b = t.closest('[data-biz]'))) { UI.biz = b.dataset.biz; draw(); }
     else if ((b = t.closest('[data-askdel]'))) { e.preventDefault(); plan({ brainAskDelete: b.dataset.askdel }); }
     else if ((b = t.closest('[data-open]'))) { UI.open = UI.open === b.dataset.open ? '' : b.dataset.open; UI.edit = ''; draw(); }
+    else if (t.id === 'lkSetup' || t.id === 'lkNew') window.MMMLock.setup().catch(function (er) { alert(er.message); });
+    else if (t.id === 'lkNow') window.MMMLock.lockNow();
+    else if (t.id === 'lkOff') window.MMMLock.off($('lkOffCode').value).then(function () { return window.MMMLock.status(); }).then(draw).catch(function (er) { alert(er.message); });
     else if (t.id === 'bxAdd') { UI.add = !UI.add; draw(); }
     else if (t.id === 'bxFind') { UI.q = $('bxQ').value; UI.ans = null; draw(); }
     else if (t.id === 'bxAsk') doAsk($('bxQ').value);

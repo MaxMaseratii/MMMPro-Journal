@@ -14,6 +14,7 @@ import * as whop from './whop.js';
 import * as personal from './personal.js';
 import * as fin from './finance.js';
 import { messagePage } from './admin.js';
+import * as twofa from './twofa.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const TOKEN = process.env.HUB_TOKEN || '';
@@ -120,7 +121,7 @@ api.use((req, res, next) => {
   if (origin && ORIGINS.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-MMM-2FA');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
   }
@@ -145,6 +146,21 @@ api.use(async (req, res, next) => {
 const smallJson = express.json({ limit: '1mb' });
 const bigJson = express.json({ limit: '35mb' }); // /send carries attachments
 api.use((req, res, next) => (req.path === '/send' || req.path === '/fin/import' ? bigJson : smallJson)(req, res, next));
+
+// ---------- Authenticator lock (second step after the Google login) ----------
+const pass2 = (req) => req.headers['x-mmm-2fa'] || '';
+const lockErr = (res, e) => res.status(400).json({ ok: false, error: mail.cleanError(e) });
+api.get('/2fa/status', (req, res) => twofa.status(req.fin, pass2(req)).then((r) => res.json({ ok: true, ...r })).catch((e) => lockErr(res, e)));
+api.post('/2fa/setup', (req, res) => twofa.setup(req.fin, pass2(req), req.admin).then((r) => res.json({ ok: true, ...r })).catch((e) => lockErr(res, e)));
+api.post('/2fa/verify', (req, res) => twofa.verify(req.fin, req.body?.code).then((r) => res.json({ ok: true, ...r })).catch((e) => lockErr(res, e)));
+api.post('/2fa/off', (req, res) => twofa.turnOff(req.fin, pass2(req), req.body?.code).then((r) => res.json({ ok: true, ...r })).catch((e) => lockErr(res, e)));
+// Everything below needs the lock open (once the lock has been set up).
+api.use(async (req, res, next) => {
+  try {
+    if (await twofa.allowed(req.fin, pass2(req))) return next();
+    res.status(401).json({ ok: false, code: 'twofa', error: 'Locked. Type the 6-digit code from your authenticator app.' });
+  } catch (e) { res.status(503).json({ ok: false, code: 'twofa', error: mail.cleanError(e) }); }
+});
 
 const run = (fn) => async (req, res) => {
   try {
